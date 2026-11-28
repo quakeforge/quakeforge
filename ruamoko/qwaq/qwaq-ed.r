@@ -72,6 +72,8 @@ int in_context;
 
 scene_t scene;
 CameraSystem *camera_system;
+@class MainWindow;
+MainWindow *main_window;
 
 mousestate_t mouse_state;
 
@@ -241,6 +243,7 @@ MainMenu *main_menu;
 +(MainWindow *) window:(imui_ctx_t)ctx;
 -draw;
 -setModel:(model_t) model;
+-setEntity:(entity_t)ent;
 -nextClip:(float)frametime;
 @end
 
@@ -394,7 +397,7 @@ static int axis_colors[] = { 12, 10, 9 };
 -setAnim:(animstate_t) anim
 {
 	self.anim = anim;
-	Entity_SetAnimstate (ent, anim);
+	//Entity_SetAnimstate (ent, anim);
 	return self;
 }
 
@@ -404,12 +407,19 @@ static int axis_colors[] = { 12, 10, 9 };
 	return self;
 }
 
+-setEntity:(entity_t)ent
+{
+	self.ent = ent;
+	return self;
+}
+
 -setModel:(model_t) model
 {
 	self.model = model;
 	qfa_extract_root_motion (model);
 
-	printf ("model: %p %d\n", model, Model_NumClips (model));
+	string mod_name = Model_Name (model);
+	printf ("model: %s %p %d\n", mod_name, model, Model_NumClips (model));
 	free_armature (arm);
 	arm = make_armature (model);
 	//Transform_SetLocalRotation (trans, { 0, 0, 1, 0});
@@ -433,10 +443,10 @@ static int axis_colors[] = { 12, 10, 9 };
 
 	auto clipinfo = Model_GetClipInfo (model, 0);
 	cliphandle_t clips[] = {
-		qfa_find_clip ("girl11a:" + clipinfo.name),
+		qfa_find_clip (mod_name + ":" + clipinfo.name),
 	};
 	int num_clips = countof (clips);
-	armhandle_t arma = qfa_find_armature ("girl11a");
+	armhandle_t arma = qfa_find_armature (mod_name);
 	animstate_t anim = qfa_create_animation (clips, num_clips, nil, 0, false,
 											 arma);
 	for (int i = 0; i < num_clips; i++) {
@@ -446,9 +456,9 @@ static int axis_colors[] = { 12, 10, 9 };
 	[self setAnim:anim];
 
 	cliphandle_t root_clips[] = {
-		qfa_find_clip ("rm|girl11a:" + clipinfo.name),
+		qfa_find_clip ("rm|" + mod_name + ":" + clipinfo.name),
 	};
-	armhandle_t root_arma = qfa_find_armature ("rm|girl11a");
+	armhandle_t root_arma = qfa_find_armature ("rm|" + mod_name);
 	if (root_arma) {
 		animstate_t root_anim = qfa_create_animation (root_clips, num_clips,
 													  nil, 0, false, root_arma);
@@ -812,6 +822,7 @@ check_keys (int key_devid, int lctrl_key, int lalt_key, int q_key, int e_key,
 	bool extract_root_motion;
 	bool attach_fsm;
 	bool show_armature;
+	bool debug_bones;
 	bool mesh_flag;
 	bool grav_flag;
 	uint submesh_mask;
@@ -1085,6 +1096,10 @@ load_entity (id ent_item, scene_t scene, PLArchive *ctx)
 				set_component (e, qent_bounds, &bounds);
 			}
 		}
+		if (ent_init.debug_bones) {
+			[main_window setEntity:ent];
+			[main_window setModel:model];
+		}
 		if (ctx && ent_init.attach_fsm) {
 			auto ctrlr = PL_GetPropertyList (char_controller_cfg);
 			//auto ctx = [PLArchive archive];
@@ -1277,7 +1292,7 @@ main (int argc, string *argv)
 
 	scene = Scene_NewScene ();
 	camera_system = [[CameraSystem cameraSystem:scene] retain];
-	auto main_window = [[MainWindow window:imui_ctx] retain];
+	main_window = [[MainWindow window:imui_ctx] retain];
 	auto cam_window = [[CamWindow camWindow:camera_system ctx:imui_ctx] retain];
 	set_sky_id (skyid);
 	set_sky_rotation (~qr);
