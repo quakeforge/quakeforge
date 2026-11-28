@@ -457,7 +457,8 @@ build_struct (int su, symbol_t *tag, symtab_t *symtab, type_t *type,
 			anonymous = s->type->symtab;
 			for (as = anonymous->symbols; as; as = as->next) {
 				if (as->visibility == vis_anonymous
-					|| as->sy_type != sy_offset) {
+					|| (as->sy_type != sy_offset
+						&& as->sy_type != sy_convert)) {
 					continue;
 				}
 				if (Hash_Find (symtab->tab, as->name)) {
