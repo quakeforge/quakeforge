@@ -8,7 +8,7 @@ from pprint import pprint
 
 # Specific sub-string targets for Rigify limb segments prone to non-uniform
 # stretch drivers
-RIGIFY_STRETCH_TARGETS = {"upper_arm", "forearm", "thigh", "shin"}
+RIGIFY_STRETCH_TARGETS = {"upper_arm", "forearm", "thigh", "shin", "lid", "lip", "brow", "forehead"}
 RIGIFY_FACE_NAMES = [
     "face", "eye", "lid", "brow", "lip", "cheek", "nose",
     "ear", "jaw", "tongue", "teeth", "forehead", "temple", "chin", "mouth"
