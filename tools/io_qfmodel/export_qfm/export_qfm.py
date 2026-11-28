@@ -706,16 +706,27 @@ def export_qfm(context, filepath, fps=None):
             binary_payload.extend(b"".join(frames))
             binary_payload = bytearray(pad_bytes(binary_payload))
 
-    # Process individual Mesh Chunks internally
+    # Consolidate global data blocks
     mesh_headers = []
-    local_mesh_payloads = bytearray()
 
+    # 1. First Pass: Compute sizes and prepare data payloads
     geom_stride = 20 if skel else 12
     render_stride = 36
-    for pm in packed_meshes:
-        local_mesh_stream = bytearray()
 
-        # Repack the vertex attribute arrays so they can be separated for
+    global_descriptors_bin = bytearray()
+    global_indices_bin = bytearray()
+    global_vertices_bin = bytearray()
+
+    # Keep track of local mesh relative layouts using array sizes
+    mesh_desc_offsets = []
+    mesh_indices_offsets = []
+    mesh_vertices_offsets = []
+    mesh_descriptors_counts = []
+    mesh_render_bases = []
+    mesh_vert_sizes = []    # bytes per vertex
+
+    for pm in packed_meshes:
+        # Build split attribute arrays for this mesh
         # geometry-only rendering (depth, shadows) and texturing
         geom_stream = bytearray()   # Set 0: Pos(12b) + Joints(4b) + Weights(4b) = 20b Stride
         render_stream = bytearray() # Set 2: Norm(12b) + Tang(16b) + UV(8b) = 36b Stride
@@ -725,23 +736,34 @@ def export_qfm(context, filepath, fps=None):
             n_chunk = pm.norm_bytes[i*12 : (i+1)*12]
             t_chunk = pm.tang_bytes[i*16 : (i+1)*16]
             u_chunk = pm.uv_bytes[i*8  : (i+1)*8]
-            j_chunk = pm.joint_bytes[i*4 : (i+1)*4]
-            w_chunk = pm.weight_bytes[i*4 : (i+1)*4]
+            j_chunk = pm.joint_bytes[i*4 : (i+1)*4] if skel else b""
+            w_chunk = pm.weight_bytes[i*4 : (i+1)*4] if skel else b""
 
-            geom_stream.extend(p_chunk)   # Pos (Offset 0)
-            geom_stream.extend(j_chunk)   # Joints (Offset 12)
-            geom_stream.extend(w_chunk)   # Weights (Offset 16)
+            geom_stream.extend(p_chunk)     # Pos (Offset 0)
+            if skel:
+                geom_stream.extend(j_chunk) # Joints (Offset 12)
+                geom_stream.extend(w_chunk) # Weights (Offset 16)
 
-            render_stream.extend(n_chunk) # Norm (Offset 0)
-            render_stream.extend(t_chunk) # Tang (Offset 12)
-            render_stream.extend(u_chunk) # UV (Offset 28)
+            render_stream.extend(n_chunk)   # Norm (Offset 0)
+            render_stream.extend(t_chunk)   # Tang (Offset 12)
+            render_stream.extend(u_chunk)   # UV (Offset 28)
 
         ofs_render_base = len(geom_stream)
+        mesh_render_bases.append(ofs_render_base)
+        # the vertex data buffer is arranged such that geometry and render
+        # attributes are separate for each mesh, but interleaved between
+        # meshes:
+        # geom0 + rend0
+        # geom1 + rend1
+        # geom2 + rend2
+        # ...
+        # Thus adding the strides gives the effective per-vertex data size
+        # (useful for calculating buffer sizes)
+        mesh_vert_sizes.append(geom_stride + render_stride)
 
+        # Compile Attribute Descriptors for this mesh object
         # Set 0: Geometry Stream (Stride = 12 or 20)
-        pdesc = [
-            qfm_attrdesc( 0, geom_stride, qfm_position, 0, 0, qfm_f32, 3),
-        ]
+        pdesc = [qfm_attrdesc( 0, geom_stride, qfm_position, 0, 0, qfm_f32, 3)]
         jdesc = []
         if skel:
             jtype = qfm_u16 if len(skel.joints) > 256 else qfm_u8
@@ -758,31 +780,46 @@ def export_qfm(context, filepath, fps=None):
         descriptors = pdesc + jdesc + rdesc
         desc_bytes = b"".join(ATTRDESC.pack(*d) for d in descriptors)
 
-        # --- PHASE 3: CONCATENATE CHUNKS WITH RELATIVE DISPLACEMENTS ---
-        # Unpack descriptors array locally inside the mesh footprint
-        local_ofs_desc = MESH.size + len(local_mesh_stream)
-        local_mesh_stream.extend(desc_bytes)
+        # Track relative layout positions within global binary blocks
+        mesh_desc_offsets.append(len(global_descriptors_bin))
+        mesh_descriptors_counts.append(len(descriptors))
+        global_descriptors_bin.extend(desc_bytes)
 
-        # Unpack indices array locally inside the mesh footprint
-        local_ofs_indices = MESH.size + len(local_mesh_stream)
-        local_mesh_stream.extend(pm.indices_bytes)
-        local_mesh_stream = bytearray(pad_bytes(local_mesh_stream))
+        mesh_indices_offsets.append(len(global_indices_bin))
+        global_indices_bin.extend(pm.indices_bytes)
+        global_indices_bin = bytearray(pad_bytes(global_indices_bin))
 
-        # Unpack the two flat continuous vertex blocks sequentially
-        local_ofs_verts = MESH.size + len(local_mesh_stream)
-        local_mesh_stream.extend(geom_stream)
-        local_mesh_stream.extend(render_stream)
-        local_mesh_stream = bytearray(pad_bytes(local_mesh_stream))
+        mesh_vertices_offsets.append(len(global_vertices_bin))
+        global_vertices_bin.extend(geom_stream)
+        global_vertices_bin.extend(render_stream)
+        global_vertices_bin = bytearray(pad_bytes(global_vertices_bin))
 
-        local_mesh_payloads.extend(local_mesh_stream)
+    # 2. Second Pass: Calculate file-relative base offsets for each block
+    base_meshes_header_block = MODEL.size + len(binary_payload)
+    total_mesh_headers_size = MESH.size * len(packed_meshes)
+    # Establish global payload positions relative to the owning mesh layout
+    global_desc_start_pos = total_mesh_headers_size
+    global_indices_start_pos = global_desc_start_pos + len(global_descriptors_bin)
+    global_vertices_start_pos = global_indices_start_pos + len(global_indices_bin)
 
-        # Compile struct member tuples
+    for ind, pm in enumerate(packed_meshes):
+        # Calculate current displacements relative to the unique MESH structure header origin
+        current_mesh_header_offset = MESH.size * ind
+
+        local_ofs_desc = global_desc_start_pos + mesh_desc_offsets[ind] - current_mesh_header_offset
+        local_ofs_indices = global_indices_start_pos + mesh_indices_offsets[ind] - current_mesh_header_offset
+        local_ofs_verts = global_vertices_start_pos + mesh_vertices_offsets[ind] - current_mesh_header_offset
+
+        # Actually vertex size (for buffer size calculations). FIXME should update struct member name
+        vstride = mesh_vert_sizes[ind]
+
+        # Compile struct member fields
         mesh_base_fields      = (pm.name_ofs, pm.tri_count, 6, local_ofs_indices)
         mesh_adjacency        = (0, 0)
         mesh_attributes       = (local_ofs_desc, len(descriptors))
         mesh_vertices         = (local_ofs_verts, pm.vertices_cnt)
         mesh_morph_attributes = (0, 0)
-        mesh_strides_material = (0, 0, 0)
+        mesh_strides_material = (vstride, 0, 0)
         mesh_morph_anim       = (0, 0, 0, 0)
         mesh_skin_anim        = (0, 0, 0, 0)
         mesh_scale            = (1.0, 1.0, 1.0)
@@ -810,7 +847,10 @@ def export_qfm(context, filepath, fps=None):
     ofs_meshes = MODEL.size + len(binary_payload)
     for mh in mesh_headers:
         binary_payload.extend(mh)
-    binary_payload.extend(local_mesh_payloads)
+
+    binary_payload.extend(global_descriptors_bin)
+    binary_payload.extend(global_indices_bin)
+    binary_payload.extend(global_vertices_bin)
 
     # Compile dynamic structural header table layout allocations
     header_bytes = MODEL.pack(
