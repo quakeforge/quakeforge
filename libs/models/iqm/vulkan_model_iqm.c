@@ -439,6 +439,7 @@ Vulkan_Mod_IQMFinish (mod_iqm_ctx_t *iqm_ctx, vulkan_ctx_t *ctx)
 	for (uint32_t i = 0; i < model->meshes.count; i++) {
 		meshes[i].triangle_count = iqm_ctx->meshes[i].num_triangles;
 		meshes[i].index_type = index_type;
+		meshes[i].shared = i > 0;
 		meshes[i].indices = iqm_ctx->meshes[i].first_triangle * 3;
 		meshes[i].attributes = (qfm_loc_t) {
 			.offset = (byte *) attribs - (byte *) &meshes[i],

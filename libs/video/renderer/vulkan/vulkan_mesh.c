@@ -336,6 +336,57 @@ get_skin (renderer_t *renderer, qf_mesh_t *mesh)
 }
 
 static void
+bind_vertex_buffer (qf_mesh_t *meshes, uint32_t ind,
+					animation_t *anim, qfv_skin_t *skin,
+					VkDeviceSize *vertex_offset, qfv_mesh_t *rmesh,
+					VkCommandBuffer cmd, vulkan_ctx_t *ctx)
+{
+	auto device = ctx->device;
+	auto dfunc = device->funcs;
+	VkBuffer    buffers[] = {
+		rmesh->geom_buffer,
+		rmesh->geom_buffer,
+		rmesh->rend_buffer,
+	};
+	VkDeviceSize offsets[countof (buffers)] = {};
+	auto set_offsets = (VkDeviceSize *) ((byte *) rmesh + rmesh->set_offsets);
+	if (rmesh->set_offsets) {
+		memcpy (offsets, &set_offsets[ind * 8], sizeof (offsets));
+	}
+	//FIXME per mesh, also allow mixing with bones
+	if (meshes[0].morph.numclips) {
+		offsets[0] += anim ? anim->pose1 : 0;
+		offsets[1] += anim ? anim->pose2 : 0;
+	}
+	int         bindingCount = skin ? 3 : 2;
+	for (int i = 0; i < bindingCount; i++) {
+		offsets[i] += meshes[ind].vertices.offset;
+	}
+	dfunc->vkCmdBindVertexBuffers (cmd, 0, bindingCount, buffers, offsets);
+}
+
+static void
+bind_index_buffer (qf_mesh_t *meshes, uint32_t ind,
+				   VkIndexType *index_type, VkDeviceSize *index_offset,
+				   qfv_mesh_t *rmesh, VkCommandBuffer cmd, vulkan_ctx_t *ctx)
+{
+	auto device = ctx->device;
+	auto dfunc = device->funcs;
+	auto m = &meshes[ind];
+
+	if (m->shared) {
+		m = &meshes[m->owner];
+	}
+	auto type = qfv_mesh_type_map[m->index_type].index_type;
+	auto offset = m->indices;
+	if (type != *index_type || offset != *index_offset) {
+		dfunc->vkCmdBindIndexBuffer (cmd, rmesh->index_buffer, offset, type);
+		*index_type = type;
+		*index_offset = offset;
+	}
+}
+
+static void
 mesh_draw_ent (qfv_taskctx_t *taskctx, entity_t ent, int pass,
 				renderer_t *renderer)
 {
@@ -407,24 +458,11 @@ mesh_draw_ent (qfv_taskctx_t *taskctx, entity_t ent, int pass,
 		enabled_mask &= ~((1 << qfm_joints) | (1 << qfm_weights));
 	}
 
-	VkDeviceSize offsets[] = { 0, 0, 0 };
-	//FIXME per mesh, also allow mixing with bones
-	if (meshes[0].morph.numclips) {
-		offsets[0] = anim ? anim->pose1 : 0;
-		offsets[1] = anim ? anim->pose2 : 0;
-	}
-	VkBuffer    buffers[] = {
-		rmesh->geom_buffer,
-		rmesh->geom_buffer,
-		rmesh->rend_buffer,
-	};
-	int         bindingCount = skin ? 3 : 2;
-
 	Vulkan_BeginEntityLabel (ctx, cmd, ent);
 
-	auto index_type = qfv_mesh_type_map[meshes[0].index_type].index_type;
-	dfunc->vkCmdBindVertexBuffers (cmd, 0, bindingCount, buffers, offsets);
-	dfunc->vkCmdBindIndexBuffer (cmd, rmesh->index_buffer, 0, index_type);
+	VkIndexType index_type = -1;// deliberately invalid
+	VkDeviceSize index_offset = ~(VkDeviceSize)0;
+	VkDeviceSize vertex_offset = ~(VkDeviceSize)0;
 	VkDescriptorSet sets[] = {
 		bone_desc,
 		skin ? skin->descriptor : nullptr,
@@ -460,6 +498,10 @@ mesh_draw_ent (qfv_taskctx_t *taskctx, entity_t ent, int pass,
 		if (renderer->submesh_mask & (1 << i)) {
 			continue;
 		}
+		bind_vertex_buffer (meshes, i, anim, skin, &vertex_offset,
+							rmesh, cmd, ctx);
+		bind_index_buffer (meshes, i, &index_type, &index_offset,
+						   rmesh, cmd, ctx);
 		if (!shadow && pass && i) {
 			skin = get_skin (renderer, &meshes[i]);
 			if (skin && skin != bound_skin) {
@@ -471,8 +513,8 @@ mesh_draw_ent (qfv_taskctx_t *taskctx, entity_t ent, int pass,
 			}
 		}
 		uint32_t num_tris = meshes[i].triangle_count;
-		uint32_t indices = meshes[i].indices;
-		int32_t voffset = meshes[i].vertices.offset;
+		uint32_t indices = meshes[i].shared ? meshes[i].indices : 0;
+		int32_t voffset = 0;
 		dfunc->vkCmdDrawIndexed (cmd, 3 * num_tris, 1, indices, voffset, 0);
 		call_count++;
 	}

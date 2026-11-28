@@ -170,8 +170,18 @@ typedef struct quarteredge_s {
 typedef struct qf_mesh_s {
 	uint32_t    name;
 	uint32_t    triangle_count;
-	qfm_type_t  index_type;
-	uint32_t    indices;
+	union {
+		struct {
+			qfm_type_t  index_type:4;
+			uint32_t    group:4;
+			uint32_t    owner:8;		// index of mesh owning index buffer
+			bool        shared:1;		// index buffer is shared (use owner)
+			uint32_t    lod_level:3;
+			uint32_t    adjacency_type:2;// 0 halfedge_t 1 quarteredge_t
+		};
+		uint32_t    flags;
+	};
+	uint32_t    indices;			// first index if shared
 	qfm_loc_t   adjacency;			// halfedge_t or quarteredge_t
 	qfm_loc_t   attributes;			// qfm_attrdesc_t
 	qfm_loc_t   vertices;			// count is per morph

@@ -102,58 +102,35 @@ indices_ptr (const qf_mesh_t *mesh)
 
 static void
 vulkan_mesh_load_arrays (mod_mesh_ctx_t *mesh_ctx, qfv_mesh_t *rmesh,
-						 qfm_attrdesc_t *attribs, uint32_t strides[3],
-						 uint32_t num_vertices, qfm_type_t index_type,
+						 qfm_attrdesc_t *attribs,
+						 uint32_t vertex_size, qfm_type_t index_size,
 						 vulkan_ctx_t *ctx)
 {
 	auto packet = QFV_PacketAcquire (ctx->staging, "mesh.vdata");
 
 	auto meshes = meshes_ptr (mesh_ctx->in);
-	size_t vsizes[4] = { VectorExpand (strides) };
-	VectorScale (vsizes, num_vertices, vsizes);
-	size_t psize = vsizes[0] + vsizes[2];
-	for (uint32_t i = 0; i < mesh_ctx->in->meshes.count; i++) {
-		psize += meshes[i].triangle_count * 3 * mesh_type_size (index_type);
-	}
-	byte *vdata[3] = {};
-	vdata[0] = QFV_PacketExtend (packet, psize);
-	vdata[2] = vdata[0] + vsizes[0];
-	byte *idata = vdata[2] + vsizes[2];
 
-	for (uint32_t i = 0; i < mesh_ctx->in->meshes.count; i++) {
-		auto mesh_data = (byte *) &meshes[i] + meshes[i].vertices.offset;
-		auto va = attribs_ptr (&meshes[i]);
-		for (uint32_t j = 0; j < meshes[i].vertices.count; j++) {
-			for (uint32_t k = 0; k < meshes[i].attributes.count; k++) {
-				uint32_t size = mesh_attr_size (va[k]);
-				memcpy (vdata[attribs[k].set] + attribs[k].offset,
-						mesh_data + va[k].offset + j * va[k].stride, size);
-			}
-			VectorAdd (vdata, strides, vdata);
-		}
-		auto indices = indices_ptr (&meshes[i]);
-		uint32_t num_indices = meshes[i].triangle_count * 3;
-		auto index_bytes = pack_indices (idata + vsizes[3], indices,
-										 num_indices, index_type);
-		vsizes[3] += index_bytes;
-	}
-	VectorSubtract (vdata, vsizes, vdata);
+	size_t psize = vertex_size + index_size;
+	byte *vdata = QFV_PacketExtend (packet, psize);
+	byte *idata = vdata + vertex_size;
+
+	//FIXME assumes vertex data for all meshes is in one contiguous block
+	auto mesh_data = (byte *) &meshes[0] + meshes[0].vertices.offset;
+	memcpy (vdata, mesh_data, vertex_size);
+	//FIXME assumes index data for all meshes is in one contiguous block
+	auto indices = indices_ptr (&meshes[0]);
+	memcpy (idata,indices, index_size);
 
 	qfv_scatter_t scatter[] = {
 		{
-			.srcOffset = QFV_PacketOffset (packet, vdata[0]),
+			.srcOffset = QFV_PacketOffset (packet, vdata),
 			.dstOffset = 0,
-			.length = vsizes[0],
-		},
-		{
-			.srcOffset = QFV_PacketOffset (packet, vdata[2]),
-			.dstOffset = 0,
-			.length = vsizes[2],
+			.length = vertex_size,
 		},
 		{
 			.srcOffset = QFV_PacketOffset (packet, idata),
 			.dstOffset = 0,
-			.length = vsizes[3],
+			.length = index_size,
 		},
 	};
 	auto sb = &bufferBarriers[qfv_BB_Unknown_to_TransferWrite];
@@ -161,10 +138,8 @@ vulkan_mesh_load_arrays (mod_mesh_ctx_t *mesh_ctx, qfv_mesh_t *rmesh,
 	auto ib = &bufferBarriers[qfv_BB_TransferWrite_to_IndexRead];
 	QFV_PacketScatterBuffer (packet, rmesh->geom_buffer, 1,
 							 &scatter[0], sb, db);
-	QFV_PacketScatterBuffer (packet, rmesh->rend_buffer, 1,
-							 &scatter[1], sb, db);
 	QFV_PacketScatterBuffer (packet, rmesh->index_buffer, 1,
-							 &scatter[2], sb, ib);
+							 &scatter[1], sb, ib);
 	QFV_PacketSubmit (packet);
 }
 
@@ -275,13 +250,12 @@ setup_bone_resources (qfv_resource_t *bones, qfv_resobj_t *bone_obj,
 
 static void
 setup_mesh_resources (qfv_resource_t *mesh_res, qfv_resobj_t *mesh_objs,
-					  uint32_t num_objects, uint32_t strides[3],
-					  uint32_t num_verts, uint32_t num_indices,
+					  uint32_t num_objects,
+					  uint32_t vertex_size, uint32_t index_size,
 					  uint32_t num_frames,
 					  vulkan_ctx_t *ctx, mod_mesh_ctx_t *mesh_ctx)
 {
 	const char *name = mesh_ctx->mod->name;
-	uint32_t index_size = mesh_type_size (mesh_index_type (num_verts));
 
 	mesh_res[0] = (qfv_resource_t) {
 		.name = vac (ctx->va_ctx, "%s:mesh", name),
@@ -291,28 +265,19 @@ setup_mesh_resources (qfv_resource_t *mesh_res, qfv_resobj_t *mesh_objs,
 		.objects = mesh_objs,
 	};
 	mesh_objs[0] = (qfv_resobj_t) {
-		.name = "geom",
+		.name = "vertex",
 		.type = qfv_res_buffer,
 		.buffer = {
-			.size = num_verts * strides[0],
+			.size = vertex_size,
 			.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT
 					| VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
 		},
 	};
 	mesh_objs[1] = (qfv_resobj_t) {
-		.name = "rend",
-		.type = qfv_res_buffer,
-		.buffer = {
-			.size = num_verts * strides[2],
-			.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT
-					| VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-		},
-	};
-	mesh_objs[2] = (qfv_resobj_t) {
 		.name = "index",
 		.type = qfv_res_buffer,
 		.buffer = {
-			.size = index_size * num_indices,
+			.size = index_size,
 			.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT
 					| VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
 		},
@@ -332,61 +297,67 @@ Vulkan_Mod_MeshFinish (mod_mesh_ctx_t *mesh_ctx, vulkan_ctx_t *ctx)
 	auto in = mesh_ctx->in;
 	auto in_meshes = (qf_mesh_t *) ((byte *) in + in->meshes.offset);
 
-	auto in_attributes = &in_meshes[0].attributes;
-	uint32_t num_indices = 0;
-	uint32_t num_vertices = 0;
+	uint32_t num_attributes = 0;
+	size_t index_size = 0;
+	size_t vertex_size = 0;
 	for (uint32_t i = 0; i < in->meshes.count; i++) {
-		if (in_meshes[i].attributes.count != in_attributes->count
-			|| (attribs_ptr (&in_meshes[i]) != attribs_ptr (&in_meshes[0]))) {
-			Sys_Error ("%s: multiple attribute descriptor sets",
-					   mesh_ctx->mod->name);
-		}
-		num_indices += in_meshes[i].triangle_count * 3;
-		num_vertices += in_meshes[i].vertices.count;
+		num_attributes += in_meshes[i].attributes.count;
+		size_t isize = mesh_type_size (in_meshes[i].index_type);
+		size_t vsize = in_meshes[i].vertex_stride;//FIXME name
+		uint32_t num_indices = in_meshes[i].triangle_count * 3;
+		index_size += num_indices * isize;
+		vertex_size += in_meshes[i].vertices.count * vsize;
 	}
 
-	int         num_objects = 4;
+	int         num_objects = 3;
 	size_t size = sizeof (qfv_mesh_t)
-				+ sizeof (qfm_attrdesc_t[in_attributes->count])
+				+ sizeof (qfm_attrdesc_t[num_attributes])
 				+ sizeof (VkDescriptorSet[rctx->frames.size])
+				+ sizeof (VkDeviceSize[8 * in->meshes.count])
 				+ sizeof (qfv_resource_t[2])
 				+ sizeof (qfv_resobj_t[num_objects]);
 
 	const char *name = mesh_ctx->mod->name;
 	qfv_mesh_t *rmesh = Hunk_AllocName (mesh_ctx->hunk, size, name);
 	auto attribs = (qfm_attrdesc_t *) &rmesh[1];
-	auto bone_descs = (VkDescriptorSet *) &attribs[in_attributes->count];
-	auto resources = (qfv_resource_t *) &bone_descs[rctx->frames.size];
+	auto bone_descs = (VkDescriptorSet *) &attribs[num_attributes];
+	auto set_offsets = (VkDeviceSize *) &bone_descs[rctx->frames.size];
+	auto resources = (qfv_resource_t *) &set_offsets[8 * in->meshes.count];
 	auto bones = &resources[0];
 	auto mesh = &resources[1];
 	auto resobj = (qfv_resobj_t *) &resources[2];
 
-	uint32_t offsets[3] = {};
-	for (uint32_t i = 0; i < in_attributes->count; i++) {
-		auto a = attribs_ptr (&in_meshes[0]);
-		attribs[i] = a[i];
-		attribs[i].stride = mesh_attr_size (a[i]);
-		if (attribs[i].attr == qfm_position
-			|| attribs[i].attr == qfm_joints
-			|| attribs[i].attr == qfm_weights) {
-			// geometry set
-			attribs[i].set = 0;
-		} else {
-			// render set
-			attribs[i].set = 2;
+	uint32_t attr_ind = 0;
+	for (uint32_t i = 0; i < in->meshes.count; i++) {
+		auto set_offs = set_offsets + i * 8;
+		memset (set_offs, ~0, sizeof (VkDeviceSize[8]));
+		auto a = attribs_ptr (&in_meshes[i]);
+		for (uint32_t j = 0; j < in_meshes[i].attributes.count; j++) {
+			uint32_t set = a[j].set;
+			if (a[j].offset < set_offs[set])  {
+				set_offs[set] = a[j].offset;
+			}
+			attribs[attr_ind + j] = a[j];
 		}
-		attribs[i].offset = offsets[attribs[i].set];
-		offsets[attribs[i].set] += attribs[i].stride;
-	}
-	for (uint32_t i = 0; i < in_attributes->count; i++) {
-		attribs[i].stride = offsets[attribs[i].set];
+		for (uint32_t j = 0; j < in_meshes[i].attributes.count; j++) {
+			uint32_t set = a[j].set;
+			attribs[attr_ind + j].offset -= set_offs[set];
+		}
+		// set all unused offsets to 0
+		for (uint32_t j = 0; j < 8; j++) {
+			// take advantage of overflow
+			if (!(set_offs[j] + 1)) {
+				set_offs[j] = 0;
+			}
+		}
+		attr_ind += in_meshes[i].attributes.count;
 	}
 
 	auto qf_model = mesh_ctx->qf_model;
 	setup_bone_resources (bones, &resobj[0], qf_model->joints.count,
 						  rctx->frames.size, ctx, mesh_ctx->mod->name);
-	setup_mesh_resources (mesh, &resobj[1], num_objects - 1, offsets,
-						  num_vertices, num_indices,
+	setup_mesh_resources (mesh, &resobj[1], num_objects - 1,
+						  vertex_size, index_size,
 						  rctx->frames.size, ctx, mesh_ctx);
 	QFV_CreateResource (device, mesh);
 	VkDescriptorSet def_pose = 0;
@@ -402,30 +373,39 @@ Vulkan_Mod_MeshFinish (mod_mesh_ctx_t *mesh_ctx, vulkan_ctx_t *ctx)
 	qf_model->render_data = (byte *) rmesh - (byte *) qf_model;
 	*rmesh = (qfv_mesh_t) {
 		.geom_buffer = mesh->objects[0].buffer.buffer,
-		.rend_buffer = mesh->objects[1].buffer.buffer,
-		.index_buffer = mesh->objects[2].buffer.buffer,
+		//FIXME don't need a second buffer
+		.rend_buffer = mesh->objects[0].buffer.buffer,
+		.index_buffer = mesh->objects[1].buffer.buffer,
 		.def_pose = def_pose,
+		.set_offsets = (byte *) set_offsets - (byte *) rmesh,
 		.resources = (byte *) resources - (byte *) rmesh,
 	};
 
-	auto index_type = mesh_index_type (num_vertices);
 	auto qf_meshes = mesh_ctx->qf_meshes;
-	uint32_t vert_offset = 0;
-	uint32_t ind_offset = 0;
+	uint32_t vert_offset = in_meshes[0].vertices.offset;
+	uint32_t ind_offset = in_meshes[0].indices;
+	attr_ind = 0;
 	for (uint32_t i = 0; i < qf_model->meshes.count; i++) {
-		qf_meshes[i].index_type = index_type,
-		qf_meshes[i].indices = ind_offset,
+		qf_meshes[i].flags = in_meshes[i].flags;
+		qf_meshes[i].indices = in_meshes[i].indices;
+		if (!qf_meshes[i].shared) {
+			// meshes with shared index buffers interpret indices as the
+			// index to the first index
+			qf_meshes[i].indices -= ind_offset;
+		}
 		qf_meshes[i].attributes = (qfm_loc_t) {
-			.offset = (byte *) attribs - (byte *) &qf_meshes[i],
-			.count = in_attributes->count,
+			.offset = (byte *) &attribs[attr_ind] - (byte *) &qf_meshes[i],
+			.count = in_meshes[i].attributes.count,
 		};
-		qf_meshes[i].vertices.offset = vert_offset;
-		ind_offset += qf_meshes[i].triangle_count * 3;
-		vert_offset += qf_meshes[i].vertices.count;
+		qf_meshes[i].vertices = in_meshes[i].vertices;
+		qf_meshes[i].vertices.offset -= vert_offset;
+		vert_offset -= sizeof (qf_mesh_t);
+		ind_offset -= sizeof (qf_mesh_t);
+		attr_ind += qf_meshes[i].attributes.count;
 	}
 
-	vulkan_mesh_load_arrays (mesh_ctx, rmesh, attribs, offsets,
-							 num_vertices, index_type, ctx);
+	vulkan_mesh_load_arrays (mesh_ctx, rmesh, attribs,
+							 vertex_size, index_size, ctx);
 	vulkan_mesh_init_bones (mesh_ctx, bones, ctx);
 
 	for (int i = 0; i < 2; i++) {

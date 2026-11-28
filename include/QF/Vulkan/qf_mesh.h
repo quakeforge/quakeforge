@@ -57,6 +57,8 @@ typedef struct qfv_mesh_s {
 	VkBuffer    rend_buffer;
 	VkBuffer    index_buffer;
 	VkDescriptorSet def_pose;
+	uint32_t    set_offsets;//per-mesh arrays of offsets for attribute sets
+							//always 8 offsets (qfm supports 8 sets) per mesh
 	uint32_t    resources;
 } qfv_mesh_t;
 
