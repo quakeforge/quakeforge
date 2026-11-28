@@ -159,7 +159,7 @@ class Skeleton:
         # and "split" them so they can use uniform scale and with a leaf child
         # that handles the non-uniform scaling
         for p_name, children in children_registry.items():
-            if children and self.is_stretch_limb(p_name):
+            if self.is_stretch_limb(p_name):
                 children.append(self.split_scale_bone(p_name))
 
         # Create the breadth-first sorted list of bones
