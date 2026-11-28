@@ -95,14 +95,16 @@ SZ_GetSpace (sizebuf_t *buf, unsigned length)
 		Sys_Error ("SZ_GetSpace: write_offset > cursize");
 	}
 
-	unsigned space = buf->cursize - buf->write_offset;
-	length = length >= space ? length - space : 0;
+	//unsigned space = buf->cursize - buf->write_offset;
+	//length = length >= space ? length - space : 0;
 
-	if (buf->cursize + length <= buf->maxsize) {
+	if (buf->write_offset + length <= buf->maxsize) {
 getspace:
 		data = buf->data + buf->write_offset;
-		buf->cursize += length;
-		buf->write_offset = buf->cursize;
+		buf->write_offset += length;
+		if (buf->cursize < buf->write_offset) {
+			buf->cursize = buf->write_offset;
+		}
 		return data;
 	}
 
