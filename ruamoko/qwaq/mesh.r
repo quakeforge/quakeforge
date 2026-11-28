@@ -867,13 +867,15 @@ create_quadsphere (bool do_colors)
 	int extra_verts = calc_extra_vertices (num_halfedges, num_verts,
 										   num_faces, num_edges, subdiv);
 	int extra_faces = calc_extra_faces (num_halfedges, subdiv);
+	uint adjacency_size = sizeof (halfedge_t) * num_halfedges
+					    + sizeof (quarteredge_t) * extra_halfedges;
+	uint index_size = sizeof (uint) * 6 * (num_faces + extra_faces);
 	uint size = sizeof (qf_model_t)
 			  + sizeof (qf_mesh_t) * levels
 			  + sizeof (qfm_attrdesc_t) * num_attributes// need only one copy
-			  + sizeof (halfedge_t) * num_halfedges
-			  + sizeof (quarteredge_t) * extra_halfedges
+			  + adjacency_size
 			  + stride * (num_verts + extra_verts)
-			  + sizeof (uint) * 6 * (num_faces + extra_faces);
+			  + index_size;
 	quarteredge_t *subdiv_halfedges[2] = {
 		obj_malloc (sizeof (quarteredge_t) * max_halfedges),
 		obj_malloc (sizeof (quarteredge_t) * max_halfedges),
@@ -925,17 +927,12 @@ create_quadsphere (bool do_colors)
 	MsgBuf_WriteBytes (msg, attributes,
 					   num_attributes * sizeof (attributes[0]));
 
-	mesh_template.adjacency.offset = MsgBuf_WriteSeek (msg, 0, msg_cur);
-	mesh_template.adjacency.offset -= mesh_offsets[0];
-	mesh_template.adjacency.count = num_halfedges;
-	MsgBuf_WriteBytes (msg, halfedges, sizeof (halfedges));
+	uint adjacency_offs = MsgBuf_WriteSeek (msg, 0, msg_cur);
+	uint index_offs = adjacency_offs + adjacency_size;
+	uint vertex_offs = index_offs + index_size;
 
-	mesh_template.vertices.offset = MsgBuf_WriteSeek (msg, 0, msg_cur);
-	mesh_template.vertices.offset -= mesh_offsets[0];
-	mesh_template.vertices.count = num_verts;
-	write_vert_data (msg, num_verts, verts, normals, colors);
-
-	mesh_template.indices = MsgBuf_WriteSeek (msg, 0, msg_cur);
+	MsgBuf_WriteSeek (msg, index_offs, msg_set);
+	mesh_template.indices = index_offs;
 	mesh_template.indices -= mesh_offsets[0];
 	mesh_template.triangle_count = num_faces * 2;
 	for (int i = 0; i < num_faces; i++) {
@@ -951,12 +948,29 @@ create_quadsphere (bool do_colors)
 		indices[5] = indices[2];
 		MsgBuf_WriteBytes (msg, indices, sizeof (indices));
 	}
+	index_offs = MsgBuf_WriteSeek (msg, 0, msg_cur);
+
+	MsgBuf_WriteSeek (msg, adjacency_offs, msg_set);
+	mesh_template.adjacency.offset = adjacency_offs;
+	mesh_template.adjacency.offset -= mesh_offsets[0];
+	mesh_template.adjacency.count = num_halfedges;
+	MsgBuf_WriteBytes (msg, halfedges, sizeof (halfedges));
+	adjacency_offs = MsgBuf_WriteSeek (msg, 0, msg_cur);
+
+	MsgBuf_WriteSeek (msg, vertex_offs, msg_set);
+	mesh_template.vertices.offset = vertex_offs;
+	mesh_template.vertices.offset = MsgBuf_WriteSeek (msg, 0, msg_cur);
+	mesh_template.vertices.offset -= mesh_offsets[0];
+	mesh_template.vertices.count = num_verts;
+	write_vert_data (msg, num_verts, verts, normals, colors);
+	vertex_offs = MsgBuf_WriteSeek (msg, 0, msg_cur);
 
 	offset = MsgBuf_WriteSeek (msg, 0, msg_cur);
 	MsgBuf_WriteSeek (msg, mesh_offsets[0], msg_set);
 	MsgBuf_WriteBytes (msg, &mesh_template, sizeof (mesh_template));
 	MsgBuf_WriteSeek (msg, offset, msg_set);
 
+	uint first_index = num_faces * 2;
 	for (int d = 1; d < levels; d++) {
 		int hd = calc_num_halfedges (num_halfedges, d - 1);
 		int vd = calc_num_vertices (num_halfedges, num_verts,
@@ -1006,24 +1020,34 @@ create_quadsphere (bool do_colors)
 			subdiv_verts[ind][i] /= sqrt (v • v);
 		}
 
+		mesh_template.shared = true;
+		mesh_template.owner = 0;
+		mesh_template.adjacency_type = 1;
 		mesh_template.attributes.offset = attributes_offset;
 		mesh_template.attributes.offset -= mesh_offsets[d];
 
-		mesh_template.adjacency.offset = MsgBuf_WriteSeek (msg, 0, msg_cur);
+		MsgBuf_WriteSeek (msg, adjacency_offs, msg_set);
+		mesh_template.adjacency.offset = adjacency_offs;
 		mesh_template.adjacency.offset -= mesh_offsets[d];
 		mesh_template.adjacency.count = hd_1;
 		MsgBuf_WriteBytes (msg, subdiv_halfedges[ind],
 						   sizeof (quarteredge_t) * hd_1);
+		adjacency_offs = MsgBuf_WriteSeek (msg, 0, msg_cur);
 
-		mesh_template.vertices.offset = MsgBuf_WriteSeek (msg, 0, msg_cur);
+		MsgBuf_WriteSeek (msg, vertex_offs, msg_set);
+		mesh_template.vertices.offset = vertex_offs;
 		mesh_template.vertices.offset -= mesh_offsets[d];
 		mesh_template.vertices.count = vd_1;
 		write_vert_data (msg, vd_1, subdiv_verts[ind], subdiv_verts[ind],
 						 colors);
+		vertex_offs = MsgBuf_WriteSeek (msg, 0, msg_cur);
 
-		mesh_template.indices = MsgBuf_WriteSeek (msg, 0, msg_cur);
-		mesh_template.indices -= mesh_offsets[d];
-		mesh_template.triangle_count = fd_1 * 2;
+		uint num_tris = fd_1 * 2;
+		mesh_template.indices = first_index;
+		first_index += num_tris * 3;
+		mesh_template.triangle_count = num_tris;
+
+		MsgBuf_WriteSeek (msg, index_offs, msg_set);
 		for (int i = 0; i < fd_1; i++) {
 			uint indices[6];
 			// the half-edges are always contiguous for a face: the initial
@@ -1037,6 +1061,7 @@ create_quadsphere (bool do_colors)
 			indices[5] = indices[2];
 			MsgBuf_WriteBytes (msg, indices, sizeof (indices));
 		}
+		index_offs = MsgBuf_WriteSeek (msg, 0, msg_cur);
 
 		offset = MsgBuf_WriteSeek (msg, 0, msg_cur);
 		MsgBuf_WriteSeek (msg, mesh_offsets[d], msg_set);
