@@ -18,7 +18,7 @@
 	states = (
 		{
 			@classname = AnimState;
-			clipname = "girl20:idle.R";
+			clipname = "girl26:idle.R";
 			@id = 2;
 			name = idle;
 			onEnter = { @id = 3; selector = enter; target = { @ref = 1 } };
@@ -34,7 +34,7 @@
 		},
 		{
 			@classname = AnimState;
-			clipname = "girl20:walk";
+			clipname = "girl26:walk";
 			@id = 5;
 			name = walk;
 			onEnter = { @ref = 3 };
@@ -55,7 +55,7 @@
 		},
 		{
 			@classname = AnimState;
-			clipname = "girl20:run";
+			clipname = "girl26:run";
 			@id = 7;
 			name = run;
 			onEnter = { @ref = 3 };

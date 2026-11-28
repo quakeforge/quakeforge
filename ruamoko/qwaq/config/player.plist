@@ -1,6 +1,6 @@
 {
 	name = "Player";
-	model = progs/girl20.qfm;
+	model = progs/girl26.qfm;
 	entqueue = pixpal;
 	texture = pixpal.meta;
 	anim_events = {
