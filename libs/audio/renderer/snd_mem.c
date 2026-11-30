@@ -117,9 +117,10 @@ SND_Memory_Init (void)
 }
 
 sfxbuffer_t *
-SND_Memory_AllocBuffer (unsigned samples)
+SND_Memory_AllocBuffer (unsigned frames, unsigned channels)
 {
 	qfZoneScoped (true);
+	unsigned    samples = frames * channels;
 	size_t      size = offsetof (sfxbuffer_t, data[samples]);
 	// Z_Malloc (currently) clears memory, don't need that for the whole
 	// buffer (just the header), but Z_TagMalloc does not

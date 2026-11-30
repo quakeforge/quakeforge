@@ -55,13 +55,14 @@ typedef struct {
 } snd_null_state_t;
 
 static void
-check_buffer_integrity (sfxbuffer_t *sb, int width, const char *func)
+check_buffer_integrity (sfxbuffer_t *sb, const char *func)
 {
 	qfZoneScoped (true);
-	byte       *x = (byte *) sb->data + sb->size * width;
-	if (memcmp (x, "\xde\xad\xbe\xef", 4))
+	byte       *x = (byte *) (sb->data + sb->frames * sb->channels);
+	if (memcmp (x, "\xde\xad\xbe\xef", 4)) {
 		Sys_Error ("%s screwed the pooch %02x%02x%02x%02x", func,
 				   x[0], x[1], x[2], x[3]);
+	}
 }
 
 unsigned
@@ -87,7 +88,6 @@ SND_Resample (sfxbuffer_t *sb, float *data, int length)
 	wavinfo_t  *info = &sb->base->wavinfo;
 	snd_t      *snd = (*sb->sfx)->snd;
 	int         inrate = info->rate;
-	int         outwidth;
 	SRC_DATA    src_data;
 
 	stepscale = (double) snd->speed / inrate;
@@ -101,8 +101,7 @@ SND_Resample (sfxbuffer_t *sb, float *data, int length)
 
 	src_simple (&src_data, SRC_LINEAR, sb->channels);
 
-	outwidth = info->channels * sizeof (float);
-	check_buffer_integrity (sb, outwidth, __FUNCTION__);
+	check_buffer_integrity (sb, __FUNCTION__);
 }
 
 static int

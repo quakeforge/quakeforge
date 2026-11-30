@@ -85,13 +85,13 @@ snd_paint_channel (channel_t *ch, sfxbuffer_t *sb, int count)
 		count -= offs;
 		ch->pos = 0;
 	}
-	if (ch->pos < sb->pos || ch->pos - sb->pos >= sb->size)
+	if (ch->pos < sb->pos || ch->pos - sb->pos >= sb->frames)
 		sb->setpos (sb, ch->pos);
-	pos = (ch->pos - sb->pos + sb->tail) % sb->size;
+	pos = (ch->pos - sb->pos + sb->tail) % sb->frames;
 	samps = sb->data + pos * sb->channels;
 
-	if (pos + count > sb->size) {
-		unsigned    sub = sb->size - pos;
+	if (pos + count > sb->frames) {
+		unsigned    sub = sb->frames - pos;
 		sb->paint (offs, ch, samps, sub);
 		sb->paint (offs + sub, ch, sb->data, count - sub);
 	} else {

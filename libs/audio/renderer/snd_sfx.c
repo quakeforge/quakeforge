@@ -133,7 +133,7 @@ SND_SFX_StreamOpen (sfx_t *sfx, void *file,
 		.file = file,
 		.ll_read = read,
 		.ll_seek = seek,
-		.buffer = SND_Memory_AllocBuffer (frames * wavinfo->channels),
+		.buffer = SND_Memory_AllocBuffer (frames, wavinfo->channels),
 	};
 	if (!stream->buffer) {
 		free (stream);
@@ -142,7 +142,7 @@ SND_SFX_StreamOpen (sfx_t *sfx, void *file,
 
 	*stream->buffer = (sfxbuffer_t) {
 		.stream = stream,
-		.size = frames,
+		.frames = frames,
 		.advance = SND_StreamAdvance,
 		.setpos = SND_StreamSetPos,
 		.sfx_length = wavinfo->frames,

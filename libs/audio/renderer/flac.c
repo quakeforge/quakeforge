@@ -303,10 +303,10 @@ flac_load (flacfile_t *ff, sfxblock_t *block)
 	if (!data)
 		goto bail;
 	unsigned    buffer_frames = SND_ResamplerFrames (sfx, info->frames);
-	sb = SND_Memory_AllocBuffer (buffer_frames * info->channels);
+	sb = SND_Memory_AllocBuffer (buffer_frames, info->channels);
 	if (!sb)
 		goto bail;
-	sb->size = buffer_frames * info->channels;
+	sb->frames = buffer_frames;
 	sb->channels = info->channels;
 	sb->sfx_length = info->frames;
 	sb->block = sfx->block;
@@ -315,7 +315,7 @@ flac_load (flacfile_t *ff, sfxblock_t *block)
 	SND_SetPaint (sb);
 	SND_SetupResampler (sb, 0);
 	SND_Resample (sb, data, info->frames);
-	sb->head = sb->size;
+	sb->head = sb->frames;
   bail:
 	if (data)
 		free (data);

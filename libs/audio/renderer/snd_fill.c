@@ -78,14 +78,14 @@ static RING_BUFFER_ATOMIC(sfx_seek_t, 512) seek_queue;
 static RING_BUFFER_ATOMIC(sfx_load_t, 512) load_queue;
 
 static void
-read_samples (sfxbuffer_t *buffer, int count)
+read_frames (sfxbuffer_t *buffer, int count)
 {
 	qfZoneScoped (true);
 
-	if (buffer->head + count > buffer->size) {
-		count -= buffer->size - buffer->head;
-		read_samples (buffer, buffer->size - buffer->head);
-		read_samples (buffer, count);
+	if (buffer->head + count > buffer->frames) {
+		count -= buffer->frames - buffer->head;
+		read_frames (buffer, buffer->frames - buffer->head);
+		read_frames (buffer, count);
 	} else {
 		sfxstream_t *stream = buffer->stream;
 		const sfx_t *sfx = stream->base.sfx;
@@ -98,8 +98,8 @@ read_samples (sfxbuffer_t *buffer, int count)
 
 		if (c > 0) {
 			buffer->head += count;
-			if (buffer->head >= buffer->size)
-				buffer->head -= buffer->size;
+			if (buffer->head >= buffer->frames)
+				buffer->head -= buffer->frames;
 		}
 	}
 }
@@ -108,30 +108,30 @@ static void
 fill_buffer (sfxbuffer_t *buffer, unsigned headpos)
 {
 	qfZoneScoped (true);
-	unsigned    samples;
-	unsigned    loop_samples = 0;
+	unsigned    frames;
+	unsigned    loop_frames = 0;
 	const sfx_t *sfx = *buffer->sfx;
 	sfxstream_t *stream = buffer->stream;
 	wavinfo_t  *info = &stream->base.wavinfo;
 
-	// find out how many samples can be read into the buffer
-	samples = buffer->tail - buffer->head - SAMPLE_GAP;
+	// find out how many frames can be read into the buffer
+	frames = buffer->tail - buffer->head - SAMPLE_GAP;
 	if (buffer->tail <= buffer->head)
-		samples += buffer->size;
+		frames += buffer->frames;
 
-	if (headpos + samples > buffer->sfx_length) {
+	if (headpos + frames > buffer->sfx_length) {
 		if (sfx->loopstart == (unsigned)-1) {
-			samples = buffer->sfx_length - headpos;
+			frames = buffer->sfx_length - headpos;
 		} else {
-			loop_samples = headpos + samples - buffer->sfx_length;
-			samples -= loop_samples;
+			loop_frames = headpos + frames - buffer->sfx_length;
+			frames -= loop_frames;
 		}
 	}
-	if (samples)
-		read_samples (buffer, samples);
-	if (loop_samples) {
+	if (frames)
+		read_frames (buffer, frames);
+	if (loop_frames) {
 		stream->seek (stream, info->loopstart);
-		read_samples (buffer, loop_samples);
+		read_frames (buffer, loop_frames);
 	}
 }
 
@@ -267,7 +267,7 @@ SND_StreamAdvance (sfxbuffer_t *buffer, unsigned count)
 {
 	qfZoneScoped (true);
 	float       stepscale;
-	unsigned    headpos, samples;
+	unsigned    headpos, frames;
 	sfxstream_t *stream = buffer->stream;
 	const sfx_t *sfx = stream->base.sfx;
 	wavinfo_t  *info = &stream->base.wavinfo;
@@ -281,13 +281,13 @@ SND_StreamAdvance (sfxbuffer_t *buffer, unsigned count)
 
 	stepscale = (float) info->rate / sfx->snd->speed;
 
-	// find out how many samples the buffer currently holds
-	samples = buffer->head - buffer->tail;
+	// find out how many frames the buffer currently holds
+	frames = buffer->head - buffer->tail;
 	if (buffer->head < buffer->tail)
-		samples += buffer->size;
+		frames += buffer->frames;
 
 	// find out where head points to in the stream
-	headpos = buffer->pos + samples;
+	headpos = buffer->pos + frames;
 	if (headpos >= buffer->sfx_length) {
 		if (sfx->loopstart == (unsigned)-1)
 			headpos = buffer->sfx_length;
@@ -296,7 +296,7 @@ SND_StreamAdvance (sfxbuffer_t *buffer, unsigned count)
 	}
 
 	bool seek = false;
-	if (samples < count) {
+	if (frames < count) {
 		buffer->head = buffer->tail = 0;
 		buffer->pos += count;
 		if (buffer->pos > buffer->sfx_length) {
@@ -328,8 +328,8 @@ SND_StreamAdvance (sfxbuffer_t *buffer, unsigned count)
 		}
 
 		buffer->tail += count;
-		if (buffer->tail >= buffer->size)
-			buffer->tail -= buffer->size;
+		if (buffer->tail >= buffer->frames)
+			buffer->tail -= buffer->frames;
 	}
 	if (seek) {
 		// seek will fill the buffer

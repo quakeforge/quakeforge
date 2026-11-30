@@ -104,7 +104,7 @@ typedef struct portable_samplepair_s {
 typedef struct snd_s {
 	int         speed;				//!< sample rate
 	int         samplebits;			//!< bits per sample
-	int         channels;			//!< number of output channels
+	int         channels;			//!< number of output channels per frame
 	int         frames;				//!< frames in buffer
 									//!< 1 frame = channels samples
 	int         submission_chunk;	//!< don't mix less than this #
@@ -146,12 +146,12 @@ typedef struct wavinfo_s {
 	as an ordinary buffer. For streamed sounds, acts as a ring buffer.
 */
 typedef struct sfxbuffer_s {
-	_Atomic unsigned head;		//!< ring buffer head position in sampels
-	_Atomic unsigned tail;		//!< ring buffer tail position in sampels
+	_Atomic unsigned head;		//!< ring buffer head position in frames
+	_Atomic unsigned tail;		//!< ring buffer tail position in frames
 	// FIXME should pos be atomic? it's primary use is in the mixer but can
 	// be used for checking the channel's "time"
 	unsigned    pos;			//!< position of tail within full stream
-	unsigned    size;			//!< size of buffer in frames
+	unsigned    frames;			//!< size of buffer in frames
 	unsigned    channels;		//!< number of channels per frame
 	unsigned    sfx_length;		//!< total length of sfx
 	union {
@@ -284,7 +284,7 @@ void SND_Queue_Load (sfxblock_t *block, sfx_load_f load);
 
 void SND_Memory_Init_Cvars (void);
 bool SND_Memory_Init (void);
-sfxbuffer_t *SND_Memory_AllocBuffer (unsigned samples);
+sfxbuffer_t *SND_Memory_AllocBuffer (unsigned frames, unsigned channels);
 void SND_Memory_Free (void *ptr);
 void SND_Memory_SetTag (void *ptr, int tag);
 int SND_Memory_Retain (void *ptr);

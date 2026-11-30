@@ -83,17 +83,17 @@ wav_callback_load (sfxblock_t *block)
 	SND_Convert (data, fdata, info->frames, info->channels, info->width);
 
 	unsigned    buffer_frames = SND_ResamplerFrames (sfx, info->frames);
-	buffer = SND_Memory_AllocBuffer (buffer_frames * info->channels);
+	buffer = SND_Memory_AllocBuffer (buffer_frames, info->channels);
 	if (!buffer)
 		goto bail;
-	buffer->size = buffer_frames * info->channels;
+	buffer->frames = buffer_frames;
 	buffer->channels = info->channels;
 	buffer->sfx_length = info->frames;
 	buffer->block = block;
 	SND_SetPaint (buffer);
 	SND_SetupResampler (buffer, 0);
 	SND_Resample (buffer, fdata, info->frames);
-	buffer->head = buffer->size;
+	buffer->head = buffer->frames;
 bail:
 	free (data);
 	Qclose (file);
