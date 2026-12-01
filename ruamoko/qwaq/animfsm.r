@@ -42,6 +42,13 @@ void printf(string fmt, ...);
 	}
 	rmanim = qfa_create_animation (&rmclip, 1, nil, 0, false, rmarma);
 	qfa_set_clip_loop (rmanim, 0, false);
+
+	if (start_event) {
+		auto event = qfa_find_event (anim, start_event);
+		if (event) {
+			start_time = event.start_frac * qfa_clip_duration (clip);
+		}
+	}
 }
 
 @end
@@ -71,6 +78,23 @@ void printf(string fmt, ...);
 	return clip_ended;
 }
 
+-(void)sendEvents:(animstate_t)anim
+{
+	int num_events;
+	auto events = qfa_get_events (anim, &num_events);
+	if (num_events) {
+		for (int i = 0; i < num_events; i++) {
+			int id = events[i].data;
+			float start = events[i].start_frac;
+			float end = events[i].end_frac;
+			[[anim_events objectAtIndex:id] invoke:self, id, start, end];
+			if (id == 1) {//FIXME shouldn't hardcode
+				clip_ended = true;
+			}
+		}
+	}
+}
+
 -(void)update:(float)dt
 {
 	//printf ("fsm update %s %g\n", [current_state name], dt);
@@ -85,20 +109,7 @@ void printf(string fmt, ...);
 	if (root_enabled) {
 		set_transform (root_anchor * root_motion, trans);
 	}
-
-	int num_events;
-	auto events = qfa_get_events (anim, &num_events);
-	if (num_events) {
-		for (int i = 0; i < num_events; i++) {
-			int id = events[i].data;
-			float start = events[i].start_frac;
-			float end = events[i].end_frac;
-			[[anim_events objectAtIndex:id] invoke:self, id, start, end];
-			if (id == 1) {//FIXME shouldn't hardcode
-				clip_ended = true;
-			}
-		}
-	}
+	[self sendEvents:anim];
 
 	[super update:dt];
 }
@@ -111,9 +122,20 @@ void printf(string fmt, ...);
 	current_rmanim = state.rmanim;
 	qfa_reset_anim (current_anim);
 	qfa_reset_anim (current_rmanim);
+	// advance only if start_time is non-zero to avoid losing any instant
+	// events at the beginning of the animation
+	if (state.start_time) {
+		qfa_update_anim (current_anim, state.start_time);
+		qfa_update_anim (current_rmanim, state.start_time);
+	} else {
+		[self sendEvents:current_anim];
+	}
 	Entity_SetAnimstate (ent, current_anim);
 	root_anchor = make_motor (Transform_GetWorldPosition (trans),
 					Transform_GetWorldRotation (trans));
+	arm_motor_t M;
+	qfa_get_pose_motors (current_rmanim, &M);
+	root_anchor = root_anchor * ~M.m;
 	clip_ended = false;
 }
 
