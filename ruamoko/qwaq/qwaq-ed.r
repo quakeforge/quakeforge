@@ -819,6 +819,7 @@ check_keys (int key_devid, int lctrl_key, int lalt_key, int q_key, int e_key,
 	string texture;
 	string anim;
 	plitem_t anim_events;
+	float clip_time_scale;
 	bool extract_root_motion;
 	bool attach_fsm;
 	bool show_armature;
@@ -1085,6 +1086,9 @@ load_entity (id ent_item, scene_t scene, PLArchive *ctx)
 			set_component (e, qent_anim, &anim);
 			set_update (e, update_anim);
 			Entity_SetAnimstate (ent, anim);
+			if (ent_init.clip_time_scale) {
+				qfa_set_clip_time_scale (anim, 0, ent_init.clip_time_scale);
+			}
 		}
 		if (ent_init.show_armature) {
 			printf ("show_armature: %x\n", e);
