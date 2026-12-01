@@ -1,5 +1,6 @@
 #include <math.h>
 #include <input.h>
+#include <sound.h>
 #include <PropertyList.h>
 #include "animfsm.h"
 #include "physics.h"
@@ -332,8 +333,10 @@ Player_freecam (Player *self, float frametime)
 	//printf ("contact %s\n", id < 6 ? "left" : "right");
 	if (id < 6) {
 		saw_left_contact = true;
+		S_LocalSound ("foot1.wav");
 	} else {
 		saw_right_contact = true;
+		S_LocalSound ("foot2.wav");
 	}
 }
 
