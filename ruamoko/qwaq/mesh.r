@@ -1079,12 +1079,13 @@ create_quadsphere (bool do_colors)
 msgbuf_t
 create_event_tracks (model_t mdl, plitem_t events_item)
 {
-	string mod_name = Model_Name (mdl);
 	int num_keys = PL_D_NumKeys (events_item);
 	if (!num_keys) {
 		printf ("no tracks");
 		return nil;
 	}
+
+	string mod_name = str_hold (Model_Name (mdl));
 
 	set_t *invalid_tracks = set_new ();
 	int num_events = 0;
@@ -1113,13 +1114,20 @@ create_event_tracks (model_t mdl, plitem_t events_item)
 			printf ("invalid event track %s\n", name);
 			name = nil;		// don't allocate space for the name
 		}
-		text_size += strlen (name) + 1;
+		// if not the first char, @ separates event track name from targe track
+		// name: event@target
+		if (int len = strchr (name, '@'); len > 0) {
+			text_size += len + 1;
+		} else {
+			text_size += strlen (name) + 1;
+		}
 		if (!name) {
 			set_add (invalid_tracks, i);
 		}
 	}
 	if (!num_clips) {
 		printf ("no clips");
+		str_free (mod_name);
 		return nil;
 	}
 
@@ -1164,7 +1172,11 @@ create_event_tracks (model_t mdl, plitem_t events_item)
 		MsgBuf_WriteBytes (msg, &clip, sizeof (clip));
 
 		firstframe += numframes;
-		text_offs += strlen (name) + 1;
+		if (int len = strchr (name, '@'); len > 0) {
+			text_offs += len + 1;
+		} else {
+			text_offs += strlen (name) + 1;
+		}
 	}
 
 	model.anim.keyframes = MsgBuf_WriteSeek (msg, 0, msg_cur);
@@ -1175,7 +1187,12 @@ create_event_tracks (model_t mdl, plitem_t events_item)
 		string name = PL_KeyAtIndex (events_item, i);
 		plitem_t events = PL_ObjectForKey (events_item, name);
 
-		string clipname = mod_name + ":" + name;
+		string clipname;
+		if (int len = strchr (name, '@'); len > 0) {
+			clipname = mod_name + ":" + str_mid (name, len + 1);
+		} else {
+			clipname = mod_name + ":" + name;
+		}
 		auto clip = qfa_find_clip (clipname);
 		float duration = qfa_clip_duration (clip);
 		printf ("%s %g\n", clipname, duration);
@@ -1205,7 +1222,11 @@ create_event_tracks (model_t mdl, plitem_t events_item)
 			continue;
 		}
 		string name = PL_KeyAtIndex (events_item, i);
-		MsgBuf_WriteString (msg, name);
+		if (int len = strchr (name, '@'); len > 0) {
+			MsgBuf_WriteString (msg, str_mid (name, 0, len));
+		} else {
+			MsgBuf_WriteString (msg, name);
+		}
 	}
 
 	MsgBuf_WriteSeek (msg, 0, msg_set);
@@ -1213,6 +1234,7 @@ create_event_tracks (model_t mdl, plitem_t events_item)
 	MsgBuf_WriteSeek (msg, 0, msg_end);
 
 	set_delete (invalid_tracks);
+	str_free (mod_name);
 
 	//QFile f = Qopen (sprintf("%s.qfm", mod_name), "wb");
 	//MsgBuf_ToFile (f, msg);

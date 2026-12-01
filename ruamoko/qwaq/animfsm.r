@@ -34,10 +34,12 @@ void printf(string fmt, ...);
 		auto evclip = qfa_find_clip ("ev|" + clipname);
 		anim = qfa_create_animation (&clip, 1, &evclip, 1, false, arma);
 		num_event_clips = 1;
+	}
 	qfa_set_clip_loop (anim, 0, false);
 
 	for (int i = 0; i < num_event_clips; i++) {
 		qfa_set_clip_loop (anim, 1 + i, false);
+	}
 	rmanim = qfa_create_animation (&rmclip, 1, nil, 0, false, rmarma);
 	qfa_set_clip_loop (rmanim, 0, false);
 }
