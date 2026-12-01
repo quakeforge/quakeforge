@@ -352,6 +352,12 @@ class Animation:
             start, end = int(act.frame_range.x), int(act.frame_range.y)
             frames[act.name] = []
 
+            # Track the previous frame's quaternion per bone to guarantee
+            # hemisphere continuity across the timeline sweep. (ie, ensure
+            # interpolation keeps the quaternion close to the sphere instead
+            # of cutting across close to the center).
+            prev_quats = {}
+
             for f in range(start, end + 1):
                 self.scene.frame_set(f)
                 frame_components = []
@@ -359,6 +365,15 @@ class Animation:
 
                 for bname in self.def_names:
                     loc, rot, scale = self.skel.get_TRS(bname)
+
+                    # Ensure rotation is in the same hemisphere as the previous
+                    # frame's rotation
+                    if bname in prev_quats:
+                        p_q = prev_quats[bname]
+                        if rot.dot(p_q) < 0:
+                            rot = -rot
+                    prev_quats[bname] = rot.copy()
+
                     temp_frame_data[bname] = (
                         loc.x, loc.y, loc.z,
                         rot.x, rot.y, rot.z, rot.w, #NOTE component order!
