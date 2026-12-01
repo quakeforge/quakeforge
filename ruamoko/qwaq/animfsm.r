@@ -1,4 +1,5 @@
 #include <string.h>
+#include <runtime.h>
 #include <Array.h>
 
 #include "animfsm.h"
@@ -11,17 +12,32 @@ void printf(string fmt, ...);
 -(void)awakeFromArchive
 {
 	auto clip = qfa_find_clip (clipname);
-	auto evclip = qfa_find_clip ("ev|" + clipname);
 	auto rmclip = qfa_find_clip ("rm|" + clipname);
 	int ind = strchr (clipname, ':');
 	string mod_name = str_mid (clipname, 0, ind);
 	auto arma = qfa_find_armature (mod_name);
 	auto rmarma = qfa_find_armature ("rm|" + mod_name);
+	int num_event_clips;
 
-	anim = qfa_create_animation (&clip, 1, &evclip, 1, false, arma);
+	if (event_clips) {
+		int count = PL_A_NumObjects (event_clips);
+		cliphandle_t *evclips = obj_malloc (count * sizeof (cliphandle_t));
+		for (int i = 0; i < count; i++) {
+			string evname = PL_String (PL_ObjectAtIndex (event_clips, i));
+			evname = "ev|" + evname;
+			evclips[i] = qfa_find_clip (evname);
+		}
+		anim = qfa_create_animation (&clip, 1, evclips, count, false, arma);
+		obj_free (evclips);
+		num_event_clips = count;
+	} else {
+		auto evclip = qfa_find_clip ("ev|" + clipname);
+		anim = qfa_create_animation (&clip, 1, &evclip, 1, false, arma);
+		num_event_clips = 1;
 	qfa_set_clip_loop (anim, 0, false);
-	qfa_set_clip_loop (anim, 1, false);
 
+	for (int i = 0; i < num_event_clips; i++) {
+		qfa_set_clip_loop (anim, 1 + i, false);
 	rmanim = qfa_create_animation (&rmclip, 1, nil, 0, false, rmarma);
 	qfa_set_clip_loop (rmanim, 0, false);
 }

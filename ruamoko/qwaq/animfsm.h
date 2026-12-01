@@ -5,10 +5,15 @@
 #include "fsm.h"
 #include "pga3d.h"
 
+typedef @handle plitem_h plitem_t;
+
 @interface AnimState : FSMState
 {
 @public
 	string clipname;
+	plitem_t event_clips;
+	int start_event;
+	float start_time;
 	animstate_t anim;
 	animstate_t rmanim;
 }
