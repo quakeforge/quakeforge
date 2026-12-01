@@ -91,3 +91,4 @@ void qfa_set_clip_disabled (animstate_t anim, uint clip, bool disabled) = #0;
 void qfa_get_pose_motors (animstate_t anim, void *motors) = #0;
 mat2x3 qfa_get_pose_bounds (animstate_t anim) = #0;//FIXME ent_aabb_t
 qfa_event_t *qfa_get_events (animstate_t anim, int *num_events) = #0;//FIXME ug
+qfa_event_t *qfa_find_event (animstate_t anim, int eventid) = #0;//FIXME ug

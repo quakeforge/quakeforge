@@ -713,6 +713,27 @@ bi (qfa_get_events)
 	*(uint32_t *)P_GPOINTER (pr, 1) = num_events;
 }
 
+bi (qfa_find_event)
+{
+	qfZoneScoped (true);
+	auto res = (rua_model_resources_t *) _res;
+	auto rua_anim = rua_animstate_get (res, P_INT (pr, 0));
+	auto anim = rua_anim->animstate;
+	uint32_t eventid = P_UINT (pr, 1);
+
+	R_POINTER (pr) = 0;
+
+	auto span = qfa_find_event (anim, eventid);
+
+	if (span.data) {
+		size_t size = sizeof (qfa_event_t);
+		pr_string_t event_blk = PR_AllocTempBlock (pr, size);
+		auto evt_ptr = (qfa_event_t *) PR_GetString (pr, event_blk);
+		*evt_ptr = span;
+		RETURN_POINTER (pr, evt_ptr);
+	}
+}
+
 animstate_t *
 Model_GetAnimstate (progs_t *pr, pr_int_t handle)
 {
@@ -755,7 +776,8 @@ static builtin_t builtins[] = {
 	bi(qfa_set_clip_disabled,  2, p(int), p(int)),
 	bi(qfa_get_pose_motors,    2, p(int), p(ptr)),
 	bi(qfa_get_pose_bounds,    1, p(int)),
-	bi(qfa_get_events,         1, p(int), p(ptr)),
+	bi(qfa_get_events,         2, p(int), p(ptr)),
+	bi(qfa_find_event,         2, p(int), p(int)),
 
 	{0}
 };

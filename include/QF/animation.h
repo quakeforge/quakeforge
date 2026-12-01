@@ -212,6 +212,8 @@ void qfa_set_anim_clip (animstate_t *anim, uint32_t slot, uint32_t clip);
 
 // events must be pre-allocated
 void qfa_get_events (animstate_t *anim, qfa_event_t *events);
+// start_frac is nan if not found
+qfa_event_t qfa_find_event (animstate_t *anim, uint32_t eventid);
 ///@}
 
 #endif//__QF_scene_animation_h

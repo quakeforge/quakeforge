@@ -135,5 +135,6 @@ void qfa_set_clip_disabled (animstate_t anim, uint clip, bool disabled);
 void qfa_get_pose_motors (animstate_t anim, void *motors);
 mat2x3 qfa_get_pose_bounds (animstate_t anim);
 qfa_event_t *qfa_get_events (animstate_t anim, int *num_events);
+qfa_event_t *qfa_find_event (animstate_t anim, int eventid);
 
 #endif//__ruamoko_scene_h

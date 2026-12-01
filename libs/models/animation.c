@@ -1113,3 +1113,51 @@ qfa_get_events (animstate_t *anim, qfa_event_t *events)
 		}
 	}
 }
+
+qfa_event_t
+qfa_find_event (animstate_t *anim, uint32_t eventid)
+{
+	qfa_event_t event;
+	memset (&event, -1, sizeof (event));
+
+	qfa_item_t *event_items[anim->event_states.count ?: 1];
+	auto event_states = qfa_event_states (anim);
+	for (uint32_t i = 0; i < anim->event_states.count; i++) {
+		event_items[i] = qfa_clip_get (anim_registry, event_states[i].clip_id);
+	}
+
+	bool found = false;
+	for (uint32_t j = 0; !found && j < anim->event_states.count; j++) {
+		auto item = event_items[j];
+		bool cached = false;
+		auto model = item->mod->model;
+		if (!model) {
+			model = Cache_Get (&item->mod->cache);
+			cached = true;
+		}
+
+		auto clipdesc = qfm_clipdesc (model, item->id);
+		auto keyframes = qfm_keyframe (model, clipdesc->firstframe);
+		auto last_frame = &keyframes[clipdesc->numframes - 1];
+		float duration = last_frame->endtime;
+
+		float starttime = 0;
+		for (uint32_t i = 0; i < clipdesc->numframes; i++) {
+			if (keyframes[i].data == eventid) {
+				event = (qfa_event_t) {
+					.data = keyframes[i].data,
+					.start_frac = starttime / duration,
+					.end_frac = keyframes[i].endtime / duration,
+				};
+				found = true;
+				break;
+			}
+			starttime = keyframes[i].endtime;
+		}
+
+		if (cached) {
+			Cache_Release (&item->mod->cache);
+		}
+	}
+	return event;
+}
