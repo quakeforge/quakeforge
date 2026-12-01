@@ -330,6 +330,11 @@ Player_freecam (Player *self, float frametime)
 -(void)contact:(id)sender id:(uint)id start:(double)start end:(double)end
 {
 	//printf ("contact %s\n", id < 6 ? "left" : "right");
+	if (id < 6) {
+		saw_left_contact = true;
+	} else {
+		saw_right_contact = true;
+	}
 }
 
 -(void)heel:(id)sender id:(uint)id start:(double)start end:(double)end
@@ -391,6 +396,7 @@ Player_freecam (Player *self, float frametime)
 	} else {
 		Player_freecam (self, frametime);
 	}
+	saw_left_contact = saw_right_contact = false;
 	[fsm update:frametime];
 	auto pos = Player_move (self, frametime);
 
@@ -426,12 +432,18 @@ Player_freecam (Player *self, float frametime)
 -(bool)checkWalk
 {
 	float wv2 = wish_vel • wish_vel;
-	return wv2 >= 0.015625 && wv2 < 0.25;
+	return wv2 >= 0.015625 && wv2 < 0.5625;
 }
 
--(bool)checkRun
+-(bool)checkRunLeft
 {
 	float wv2 = wish_vel • wish_vel;
-	return wv2 >= 0.25;
+	return saw_left_contact && wv2 >= 0.5625;
+}
+
+-(bool)checkRunRight
+{
+	float wv2 = wish_vel • wish_vel;
+	return saw_right_contact && wv2 >= 0.5625;
 }
 @end

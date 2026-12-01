@@ -24,11 +24,11 @@
 			onEnter = { @id = 3; selector = enter; target = { @ref = 1 } };
 			events = (
 				{ @ref = cw_e; },
-				{ @ref = cr_e; },
+				{ @ref = cr_el; },
 				{
 					@classname = FSMEvent;
 					targetState = { @ref = 2 } ;
-					checkCondition = { @ref = b }
+					checkCondition = { @ref = b };
 				},
 			)
 		},
@@ -42,14 +42,20 @@
 				{ @ref = ci_e; },
 				{
 					@classname = FSMEvent;
-					@id = cr_e;
-					targetState = { @ref = 7 };
-					checkCondition = { @id = cr; selector = checkRun; target = { @ref = player } }
+					@id = cr_el;
+					targetState = { @ref = 8 };
+					checkCondition = { @id = cr; selector = checkRunLeft; target = { @ref = player } };
+				},
+				{
+					@classname = FSMEvent;
+					@id = cr_er;
+					targetState = { @ref = 9 };
+					checkCondition = { @id = cr; selector = checkRunRight; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
 					targetState = { @ref = 5 };
-					checkCondition = { @ref = b }
+					checkCondition = { @ref = b };
 				},
 			)
 		},
@@ -64,18 +70,69 @@
 					@classname = FSMEvent;
 					@id = ci_e;
 					targetState = { @ref = 2 };
-					checkCondition = { @id = ci; selector = checkIdle; target = { @ref = player } }
+					checkCondition = { @id = ci; selector = checkIdle; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
 					@id = cw_e;
 					targetState = { @ref = 5 };
-					checkCondition = { @id = cw; selector = checkWalk; target = { @ref = player } }
+					checkCondition = { @id = cw; selector = checkWalk; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
 					targetState = { @ref = 7 };
-					checkCondition = { @id = b; selector = check; target = { @ref = 1 } }
+					checkCondition = { @id = b; selector = check; target = { @ref = 1 } };
+				},
+			)
+		},
+		{
+			@classname = AnimState;
+			clipname = "girl26:walk-run.L";
+			event_clips = (
+				"girl26:walk-run.Ll",
+				"girl26:walk-run.Lr",
+			);
+			@id = 8;
+			name = walk-run.L;
+			onEnter = { @ref = 3 };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 7 };
+					checkCondition = { @ref = b };
+				},
+			)
+		},
+		{
+			@classname = AnimState;
+			clipname = "girl26:walk-run.R";
+			event_clips = (
+				"girl26:walk-run.Rl",
+				"girl26:walk-run.Rr",
+			);
+			@id = 9;
+			name = walk-run.R;
+			onEnter = { @ref = 3 };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 10 };
+					checkCondition = { @ref = b };
+				},
+			)
+		},
+		{
+			@classname = AnimState;
+			clipname = "girl26:run";
+			@id = 10;
+			name = run.R;
+			start_event = 6;//FIXME should use names
+			onEnter = { @ref = 3 };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 7 };
+					checkCondition = { @ref = b };
 				},
 			)
 		},
