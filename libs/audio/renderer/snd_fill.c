@@ -373,8 +373,8 @@ fill_thread (void *data)
 		bool did_something = false;
 		did_something |= run_fill_queue ();
 		did_something |= run_seek_queue ();
-		did_something |= run_bind_queue ();
 		did_something |= run_load_queue ();
+		did_something |= run_bind_queue ();
 		if (!did_something) {
 			usleep (500);
 		}
