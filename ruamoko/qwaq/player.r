@@ -449,4 +449,16 @@ Player_freecam (Player *self, float frametime)
 	float wv2 = wish_vel • wish_vel;
 	return saw_right_contact && wv2 >= 0.5625;
 }
+
+-(bool)checkWalkLeft
+{
+	float wv2 = wish_vel • wish_vel;
+	return saw_left_contact && wv2 >= 0.015625 && wv2 < 0.5625;
+}
+
+-(bool)checkWalkRight
+{
+	float wv2 = wish_vel • wish_vel;
+	return saw_right_contact && wv2 >= 0.015625 && wv2 < 0.5625;
+}
 @end

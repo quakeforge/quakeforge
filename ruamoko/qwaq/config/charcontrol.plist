@@ -23,7 +23,12 @@
 			name = idle;
 			onEnter = { @id = 3; selector = enter; target = { @ref = 1 } };
 			events = (
-				{ @ref = cw_e; },
+				{
+					@classname = FSMEvent;
+					@id = cw_e;
+					targetState = { @ref = 5 };
+					checkCondition = { @id = cw; selector = checkWalk; target = { @ref = player } };
+				},
 				{ @ref = cr_el; },
 				{
 					@classname = FSMEvent;
@@ -74,9 +79,15 @@
 				},
 				{
 					@classname = FSMEvent;
-					@id = cw_e;
-					targetState = { @ref = 5 };
-					checkCondition = { @id = cw; selector = checkWalk; target = { @ref = player } };
+					@id = cw_el;
+					targetState = { @ref = 11 };
+					checkCondition = { @id = cw; selector = checkWalkLeft; target = { @ref = player } };
+				},
+				{
+					@classname = FSMEvent;
+					@id = cw_er;
+					targetState = { @ref = 12 };
+					checkCondition = { @id = cw; selector = checkWalkRight; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
@@ -132,6 +143,57 @@
 				{
 					@classname = FSMEvent;
 					targetState = { @ref = 7 };
+					checkCondition = { @ref = b };
+				},
+			)
+		},
+		{
+			@classname = AnimState;
+			clipname = "girl26:run-walk.L";
+			event_clips = (
+				"girl26:run-walk.Ll",
+				"girl26:run-walk.Lr",
+			);
+			@id = 11;
+			name = run-walk.L;
+			onEnter = { @ref = 3 };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 5 };
+					checkCondition = { @ref = b };
+				},
+			)
+		},
+		{
+			@classname = AnimState;
+			clipname = "girl26:run-walk.R";
+			event_clips = (
+				"girl26:run-walk.Rl",
+				"girl26:run-walk.Rr",
+			);
+			@id = 12;
+			name = run-walk.R;
+			onEnter = { @ref = 3 };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 13 };
+					checkCondition = { @ref = b };
+				},
+			)
+		},
+		{
+			@classname = AnimState;
+			clipname = "girl26:walk";
+			@id = 13;
+			name = walk.R;
+			start_event = 6;//FIXME should use names
+			onEnter = { @ref = 3 };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 5 };
 					checkCondition = { @ref = b };
 				},
 			)

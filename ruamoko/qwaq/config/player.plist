@@ -72,6 +72,38 @@
 			{ time = 0.791666687;  id = 10; },	// left flight (partial)
 			{ time = 0.791666687;  id = 1;  },	// end of animation
 		);
+		run-walk.Ll@run-walk.L = (
+			{ time = 0.0416666679; id = 3;  },	// left heel
+			{ time = 0.291666657;  id = 4;  },	// left flat
+			{ time = 0.458333343;  id = 5;  },	// left toes
+			{ time = 0.958333313;  id = 0;  },
+			{ time = 0.958333313;  id = 2;  },	// left contact
+			{ time = 0.958333313;  id = 1;  },	// end of animation
+		);
+		run-walk.Lr@run-walk.L = (
+			{ time = 0.458333343;  id = 0;  },
+			{ time = 0.458333343;  id = 6;  },	// right contact
+			{ time = 0.5;          id = 7;  },	// right heel
+			{ time = 0.625;        id = 8;  },	// right flat
+			{ time = 0.958333313;  id = 9;  },	// right toes
+			{ time = 0.958333313;  id = 1;  },	// end of animation
+		);
+		run-walk.Rr@run-walk.L = (
+			{ time = 0.0416666679; id = 7;  },	// right heel
+			{ time = 0.291666657;  id = 8;  },	// right flat
+			{ time = 0.458333343;  id = 9;  },	// right toes
+			{ time = 0.958333313;  id = 0;  },
+			{ time = 0.958333313;  id = 6;  },	// right contact
+			{ time = 0.958333313;  id = 1;  },	// end of animation
+		);
+		run-walk.Rl@run-walk.L = (
+			{ time = 0.458333343;  id = 0;  },
+			{ time = 0.458333343;  id = 2;  },	// left contact
+			{ time = 0.5;          id = 3;  },	// left heel
+			{ time = 0.625;        id = 4;  },	// left flat
+			{ time = 0.958333313;  id = 5;  },	// left toes
+			{ time = 0.958333313;  id = 1;  },	// end of animation
+		);
 	};
 	attach_fsm = true;
 	extract_root_motion = true;
