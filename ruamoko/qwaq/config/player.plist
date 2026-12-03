@@ -50,6 +50,7 @@
 			{ time = 0.5;          id = 7;  },	// right heel
 			{ time = 0.541666687;  id = 8;  },	// right flat
 			{ time = 0.625;        id = 9;  },	// right toes
+			{ time = 0.791666687;  id = 11; },	// right flight (partial)
 			{ time = 0.791666687;  id = 1;  },	// end of animation
 		);
 		walk-run.Rr@walk-run.R = (
@@ -68,6 +69,7 @@
 			{ time = 0.5;          id = 3;  },	// left heel
 			{ time = 0.541666687;  id = 4;  },	// left flat
 			{ time = 0.625;        id = 5;  },	// left toes
+			{ time = 0.791666687;  id = 10; },	// left flight (partial)
 			{ time = 0.791666687;  id = 1;  },	// end of animation
 		);
 	};
