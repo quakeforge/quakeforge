@@ -49,11 +49,6 @@
 
 #define SAMPLE_GAP	4
 
-typedef struct sfx_bind_s {
-	sfx_t      *sfx;
-	channel_t  *channel;
-} sfx_bind_t;
-
 typedef struct sfx_fill_s {
 	sfxbuffer_t *buffer;
 	unsigned    headpos;
@@ -64,18 +59,34 @@ typedef struct sfx_seek_s {
 	unsigned    pos;
 } sfx_seek_t;
 
+typedef enum task_type_e {
+	task_load,
+	task_bind,
+} task_type_t;
+
+typedef struct sfx_bind_s {
+	sfx_t      *sfx;
+	channel_t  *channel;
+} sfx_bind_t;
+
 typedef struct sfx_load_s {
 	sfxblock_t *block;
 	sfxbuffer_t *(*load) (sfxblock_t *block);
 } sfx_load_t;
 
-static RING_BUFFER_ATOMIC(sfx_bind_t, 512) bind_queue;
+typedef struct sfx_task_s {
+	task_type_t type;
+	union {
+		sfx_bind_t bind;
+		sfx_load_t load;
+	};
+} sfx_task_t;
 
 static RING_BUFFER_ATOMIC(sfx_fill_t, 512) fill_queue;
 
 static RING_BUFFER_ATOMIC(sfx_seek_t, 512) seek_queue;
 
-static RING_BUFFER_ATOMIC(sfx_load_t, 512) load_queue;
+static RING_BUFFER_ATOMIC(sfx_task_t, 512) task_queue;
 
 static void
 read_frames (sfxbuffer_t *buffer, int count)
@@ -188,25 +199,18 @@ run_seek_queue (void)
 	return false;
 }
 
-static bool
-run_bind_queue (void)
+static void
+bind_task (sfx_bind_t bind)
 {
 	qfZoneScoped (true);
-	if (RB_DATA_AVAILABLE (bind_queue)) {
-		sfx_bind_t  bind;
-		RB_READ_DATA (bind_queue, &bind, 1);
-
-		auto buffer = bind.sfx->open (bind.sfx);
-		if (buffer) {
-			// start the channel in the mixer
-			bind.channel->buffer = buffer;
-		} else {
-			// the channel can't be used any more, so let it get cleaned up
-			bind.channel->done = true;
-		}
-		return true;
+	auto buffer = bind.sfx->open (bind.sfx);
+	if (buffer) {
+		// start the channel in the mixer
+		bind.channel->buffer = buffer;
+	} else {
+		// the channel can't be used any more, so let it get cleaned up
+		bind.channel->done = true;
 	}
-	return false;
 }
 
 static sfxbuffer_t *
@@ -225,21 +229,33 @@ snd_block_close (sfxbuffer_t *buffer)
 	SND_Memory_Release (buffer);
 }
 
-static bool
-run_load_queue (void)
+static void
+load_task (sfx_load_t load)
 {
 	qfZoneScoped (true);
-	if (RB_DATA_AVAILABLE (load_queue)) {
-		sfx_load_t  load;
-		RB_READ_DATA (load_queue, &load, 1);
+	auto buffer = load.load (load.block);
+	if (buffer) {
+		SND_Memory_Retain (buffer);
+		load.block->buffer = buffer;
+		load.block->base.sfx->open = snd_block_open;
+		buffer->close = snd_block_close;
+	};
+}
 
-		auto buffer = load.load (load.block);
-		if (buffer) {
-			SND_Memory_Retain (buffer);
-			load.block->buffer = buffer;
-			load.block->base.sfx->open = snd_block_open;
-			buffer->close = snd_block_close;
-		};
+static bool
+run_task_queue (void)
+{
+	qfZoneScoped (true);
+	if (RB_DATA_AVAILABLE (task_queue)) {
+		sfx_task_t  task;
+		RB_READ_DATA (task_queue, &task, 1);
+		if (task.type == task_load) {
+			load_task (task.load);
+		} else if (task.type == task_bind) {
+			bind_task (task.bind);
+		} else {
+			Sys_Error ("invalid task type");
+		}
 		return true;
 	}
 	return false;
@@ -343,24 +359,30 @@ void
 SND_Queue_Bind (sfx_t *sfx, channel_t *channel)
 {
 	qfZoneScoped (true);
-	sfx_bind_t bind = {
-		.sfx = sfx,
-		.channel = channel,
+	sfx_task_t task = {
+		.type = task_bind,
+		.bind = {
+			.sfx = sfx,
+			.channel = channel,
+		},
 	};
-	while (!RB_SPACE_AVAILABLE (bind_queue)) continue;
-	RB_WRITE_DATA (bind_queue, &bind, 1);
+	while (!RB_SPACE_AVAILABLE (task_queue)) continue;
+	RB_WRITE_DATA (task_queue, &task, 1);
 }
 
 void
 SND_Queue_Load (sfxblock_t *block, sfx_load_f loadf)
 {
 	qfZoneScoped (true);
-	sfx_load_t load = {
-		.block = block,
-		.load = loadf,
+	sfx_task_t task = {
+		.type = task_load,
+		.load = {
+			.block = block,
+			.load = loadf,
+		},
 	};
-	while (!RB_SPACE_AVAILABLE (load_queue)) continue;
-	RB_WRITE_DATA (load_queue, &load, 1);
+	while (!RB_SPACE_AVAILABLE (task_queue)) continue;
+	RB_WRITE_DATA (task_queue, &task, 1);
 }
 
 static _Atomic bool snd_fill_stop;
@@ -373,8 +395,7 @@ fill_thread (void *data)
 		bool did_something = false;
 		did_something |= run_fill_queue ();
 		did_something |= run_seek_queue ();
-		did_something |= run_load_queue ();
-		did_something |= run_bind_queue ();
+		did_something |= run_task_queue ();
 		if (!did_something) {
 			usleep (500);
 		}
