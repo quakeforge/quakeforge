@@ -47,7 +47,7 @@
 
 #include "snd_internal.h"
 
-#define SAMPLE_GAP	4
+#define FRAME_GAP	4
 
 typedef struct sfx_fill_s {
 	sfxbuffer_t *buffer;
@@ -126,7 +126,7 @@ fill_buffer (sfxbuffer_t *buffer, unsigned headpos)
 	wavinfo_t  *info = &stream->base.wavinfo;
 
 	// find out how many frames can be read into the buffer
-	frames = buffer->tail - buffer->head - SAMPLE_GAP;
+	frames = buffer->tail - buffer->head - FRAME_GAP;
 	if (buffer->tail <= buffer->head)
 		frames += buffer->frames;
 
