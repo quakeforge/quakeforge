@@ -17,10 +17,10 @@
 	);
 	states = (
 		{
+			name = idle;
 			@classname = AnimState;
 			clipname = "girl26:idle";
 			@id = 2;
-			name = idle;
 			onEnter = { @id = 3; selector = enter; target = { @ref = 1 } };
 			events = (
 				{
@@ -38,6 +38,7 @@
 			)
 		},
 		{
+			name = walk;
 			@classname = AnimState;
 			clipname = "girl26:walk";
 			event_clips = (
@@ -45,7 +46,6 @@
 				"girl26:walk.r",
 			);
 			@id = 5;
-			name = walk;
 			onEnter = { @ref = 3 };
 			events = (
 				{ @ref = ci_e; },
@@ -69,6 +69,7 @@
 			)
 		},
 		{
+			name = run;
 			@classname = AnimState;
 			clipname = "girl26:run";
 			event_clips = (
@@ -76,7 +77,6 @@
 				"girl26:run.r",
 			);
 			@id = 7;
-			name = run;
 			onEnter = { @ref = 3 };
 			events = (
 				{
@@ -105,6 +105,7 @@
 			)
 		},
 		{
+			name = walk-run.L;
 			@classname = AnimState;
 			clipname = "girl26:walk-run.L";
 			event_clips = (
@@ -112,7 +113,6 @@
 				"girl26:walk-run.Lr",
 			);
 			@id = 8;
-			name = walk-run.L;
 			onEnter = { @ref = 3 };
 			events = (
 				{
@@ -123,6 +123,7 @@
 			)
 		},
 		{
+			name = walk-run.R;
 			@classname = AnimState;
 			clipname = "girl26:walk-run.R";
 			event_clips = (
@@ -130,7 +131,6 @@
 				"girl26:walk-run.Rr",
 			);
 			@id = 9;
-			name = walk-run.R;
 			onEnter = { @ref = 3 };
 			events = (
 				{
@@ -141,6 +141,7 @@
 			)
 		},
 		{
+			name = run.R;
 			@classname = AnimState;
 			clipname = "girl26:run";
 			event_clips = (
@@ -148,7 +149,6 @@
 				"girl26:run.r",
 			);
 			@id = 10;
-			name = run.R;
 			start_event = 6;//FIXME should use names
 			onEnter = { @ref = 3 };
 			events = (
@@ -160,6 +160,7 @@
 			)
 		},
 		{
+			name = run-walk.L;
 			@classname = AnimState;
 			clipname = "girl26:run-walk.L";
 			event_clips = (
@@ -167,7 +168,6 @@
 				"girl26:run-walk.Lr",
 			);
 			@id = 11;
-			name = run-walk.L;
 			onEnter = { @ref = 3 };
 			events = (
 				{
@@ -178,6 +178,7 @@
 			)
 		},
 		{
+			name = run-walk.R;
 			@classname = AnimState;
 			clipname = "girl26:run-walk.R";
 			event_clips = (
@@ -185,7 +186,6 @@
 				"girl26:run-walk.Rr",
 			);
 			@id = 12;
-			name = run-walk.R;
 			onEnter = { @ref = 3 };
 			events = (
 				{
@@ -196,6 +196,7 @@
 			)
 		},
 		{
+			name = walk.R;
 			@classname = AnimState;
 			clipname = "girl26:walk";
 			event_clips = (
@@ -203,7 +204,6 @@
 				"girl26:walk.r",
 			);
 			@id = 13;
-			name = walk.R;
 			start_event = 6;//FIXME should use names
 			onEnter = { @ref = 3 };
 			events = (
