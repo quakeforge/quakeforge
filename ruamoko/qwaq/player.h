@@ -41,6 +41,8 @@ quaternion fromtorot(vector a, vector b);
 	float turn_frac;	// amount of turning that can be applied
 	bool left_contact;
 	bool right_contact;
+	bool left_stance;
+	bool right_stance;
 	bool saw_left_contact;
 	bool saw_right_contact;
 }

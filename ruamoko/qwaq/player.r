@@ -381,6 +381,19 @@ Player_freecam (Player *self, float frametime)
 	right_contact = false;
 }
 
+-(void)stance:(id)sender id:(uint)id start:(double)start end:(double)end
+{
+	//printf ("stance %s\n", !(id & 1) ? "left" : "right");
+	turn_frac = 1;
+	left_contact = true;
+	right_contact = true;
+	if (id == 12) {
+		left_stance = true;
+	} else {
+		right_stance = true;
+	}
+}
+
 -think:(float)frametime
 {
 	[self collect_input];
@@ -401,6 +414,8 @@ Player_freecam (Player *self, float frametime)
 	}
 	saw_left_contact = saw_right_contact = false;
 	[fsm update:frametime];
+	left_stance = right_stance = false;
+
 	auto pos = Player_move (self, frametime);
 
 	[camera setFocus:view];
@@ -453,12 +468,14 @@ Player_freecam (Player *self, float frametime)
 -(bool)checkWalkLeft
 {
 	float wv2 = wish_vel • wish_vel;
-	return saw_left_contact && wv2 >= 0.015625 && wv2 < 0.5625;
+	return (left_stance || saw_left_contact)
+		&& wv2 >= 0.015625 && wv2 < 0.5625;
 }
 
 -(bool)checkWalkRight
 {
 	float wv2 = wish_vel • wish_vel;
-	return saw_right_contact && wv2 >= 0.015625 && wv2 < 0.5625;
+	return (right_stance || saw_right_contact)
+		&& wv2 >= 0.015625 && wv2 < 0.5625;
 }
 @end

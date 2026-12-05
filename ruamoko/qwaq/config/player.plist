@@ -4,9 +4,14 @@
 	entqueue = pixpal;
 	texture = pixpal.meta;
 	anim_events = {
-		idle = @auto;	// adds only end-of-animation event
-		idle.L = @auto;
+		idle.L = @auto;	// adds only end-of-animation event
 		idle.R = @auto;
+		idle = (
+			{ time = 1.25; id = 12; }, // left stance
+			{ time = 3.75; id = 13; }, // right stance
+			{ time = 5;    id = 12; }, // left stance
+			{ time = 5;    id = 1;  }, // end of animation
+		);
 		run.l@run = (
 			{ time = 0.0416666679; id = 3;  },	// left heel
 			{ time = 0.0833333358; id = 4;  },	// left flat
@@ -96,7 +101,7 @@
 			{ time = 0.958333313;  id = 9;  },	// right toes
 			{ time = 0.958333313;  id = 1;  },	// end of animation
 		);
-		run-walk.Rr@run-walk.L = (
+		run-walk.Rr@run-walk.R = (
 			{ time = 0.0416666679; id = 7;  },	// right heel
 			{ time = 0.291666657;  id = 8;  },	// right flat
 			{ time = 0.458333343;  id = 9;  },	// right toes
@@ -104,13 +109,41 @@
 			{ time = 0.958333313;  id = 6;  },	// right contact
 			{ time = 0.958333313;  id = 1;  },	// end of animation
 		);
-		run-walk.Rl@run-walk.L = (
+		run-walk.Rl@run-walk.R = (
 			{ time = 0.458333343;  id = 0;  },
 			{ time = 0.458333343;  id = 2;  },	// left contact
 			{ time = 0.5;          id = 3;  },	// left heel
 			{ time = 0.625;        id = 4;  },	// left flat
 			{ time = 0.958333313;  id = 5;  },	// left toes
 			{ time = 0.958333313;  id = 1;  },	// end of animation
+		);
+		idle-walk.Ll@idle-walk.L = (
+			{ time = 0.25;  id = 5;  },	// left toes
+			{ time = 0.75;  id = 0;  },
+			{ time = 0.75;  id = 2;  },	// left contact
+			{ time = 0.75;  id = 1;  },	// end of animation
+		);
+		idle-walk.Lr@idle-walk.L = (
+			{ time = 0.25;        id = 0;  },
+			{ time = 0.25;        id = 6;  },	// right contact
+			{ time = 0.416666657; id = 7;  },	// right heel
+			{ time = 0.583333313; id = 8;  },	// right flat
+			{ time = 0.75;        id = 9;  },	// right toes
+			{ time = 0.75;        id = 1;  },	// end of animation
+		);
+		idle-walk.Rr@idle-walk.R = (
+			{ time = 0.25;  id = 9;  },	// right toes
+			{ time = 0.75;  id = 0;  },
+			{ time = 0.75;  id = 6;  },	// right contact
+			{ time = 0.75;  id = 1;  },	// end of animation
+		);
+		idle-walk.Rl@idle-walk.R = (
+			{ time = 0.25;        id = 0;  },
+			{ time = 0.25;        id = 2;  },	// left contact
+			{ time = 0.416666657; id = 3;  },	// left heel
+			{ time = 0.583333313; id = 4;  },	// left flat
+			{ time = 0.75;        id = 5;  },	// left toes
+			{ time = 0.75;        id = 1;  },	// end of animation
 		);
 	};
 	attach_fsm = true;
