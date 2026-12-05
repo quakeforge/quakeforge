@@ -18,7 +18,7 @@
 	states = (
 		{
 			@classname = AnimState;
-			clipname = "girl26:idle.R";
+			clipname = "girl26:idle";
 			@id = 2;
 			name = idle;
 			onEnter = { @id = 3; selector = enter; target = { @ref = 1 } };

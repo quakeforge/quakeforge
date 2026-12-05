@@ -4,7 +4,8 @@
 	entqueue = pixpal;
 	texture = pixpal.meta;
 	anim_events = {
-		idle.L = @auto;	// adds only end-of-animation event
+		idle = @auto;	// adds only end-of-animation event
+		idle.L = @auto;
 		idle.R = @auto;
 		run = (
 			//{ time = 0;            id = 2;  },	// left contact
