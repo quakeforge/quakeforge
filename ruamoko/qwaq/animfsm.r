@@ -31,7 +31,8 @@ void printf(string fmt, ...);
 		obj_free (evclips);
 		num_event_clips = count;
 	} else {
-		auto evclip = qfa_find_clip ("ev|" + clipname);
+		string evname = "ev|" + clipname;
+		auto evclip = qfa_find_clip (evname);
 		anim = qfa_create_animation (&clip, 1, &evclip, 1, false, arma);
 		num_event_clips = 1;
 	}

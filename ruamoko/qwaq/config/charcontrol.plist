@@ -40,6 +40,10 @@
 		{
 			@classname = AnimState;
 			clipname = "girl26:walk";
+			event_clips = (
+				"girl26:walk.l",
+				"girl26:walk.r",
+			);
 			@id = 5;
 			name = walk;
 			onEnter = { @ref = 3 };
@@ -67,6 +71,10 @@
 		{
 			@classname = AnimState;
 			clipname = "girl26:run";
+			event_clips = (
+				"girl26:run.l",
+				"girl26:run.r",
+			);
 			@id = 7;
 			name = run;
 			onEnter = { @ref = 3 };
@@ -135,6 +143,10 @@
 		{
 			@classname = AnimState;
 			clipname = "girl26:run";
+			event_clips = (
+				"girl26:run.l",
+				"girl26:run.r",
+			);
 			@id = 10;
 			name = run.R;
 			start_event = 6;//FIXME should use names
@@ -186,6 +198,10 @@
 		{
 			@classname = AnimState;
 			clipname = "girl26:walk";
+			event_clips = (
+				"girl26:walk.l",
+				"girl26:walk.r",
+			);
 			@id = 13;
 			name = walk.R;
 			start_event = 6;//FIXME should use names
