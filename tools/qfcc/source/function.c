@@ -1401,11 +1401,6 @@ begin_function (specifier_t spec, const char *nicename, symtab_t *parent,
 	function_t *func = sym->metafunc->func;
 	if (func && func->def && func->def->initialized) {
 		error (0, "%s redefined", sym->name);
-		sym = new_symbol_type (sym->name, sym->type);
-		sym = function_symbol ((specifier_t) {
-								.sym = sym,
-								.is_overload = true
-							   }, ctx);
 	}
 
 	if (spec.is_generic) {
