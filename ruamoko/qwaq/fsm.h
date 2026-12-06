@@ -65,6 +65,7 @@
 - (void)transitionTo:(FSMState *)nextState viaEvent:(FSMEvent *)event;
 - (bool)triggerEventNamed:(string)eventName;
 - (void)update:(float)dt;
+- (void)graph;
 @end
 
 #endif//__fsm_h

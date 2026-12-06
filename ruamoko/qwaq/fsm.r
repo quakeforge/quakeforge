@@ -3,6 +3,8 @@
 
 #include "fsm.h"
 
+void printf (string fmt, ...);
+
 @implementation FSMAction
 + (FSMAction *)actionWithTarget:(id)target selector:(SEL)selector
 {
@@ -211,5 +213,24 @@
 	}
 
 	[currentState.onUpdate invoke];
+}
+
+-(void)graph
+{
+	printf ("digraph \"%p\" {\n", self);
+	printf ("  graph [label=\"FSM\"];\n");
+	printf ("  layout=dot; rankdir=TB; compound=true;\n");
+	for (uint i = 0; i < [states count]; i++) {
+		FSMState *state = [states objectAtIndex:i];
+		printf ("  s_%p [label=\"%s\"];\n", state, state.name);
+		for (uint j = 0; j < [state.events count]; j++) {
+			FSMEvent *event = [state.events objectAtIndex:j];
+			printf ("      \"s_%p\" -> \"s_%p\" [label=\"%s\"];\n",
+					state, event.targetState,
+					event.name ? event.name
+							   : sel_get_name (event.checkCondition.selector));
+		}
+	}
+	printf ("}\n");
 }
 @end
