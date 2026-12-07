@@ -11,45 +11,80 @@ void printf(string fmt, ...);
 
 -(void)awakeFromArchive
 {
-	auto clip = qfa_find_clip (clipname);
-	auto rmclip = qfa_find_clip ("rm|" + clipname);
 	int ind = strchr (clipname, ':');
 	string mod_name = str_mid (clipname, 0, ind);
 	auto arma = qfa_find_armature (mod_name);
 	auto rmarma = qfa_find_armature ("rm|" + mod_name);
-	int num_event_clips;
+
+	cliphandle_t *clips = nil;
+	cliphandle_t *rmclips = nil;
+	cliphandle_t *evclips = nil;
+
+	//printf ("AnimState: %s\n", name);
+	if (self.clips) {
+		int count = PL_A_NumObjects (self.clips);
+		clips = obj_malloc (count * sizeof (cliphandle_t));
+		rmclips = obj_malloc (sizeof (cliphandle_t));
+		for (int i = 0; i < count; i++) {
+			string name = PL_String (PL_ObjectAtIndex (self.clips, i));
+			clips[i] = qfa_find_clip (name);
+			rmclips[i] = qfa_find_clip ("rm|" + name);
+			//printf ("%s %d %d\n", name, clips[i], rmclips[i]);
+		}
+		num_clips = count;
+	} else {
+		clips = obj_malloc (sizeof (cliphandle_t));
+		rmclips = obj_malloc (sizeof (cliphandle_t));
+		string name = clipname;
+		clips[0] = qfa_find_clip (name);
+		rmclips[0] = qfa_find_clip ("rm|" + name);
+		//printf ("%s %d %d\n", name, clips[0], rmclips[0]);
+		num_clips = 1;
+	}
 
 	if (event_clips) {
 		int count = PL_A_NumObjects (event_clips);
-		cliphandle_t *evclips = obj_malloc (count * sizeof (cliphandle_t));
+		evclips = obj_malloc (count * sizeof (cliphandle_t));
 		for (int i = 0; i < count; i++) {
 			string evname = PL_String (PL_ObjectAtIndex (event_clips, i));
 			evname = "ev|" + evname;
 			evclips[i] = qfa_find_clip (evname);
+			//printf ("%s %d\n", evname, evclips[i]);
 		}
-		anim = qfa_create_animation (&clip, 1, evclips, count, false, arma);
-		obj_free (evclips);
 		num_event_clips = count;
 	} else {
+		evclips = obj_malloc (sizeof (cliphandle_t));
 		string evname = "ev|" + clipname;
-		auto evclip = qfa_find_clip (evname);
-		anim = qfa_create_animation (&clip, 1, &evclip, 1, false, arma);
+		evclips[0] = qfa_find_clip (evname);
+		//printf ("%s %d\n", evname, evclips[0]);
 		num_event_clips = 1;
 	}
-	qfa_set_clip_loop (anim, 0, false);
 
-	for (int i = 0; i < num_event_clips; i++) {
-		qfa_set_clip_loop (anim, 1 + i, false);
+	anim = qfa_create_animation (clips, num_clips, evclips, num_event_clips,
+								 false, arma);
+	rmanim = qfa_create_animation (rmclips, num_clips, nil, 0, false, rmarma);
+	//printf ("%d %d\n", anim, rmanim);
+
+	for (int i = 0; i < num_clips; i++) {
+		qfa_set_clip_loop (anim, i, false);
+		qfa_set_clip_loop (rmanim, i, false);
 	}
-	rmanim = qfa_create_animation (&rmclip, 1, nil, 0, false, rmarma);
-	qfa_set_clip_loop (rmanim, 0, false);
+	for (int i = 0; i < num_event_clips; i++) {
+		qfa_set_clip_loop (anim, num_clips + i, false);
+	}
 
 	if (start_event) {
 		auto event = qfa_find_event (anim, start_event);
 		if (event) {
-			start_time = event.start_frac * qfa_clip_duration (clip);
+			start_time = event.start_frac * qfa_clip_duration (clips[0]);
 		}
 	}
+
+	obj_free (clips);
+	obj_free (rmclips);
+	obj_free (evclips);
+
+	[super awakeFromArchive];
 }
 
 @end

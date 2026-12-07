@@ -11,11 +11,14 @@ typedef @handle plitem_h plitem_t;
 {
 @public
 	string clipname;
+	plitem_t clips;
 	plitem_t event_clips;
 	int start_event;
 	float start_time;
 	animstate_t anim;
 	animstate_t rmanim;
+	int num_clips;
+	int num_event_clips;
 }
 @end
 
