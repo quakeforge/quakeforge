@@ -25,6 +25,7 @@ in_axis_t *look_right;
 in_axis_t *look_up;
 in_button_t *shift;
 in_button_t *move_jump;
+in_button_t *move_walk;
 in_button_t *target_lock;
 
 #define MAX_TARGETS 16
@@ -72,6 +73,7 @@ static @overload quaternion exp (vector v)
 	move_roll = IN_CreateAxis ("move.roll", "Player Roll");
 	shift = IN_CreateButton ("shift", "Player shift");
 	move_jump = IN_CreateButton ("move.jump", "Player Jump");
+	move_walk = IN_CreateButton ("move.walk", "Player Walk");
 	look_forward = IN_CreateAxis ("look.forward", "Player Look Forward");
 	look_right = IN_CreateAxis ("look.right", "Player Look Right");
 	look_up = IN_CreateAxis ("look.up", "Player Look Up");
@@ -311,6 +313,7 @@ Player_freecam (Player *self, float frametime)
 	dpos.x -= IN_UpdateAxis (move_forward);
 	dpos.y -= IN_UpdateAxis (move_side);
 	dpos.z -= IN_UpdateAxis (move_up);
+	dpos.x -= (move_walk.state & inb_down) * 0.5f;
 	float mag = sqrt(dpos • dpos);
 	if (mag < 1) {
 		mag = 1;
