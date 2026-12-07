@@ -131,11 +131,24 @@ void printf(string fmt, ...);
 	}
 }
 
+-updateAnchor
+{
+	auto state = (AnimState *)currentState;
+	Entity_SetAnimstate (ent, state.anim);
+	root_anchor = make_motor (Transform_GetWorldPosition (trans),
+							  Transform_GetWorldRotation (trans));
+	arm_motor_t M;
+	qfa_get_pose_motors (state.rmanim, &M);
+	root_anchor = root_anchor * ~M.m;
+	return self;
+}
+
 -(void)update:(float)dt
 {
-	//printf ("fsm update %s %g\n", [current_state name], dt);
-	animstate_t anim = current_anim;
-	animstate_t rmanim = current_rmanim;
+	auto state = (AnimState *)currentState;
+	animstate_t anim = state.anim;
+	animstate_t rmanim = state.rmanim;
+	//printf ("fsm update %s %g %d %d\n", state.name, dt, anim, rmanim);
 	qfa_update_anim (anim, dt);
 
 	qfa_update_anim (rmanim, dt);
@@ -154,24 +167,17 @@ void printf(string fmt, ...);
 {
 	auto state = (AnimState *)currentState;
 	//printf ("fsm enter %7s\n", state.name);
-	current_anim = state.anim;
-	current_rmanim = state.rmanim;
-	qfa_reset_anim (current_anim);
-	qfa_reset_anim (current_rmanim);
+	qfa_reset_anim (state.anim);
+	qfa_reset_anim (state.rmanim);
 	// advance only if start_time is non-zero to avoid losing any instant
 	// events at the beginning of the animation
 	if (state.start_time) {
-		qfa_update_anim (current_anim, state.start_time);
-		qfa_update_anim (current_rmanim, state.start_time);
+		qfa_update_anim (state.anim, state.start_time);
+		qfa_update_anim (state.rmanim, state.start_time);
 	} else {
-		[self sendEvents:current_anim];
+		[self sendEvents:state.anim];
 	}
-	Entity_SetAnimstate (ent, current_anim);
-	root_anchor = make_motor (Transform_GetWorldPosition (trans),
-					Transform_GetWorldRotation (trans));
-	arm_motor_t M;
-	qfa_get_pose_motors (current_rmanim, &M);
-	root_anchor = root_anchor * ~M.m;
+	[self updateAnchor];
 	clip_ended = false;
 }
 

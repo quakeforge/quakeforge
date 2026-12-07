@@ -24,17 +24,18 @@
 			clipname = "girl26:idle";
 			@id = 2;
 			onEnter = { @id = 3; selector = enter; target = { @ref = 1 } };
+			onUpdate = { selector = showStance; target = { @ref = player } };
 			events = (
 				{
 					@classname = FSMEvent;
 					@id = cw_eil;
-					targetState = { @ref = 14 };
+					targetState = { @ref = 15 };
 					checkCondition = { @ref = cw_l };
 				},
 				{
 					@classname = FSMEvent;
 					@id = cw_eir;
-					targetState = { @ref = 15 };
+					targetState = { @ref = 14 };
 					checkCondition = { @ref = cw_r };
 				},
 				{ @ref = cr_el; },
@@ -223,6 +224,50 @@
 			)
 		},
 		{
+			name = idle-walk-prep.L;
+			@classname = AnimState;
+			clipname = "girl26:idle";//FIXME needed to get the armature
+			clips = (
+				"girl26:idle",
+				"girl26:idle-walk.L",
+			);
+			event_clips = (
+				"girl26:idle",
+			);
+			@id = 14;
+			onEnter = { @id = iwxe; selector = startIdleWalk; target = { @ref = player } };
+			onUpdate = { @id = iwxu; selector = updateIdleWalk; target = { @ref = player } };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 16 };
+					checkCondition = { @id = cb; selector = checkBlend; target = { @ref = player } };
+				},
+			)
+		},
+		{
+			name = idle-walk-prep.R;
+			@classname = AnimState;
+			clipname = "girl26:idle";//FIXME needed to get the armature
+			clips = (
+				"girl26:idle",
+				"girl26:idle-walk.R",
+			);
+			event_clips = (
+				"girl26:idle",
+			);
+			@id = 15;
+			onEnter = { @ref = iwxe };
+			onUpdate = { @ref = iwxu };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = 17 };
+					checkCondition = { @ref = cb };
+				},
+			)
+		},
+		{
 			name = idle-walk.L;
 			@classname = AnimState;
 			clipname = "girl26:idle-walk.L";
@@ -230,7 +275,7 @@
 				"girl26:idle-walk.Ll",
 				"girl26:idle-walk.Lr",
 			);
-			@id = 14;
+			@id = 16;
 			onEnter = { @ref = 3 };
 			events = (
 				{
@@ -248,7 +293,7 @@
 				"girl26:idle-walk.Rl",
 				"girl26:idle-walk.Rr",
 			);
-			@id = 15;
+			@id = 17;
 			onEnter = { @ref = 3 };
 			events = (
 				{

@@ -33,12 +33,11 @@ typedef @handle plitem_h plitem_t;
 	motor_t root_motion;	// relative motor from root motion track
 	float dt;
 	bool clip_ended;
-	animstate_t current_anim;
-	animstate_t current_rmanim;
 }
 -setEntity:(entity_t) ent;
 -pivotRoot:(motor_t) m;
 -enableRootMotion:(bool)enabled;
+-updateAnchor;
 @end
 
 #endif//__animfsm_h

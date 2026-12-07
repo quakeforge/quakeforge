@@ -7,10 +7,9 @@
 		idle.L = @auto;	// adds only end-of-animation event
 		idle.R = @auto;
 		idle = (
-			{ time = 1.25; id = 12; }, // left stance
-			{ time = 3.75; id = 13; }, // right stance
-			{ time = 5;    id = 12; }, // left stance
-			{ time = 5;    id = 1;  }, // end of animation
+			{ time = 2.5; id = 12; }, // left stance
+			{ time = 5;   id = 13; }, // right stance
+			{ time = 5;   id = 1;  }, // end of animation
 		);
 		run.l@run = (
 			{ time = 0.0416666679; id = 3;  },	// left heel
