@@ -761,6 +761,7 @@ qfa_update_clip (clipstate_t *clipstate, clipdesc_t *clipdesc,
 		frame_len -= keyframes[clipstate->frame - 1].endtime;
 	}
 	clipstate->frac = calc_t (cur_frame->endtime, frame_len, clip_time);
+	clipstate->time = t;
 	return cycles;
 }
 

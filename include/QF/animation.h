@@ -56,14 +56,15 @@ typedef enum : uint32_t {
 } qfc_flags_t;
 
 typedef struct clipstate_s {
-	qfc_type_t  type;
+	qfc_type_t  type:8;
+	qfc_flags_t flags:24;
 	float       end_time;	// animstate_t relative time clip ends
 	uint32_t    frame;		// current frame in clip
 	uint32_t    clip_id;	// handle for actual clip data
 	float       frac;		// progress through frame for inter-frame blending
 	float       weight;		// weight for blending between channels
-	qfc_flags_t flags;
 	float       time_scale;	// smaller = faster
+	float       time;
 } clipstate_t;
 
 // Describes a span of events in an event channel.
