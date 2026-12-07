@@ -88,6 +88,10 @@ void qfa_set_clip_time_scale (animstate_t anim, uint clip,
 							  float time_scale) = #0;
 void qfa_set_clip_loop (animstate_t anim, uint clip, bool loop) = #0;
 void qfa_set_clip_disabled (animstate_t anim, uint clip, bool disabled) = #0;
+void qfa_set_clip_frozen (animstate_t anim, uint clip, bool frozen) = #0;
+float qfa_get_clip_endtime (animstate_t anim, uint clip) = #0;
+void qfa_set_clip_endtime (animstate_t anim, uint clip, float endtime) = #0;
+float qfa_get_clip_duration (animstate_t anim, uint clip) = #0;
 void qfa_get_pose_motors (animstate_t anim, void *motors) = #0;
 mat2x3 qfa_get_pose_bounds (animstate_t anim) = #0;//FIXME ent_aabb_t
 qfa_event_t *qfa_get_events (animstate_t anim, int *num_events) = #0;//FIXME ug

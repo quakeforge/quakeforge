@@ -52,6 +52,7 @@ typedef enum : uint32_t {
 typedef enum : uint32_t {
 	qfc_loop = 1,
 	qfc_disabled = 2,
+	qfc_frozen = 4,			// clip is locked at current frame and fraction
 } qfc_flags_t;
 
 typedef struct clipstate_s {
@@ -209,6 +210,12 @@ void qfa_free_animation (animstate_t *anim);
 void qfa_update_anim (animstate_t *anim, float dt);
 void qfa_reset_anim (animstate_t *anim);
 void qfa_set_anim_clip (animstate_t *anim, uint32_t slot, uint32_t clip);
+void qfa_set_clip_disabled (animstate_t *anim, uint32_t slot, bool disabled);
+void qfa_set_clip_frozen (animstate_t *anim, uint32_t slot, bool frozen);
+float qfa_get_clip_endtime (animstate_t *anim, uint32_t slot);
+void qfa_set_clip_endtime (animstate_t *anim, uint32_t slot, float endtime);
+void qfa_set_clip_weight (animstate_t *anim, uint32_t slot, float weight);
+float qfa_get_clip_duration (animstate_t *anim, uint32_t slot);
 
 // events must be pre-allocated
 void qfa_get_events (animstate_t *anim, qfa_event_t *events);

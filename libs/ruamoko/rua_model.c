@@ -654,13 +654,49 @@ bi (qfa_set_clip_disabled)
 	uint32_t clip = P_UINT (pr, 1);
 	bool disabled = P_INT (pr, 2);
 
-	auto clip_states = qfa_clip_states (rua_anim->animstate);
-	if (clip < rua_anim->animstate->clip_states.count) {
-		clip_states[clip].flags &= ~qfc_disabled;
-		if (disabled) {
-			clip_states[clip].flags |= qfc_disabled;
-		}
-	}
+	qfa_set_clip_disabled (rua_anim->animstate, clip, disabled);
+}
+
+bi (qfa_set_clip_frozen)
+{
+	qfZoneScoped (true);
+	auto res = (rua_model_resources_t *) _res;
+	auto rua_anim = rua_animstate_get (res, P_INT (pr, 0));
+	uint32_t clip = P_UINT (pr, 1);
+	bool frozen = P_INT (pr, 2);
+
+	qfa_set_clip_frozen (rua_anim->animstate, clip, frozen);
+}
+
+bi (qfa_get_clip_endtime)
+{
+	qfZoneScoped (true);
+	auto res = (rua_model_resources_t *) _res;
+	auto rua_anim = rua_animstate_get (res, P_INT (pr, 0));
+	uint32_t clip = P_UINT (pr, 1);
+
+	R_FLOAT (pr) = qfa_get_clip_endtime (rua_anim->animstate, clip);
+}
+
+bi (qfa_set_clip_endtime)
+{
+	qfZoneScoped (true);
+	auto res = (rua_model_resources_t *) _res;
+	auto rua_anim = rua_animstate_get (res, P_INT (pr, 0));
+	uint32_t clip = P_UINT (pr, 1);
+	float endtime = P_FLOAT (pr, 2);
+
+	qfa_set_clip_endtime (rua_anim->animstate, clip, endtime);
+}
+
+bi (qfa_get_clip_duration)
+{
+	qfZoneScoped (true);
+	auto res = (rua_model_resources_t *) _res;
+	auto rua_anim = rua_animstate_get (res, P_INT (pr, 0));
+	uint32_t clip = P_UINT (pr, 1);
+
+	R_FLOAT (pr) = qfa_get_clip_duration (rua_anim->animstate, clip);
 }
 
 bi (qfa_get_pose_motors)
@@ -770,10 +806,14 @@ static builtin_t builtins[] = {
 	bi(qfa_update_anim,        2, p(int), p(float)),
 	bi(qfa_reset_anim,         2, p(int)),
 	bi(qfa_set_anim_clip,      3, p(int), p(uint), p(uint)),
-	bi(qfa_set_clip_weight,    2, p(int), p(float)),
-	bi(qfa_set_clip_time_scale, 2, p(int), p(float)),
-	bi(qfa_set_clip_loop,      2, p(int), p(int)),
-	bi(qfa_set_clip_disabled,  2, p(int), p(int)),
+	bi(qfa_set_clip_weight,    3, p(int), p(uint), p(float)),
+	bi(qfa_set_clip_time_scale, 3, p(int), p(uint), p(float)),
+	bi(qfa_set_clip_loop,      3, p(int), p(uint), p(int)),
+	bi(qfa_set_clip_disabled,  3, p(int), p(uint), p(int)),
+	bi(qfa_set_clip_frozen,    3, p(int), p(uint), p(int)),
+	bi(qfa_get_clip_endtime,   2, p(int), p(uint)),
+	bi(qfa_set_clip_endtime,   3, p(int), p(uint), p(float)),
+	bi(qfa_get_clip_duration,  2, p(int), p(uint)),
 	bi(qfa_get_pose_motors,    2, p(int), p(ptr)),
 	bi(qfa_get_pose_bounds,    1, p(int)),
 	bi(qfa_get_events,         2, p(int), p(ptr)),

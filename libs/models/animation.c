@@ -365,7 +365,7 @@ qfa_extract_root_motion (model_t *mod)
 		}
 		last_joint = j;
 	}
-	printf ("num_channels: %d\n", num_channels);
+	//printf ("num_channels: %d\n", num_channels);
 	if (!num_channels) {
 		Sys_Printf ("%s: root is not animated, nothing to extract.\n",
 					mod->path);
@@ -383,7 +383,7 @@ qfa_extract_root_motion (model_t *mod)
 	}
 
 	uint32_t frame_data_count = num_channels * num_frames;
-	printf ("%d %d %d\n", num_anims, num_frames, frame_data_count);
+	//printf ("%d %d %d\n", num_anims, num_frames, frame_data_count);
 
 	size_t size = sizeof (qf_model_t)
 				+ sizeof (qfm_joint_t[1])
@@ -681,7 +681,7 @@ qfa_create_animation (uint32_t *clips, uint32_t num_clips,
 			.weight = 1,
 			.time_scale = 1,
 		};
-		release_clip (clips[i]);
+		release_clip (evclips[i]);
 	}
 
 	return anim;
@@ -811,7 +811,9 @@ qfa_do_clip (qfa_ctx_t *ctx, int clip_ind)
 	auto clipdesc = qfm_clipdesc (model, item->id);
 	auto keyframes = qfm_keyframe (model, clipdesc->firstframe);
 	auto frames = qfm_frame (model, clipdesc->firstframe);
-	qfa_update_clip (clip_state, clipdesc, keyframes, ctx->anim->time);
+	if (!(clip_state->flags & qfc_frozen)) {
+		qfa_update_clip (clip_state, clipdesc, keyframes, ctx->anim->time);
+	}
 	size_t pose_size = sizeof (qfm_joint_t[ctx->anim->num_joints]);
 	// initialize the raw pose before applying the animation data. pose_joints
 	// is the default state for the joints
@@ -899,8 +901,11 @@ qfa_do_event_clip (qfa_ctx_t *ctx, int clip_ind)
 	uint32_t start_frame = event_state->frame;
 	auto clipdesc = qfm_clipdesc (model, item->id);
 	auto keyframes = qfm_keyframe (model, clipdesc->firstframe);
-	int cycles = qfa_update_clip (event_state, clipdesc, keyframes,
+	int cycles = 0;
+	if (!(event_state->flags & qfc_frozen)) {
+		cycles = qfa_update_clip (event_state, clipdesc, keyframes,
 								  ctx->anim->time);
+	}
 	float end_frac = event_state->frac;
 	uint32_t end_frame = event_state->frame + cycles * clipdesc->numframes;
 
@@ -1022,19 +1027,143 @@ qfa_update_anim (animstate_t *anim, float dt)
 	}
 }
 
+static void
+qfa_enable_clip (clipstate_t *clipstate)
+{
+	clipstate->end_time = 0;
+	clipstate->frame = 0;
+	clipstate->frac = 0;
+	clipstate->flags &= ~qfc_frozen;
+}
+
+void
+qfa_set_clip_disabled (animstate_t *anim, uint32_t slot, bool disabled)
+{
+	qfZoneScoped (true);
+	if (slot >= anim->clip_states.count + anim->event_states.count) {
+		Sys_Error ("invalid clip slot: %u", slot);
+	}
+	clipstate_t *cs;
+	if (slot < anim->clip_states.count) {
+		auto clip_states = qfa_clip_states (anim);
+		cs = &clip_states[slot];
+	} else {
+		auto event_states = qfa_event_states (anim);
+		cs = &event_states[slot - anim->clip_states.count];
+	}
+	cs->flags &= ~qfc_disabled;
+	if (disabled) {
+		cs->flags |= qfc_disabled;
+		return;
+	}
+	qfa_enable_clip (cs);
+}
+
+void
+qfa_set_clip_frozen (animstate_t *anim, uint32_t slot, bool frozen)
+{
+	qfZoneScoped (true);
+	if (slot >= anim->clip_states.count + anim->event_states.count) {
+		Sys_Error ("invalid clip slot: %u", slot);
+	}
+	clipstate_t *clipstate;
+	if (slot < anim->clip_states.count) {
+		auto clip_states = qfa_clip_states (anim);
+		clipstate = &clip_states[slot];
+	} else {
+		auto event_states = qfa_event_states (anim);
+		clipstate = &event_states[slot - anim->clip_states.count];
+	}
+	clipstate->flags &= ~qfc_frozen;
+	if (frozen) {
+		clipstate->flags |= qfc_frozen;
+		return;
+	}
+
+	auto item = qfa_clip_get (anim_registry, clipstate->clip_id);
+	bool cached = false;
+	auto model = item->mod->model;
+	if (!model) {
+		model = Cache_Get (&item->mod->cache);
+		cached = true;
+	}
+
+	auto clipdesc = qfm_clipdesc (model, item->id);
+	auto keyframes = qfm_keyframe (model, clipdesc->firstframe);
+	auto last_frame = &keyframes[clipdesc->numframes - 1];
+	float duration = last_frame->endtime;
+
+	float frac = clipstate->frac;
+	float cur_end = keyframes[clipstate->frame].endtime;
+	float prev_end = 0;
+	if (clipstate->frame > 0) {
+		prev_end = keyframes[clipstate->frame - 1].endtime;
+	}
+	float frame_remaining = (1 - frac) * (cur_end - prev_end);
+	float clip_remaining = (duration - cur_end) + frame_remaining;
+
+	clipstate->end_time = anim->time + clip_remaining;
+
+	if (cached) {
+		Cache_Release (&item->mod->cache);
+	}
+}
+
+float
+qfa_get_clip_endtime (animstate_t *anim, uint32_t slot)
+{
+	qfZoneScoped (true);
+	if (slot >= anim->clip_states.count) {
+		Sys_Error ("invalid clip slot: %u", slot);
+	}
+	auto clip_states = qfa_clip_states (anim);
+	return clip_states[slot].end_time;
+}
+
+void
+qfa_set_clip_endtime (animstate_t *anim, uint32_t slot, float endtime)
+{
+	qfZoneScoped (true);
+	if (slot >= anim->clip_states.count) {
+		Sys_Error ("invalid clip slot: %u", slot);
+	}
+	auto clip_states = qfa_clip_states (anim);
+	clip_states[slot].end_time = endtime;
+}
+
+float
+qfa_get_clip_duration (animstate_t *anim, uint32_t slot)
+{
+	qfZoneScoped (true);
+	if (slot >= anim->clip_states.count) {
+		Sys_Error ("invalid clip slot: %u", slot);
+	}
+	auto clip_states = qfa_clip_states (anim);
+	return qfa_clip_duration (clip_states[slot].clip_id);
+}
+
+void
+qfa_set_clip_weight (animstate_t *anim, uint32_t slot, float weight)
+{
+	qfZoneScoped (true);
+	if (slot >= anim->clip_states.count) {
+		Sys_Error ("invalid clip slot: %u", slot);
+	}
+	auto clip_states = qfa_clip_states (anim);
+	clip_states[slot].weight = weight;
+}
+
 void
 qfa_reset_anim (animstate_t *anim)
 {
 	qfZoneScoped (true);
 	auto clip_states = qfa_clip_states (anim);
 	for (uint32_t i = 0; i < anim->clip_states.count; i++) {
-		clip_states[i].end_time = 0;
-		clip_states[i].frame = 0;
+		qfa_enable_clip (&clip_states[i]);
 	}
 	auto evclip_states = qfa_event_states (anim);
 	for (uint32_t i = 0; i < anim->event_states.count; i++) {
-		evclip_states[i].end_time = 0;
-		evclip_states[i].frame = 0;
+		qfa_enable_clip (&evclip_states[i]);
 	}
 	anim->time = -anim->play_rate;
 	qfa_update_anim (anim, 1);
