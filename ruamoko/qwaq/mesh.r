@@ -1195,7 +1195,7 @@ create_event_tracks (model_t mdl, plitem_t events_item)
 		}
 		auto clip = qfa_find_clip (clipname);
 		float duration = qfa_clip_duration (clip);
-		printf ("%s %g\n", clipname, duration);
+		//printf ("%s %g\n", clipname, duration);
 		if (PL_String (events) == "@auto") {
 			keyframe_t frames[2] = {
 				{ .endtime = duration, .data = 0 },

@@ -1049,7 +1049,7 @@ load_entity (id ent_item, scene_t scene, PLArchive *ctx)
 		}
 		if (ent_init.extract_root_motion) {
 			int num_joints = Model_NumJoints (model);
-			printf ("%d joints\n", num_joints);
+			//printf ("%d joints\n", num_joints);
 			qfa_extract_root_motion (model);
 		}
 		int num_clips = Model_NumClips (model);
@@ -1071,7 +1071,7 @@ load_entity (id ent_item, scene_t scene, PLArchive *ctx)
 			auto clip = qfa_find_clip (clipname);
 			auto arma = qfa_find_armature (mod_name);
 			animstate_t anim;
-			printf("%s\n", clipname);
+			//printf("%s\n", clipname);
 			if (ent_init.anim_events) {
 				string evtname = "ev|" + clipname;
 				auto evt = qfa_find_clip (evtname);
@@ -1091,7 +1091,7 @@ load_entity (id ent_item, scene_t scene, PLArchive *ctx)
 			}
 		}
 		if (ent_init.show_armature) {
-			printf ("show_armature: %x\n", e);
+			//printf ("show_armature: %x\n", e);
 			armature_t *arm = make_armature (model);
 			set_component (e, qent_armature, &arm);
 			if (!ent_init.anim) {
