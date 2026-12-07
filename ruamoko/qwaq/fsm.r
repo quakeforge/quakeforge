@@ -203,16 +203,16 @@ void printf (string fmt, ...);
 	if (!currentState) return;
 	timeInState += dt;
 
+	[currentState.onUpdate invoke];
+
 	// Evaluate automatic condition-based events
 	for (uint i = 0; i < [currentState.events count]; i++) {
 		FSMEvent *ev = [currentState.events objectAtIndex:i];
 		if ([ev evaluate]) {
 			[self transitionTo:ev.targetState viaEvent:ev];
-			return;
+			break;
 		}
 	}
-
-	[currentState.onUpdate invoke];
 }
 
 -(void)graph
