@@ -460,6 +460,18 @@ Player_freecam (Player *self, float frametime)
 	return wv2 >= 0.015625 && wv2 < 0.5625;
 }
 
+-(bool)checkIdleLeft
+{
+	float wv2 = wish_vel • wish_vel;
+	return saw_left_contact && wv2 < 0.015625;
+}
+
+-(bool)checkIdleRight
+{
+	float wv2 = wish_vel • wish_vel;
+	return saw_right_contact && wv2 < 0.015625;
+}
+
 -(bool)checkRunLeft
 {
 	float wv2 = wish_vel • wish_vel;
@@ -542,7 +554,7 @@ Player_freecam (Player *self, float frametime)
 	[fsm updateAnchor];
 }
 
--(void)updateIdleWalk
+-(void)updateBlend
 {
 	anim_blend += frametime * anim_blend_rate;
 	auto state = (AnimState *) fsm.currentState;
@@ -552,19 +564,19 @@ Player_freecam (Player *self, float frametime)
 	qfa_set_clip_weight (rmanim, 0, (1 - anim_blend));
 	qfa_set_clip_weight (anim,   1, anim_blend);
 	qfa_set_clip_weight (rmanim, 1, anim_blend);
-	[self showStance];
 
-	string n = fsm.currentState.name;
-	auto p1 = Transform_GetWorldPosition (xform);
-	float len = stance_id == 13 ? stance_frac : -stance_frac;
-	auto d = Transform_Forward (xform);//rotated;
-	auto u = Transform_Up (xform);
-	auto p2 = p1 - len * d;
-	auto p3 = p2 + anim_blend * u;
-	auto c = n == "idle-walk-prep.R" ? '1 1 0 1'f : '0 1 1 1'f;
-	Gizmo_AddCapsule (p2, p3, 0.05, c);
-	Gizmo_AddSphere (p2 + 0.5 * u, 0.025, '1 1 1 1'f);
-	Gizmo_AddSphere (p2 + 1.0 * u, 0.05,  '1 1 1 1'f);
+	//[self showStance];
+	//string n = fsm.currentState.name;
+	//auto p1 = Transform_GetWorldPosition (xform);
+	//float len = stance_id == 13 ? stance_frac : -stance_frac;
+	//auto d = Transform_Forward (xform);//rotated;
+	//auto u = Transform_Up (xform);
+	//auto p2 = p1 - len * d;
+	//auto p3 = p2 + anim_blend * u;
+	//auto c = n == "idle-walk-prep.R" ? '1 1 0 1'f : '0 1 1 1'f;
+	//Gizmo_AddCapsule (p2, p3, 0.05, c);
+	//Gizmo_AddSphere (p2 + 0.5 * u, 0.025, '1 1 1 1'f);
+	//Gizmo_AddSphere (p2 + 1.0 * u, 0.05,  '1 1 1 1'f);
 }
 
 @end

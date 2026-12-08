@@ -1,48 +1,48 @@
 {
 	@classname = AnimFSM;
-	@id = 1;
+	@id = fsm;
 	anim_events = (
 		nil,
-		{ @classname = FSMAction; selector = clip_end:id:start:end:; target = { @ref = player; }; @id = event0 },
-		{ @classname = FSMAction; selector = contact:id:start:end:; target = { @ref = player; }; @id = event0 },//left
-		{ @classname = FSMAction; selector = heel:id:start:end:; target = { @ref = player; }; @id = event0 },	//left
-		{ @classname = FSMAction; selector = flat:id:start:end:; target = { @ref = player; }; @id = event0 },	//left
-		{ @classname = FSMAction; selector = toes:id:start:end:; target = { @ref = player; }; @id = event0 },	//left
-		{ @classname = FSMAction; selector = contact:id:start:end:; target = { @ref = player; }; @id = event0 },//right
-		{ @classname = FSMAction; selector = heel:id:start:end:; target = { @ref = player; }; @id = event0 },	//right
-		{ @classname = FSMAction; selector = flat:id:start:end:; target = { @ref = player; }; @id = event0 },	//right
-		{ @classname = FSMAction; selector = toes:id:start:end:; target = { @ref = player; }; @id = event0 },	//right
-		{ @classname = FSMAction; selector = flight:id:start:end:; target = { @ref = player; }; @id = event0 },	//left
-		{ @classname = FSMAction; selector = flight:id:start:end:; target = { @ref = player; }; @id = event0 },	//right
-		{ @classname = FSMAction; selector = stance:id:start:end:; target = { @ref = player; }; @id = event0 },	//left
-		{ @classname = FSMAction; selector = stance:id:start:end:; target = { @ref = player; }; @id = event0 },	//right
+		{ @classname = FSMAction; selector = clip_end:id:start:end:; target = { @ref = player; }; },
+		{ @classname = FSMAction; selector = contact:id:start:end:; target = { @ref = player; }; },//left
+		{ @classname = FSMAction; selector = heel:id:start:end:; target = { @ref = player; }; },	//left
+		{ @classname = FSMAction; selector = flat:id:start:end:; target = { @ref = player; }; },	//left
+		{ @classname = FSMAction; selector = toes:id:start:end:; target = { @ref = player; }; },	//left
+		{ @classname = FSMAction; selector = contact:id:start:end:; target = { @ref = player; }; },//right
+		{ @classname = FSMAction; selector = heel:id:start:end:; target = { @ref = player; }; },	//right
+		{ @classname = FSMAction; selector = flat:id:start:end:; target = { @ref = player; }; },	//right
+		{ @classname = FSMAction; selector = toes:id:start:end:; target = { @ref = player; }; },	//right
+		{ @classname = FSMAction; selector = flight:id:start:end:; target = { @ref = player; }; },	//left
+		{ @classname = FSMAction; selector = flight:id:start:end:; target = { @ref = player; }; },	//right
+		{ @classname = FSMAction; selector = stance:id:start:end:; target = { @ref = player; }; },	//left
+		{ @classname = FSMAction; selector = stance:id:start:end:; target = { @ref = player; }; },	//right
 	);
 	states = (
 		{
 			name = idle;
 			@classname = AnimState;
 			clipname = "girl26:idle";
-			@id = 2;
-			onEnter = { @id = 3; selector = enter; target = { @ref = 1 } };
-			onUpdate = { selector = showStance; target = { @ref = player } };
+			@id = idle;
+			onEnter = { @id = enter; selector = enter; target = { @ref = fsm } };
+			//onUpdate = { selector = showStance; target = { @ref = player } };
 			events = (
 				{
 					@classname = FSMEvent;
 					@id = cw_eil;
-					targetState = { @ref = 15 };
+					targetState = { @ref = idle-walk-prep.R };
 					checkCondition = { @ref = cw_l };
 				},
 				{
 					@classname = FSMEvent;
 					@id = cw_eir;
-					targetState = { @ref = 14 };
+					targetState = { @ref = idle-walk-prep.L };
 					checkCondition = { @ref = cw_r };
 				},
 				{ @ref = cr_el; },
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 2 } ;
-					checkCondition = { @ref = b };
+					targetState = { @ref = idle } ;
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -54,26 +54,37 @@
 				"girl26:walk.l",
 				"girl26:walk.r",
 			);
-			@id = 5;
-			onEnter = { @ref = 3 };
+			@id = walk;
+			onEnter = { @ref = enter };
 			events = (
-				{ @ref = ci_e; },
+				{
+					@classname = FSMEvent;
+					@id = cil_e;
+					targetState = { @ref = idle };
+					checkCondition = { @id = ci; selector = checkIdleLeft; target = { @ref = player } };
+				},
+				{
+					@classname = FSMEvent;
+					@id = cir_e;
+					targetState = { @ref = idle };
+					checkCondition = { @id = ci; selector = checkIdleRight; target = { @ref = player } };
+				},
 				{
 					@classname = FSMEvent;
 					@id = cr_el;
-					targetState = { @ref = 8 };
+					targetState = { @ref = walk-run.L };
 					checkCondition = { @id = cr; selector = checkRunLeft; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
 					@id = cr_er;
-					targetState = { @ref = 9 };
+					targetState = { @ref = walk-run.R };
 					checkCondition = { @id = cr; selector = checkRunRight; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 5 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = walk };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -85,31 +96,31 @@
 				"girl26:run.l",
 				"girl26:run.r",
 			);
-			@id = 7;
-			onEnter = { @ref = 3 };
+			@id = run;
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
 					@id = ci_e;
-					targetState = { @ref = 2 };
+					targetState = { @ref = idle };
 					checkCondition = { @id = ci; selector = checkIdle; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
 					@id = cw_el;
-					targetState = { @ref = 11 };
+					targetState = { @ref = run-walk.L };
 					checkCondition = { @id = cw_l; selector = checkWalkLeft; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
 					@id = cw_er;
-					targetState = { @ref = 12 };
+					targetState = { @ref = run-walk.R };
 					checkCondition = { @id = cw_r; selector = checkWalkRight; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 7 };
-					checkCondition = { @id = b; selector = check; target = { @ref = 1 } };
+					targetState = { @ref = run };
+					checkCondition = { @id = checkEOA; selector = check; target = { @ref = fsm } };
 				},
 			)
 		},
@@ -121,13 +132,13 @@
 				"girl26:walk-run.Ll",
 				"girl26:walk-run.Lr",
 			);
-			@id = 8;
-			onEnter = { @ref = 3 };
+			@id = walk-run.L;
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 7 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = run };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -139,13 +150,13 @@
 				"girl26:walk-run.Rl",
 				"girl26:walk-run.Rr",
 			);
-			@id = 9;
-			onEnter = { @ref = 3 };
+			@id = walk-run.R;
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 10 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = run.R };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -157,14 +168,14 @@
 				"girl26:run.l",
 				"girl26:run.r",
 			);
-			@id = 10;
+			@id = run.R;
 			start_event = 6;//FIXME should use names
-			onEnter = { @ref = 3 };
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 7 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = run };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -176,13 +187,13 @@
 				"girl26:run-walk.Ll",
 				"girl26:run-walk.Lr",
 			);
-			@id = 11;
-			onEnter = { @ref = 3 };
+			@id = run-walk.L;
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 5 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = walk };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -194,13 +205,13 @@
 				"girl26:run-walk.Rl",
 				"girl26:run-walk.Rr",
 			);
-			@id = 12;
-			onEnter = { @ref = 3 };
+			@id = run-walk.R;
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 13 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = walk.R };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -212,14 +223,14 @@
 				"girl26:walk.l",
 				"girl26:walk.r",
 			);
-			@id = 13;
+			@id = walk.R;
 			start_event = 6;//FIXME should use names
-			onEnter = { @ref = 3 };
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 5 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = walk };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -234,13 +245,13 @@
 			event_clips = (
 				"girl26:idle",
 			);
-			@id = 14;
+			@id = idle-walk-prep.L;
 			onEnter = { @id = iwxe; selector = startIdleWalk; target = { @ref = player } };
-			onUpdate = { @id = iwxu; selector = updateIdleWalk; target = { @ref = player } };
+			onUpdate = { @id = iwxu; selector = updateBlend; target = { @ref = player } };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 16 };
+					targetState = { @ref = idle-walk.L };
 					checkCondition = { @id = cb; selector = checkBlend; target = { @ref = player } };
 				},
 			)
@@ -256,13 +267,13 @@
 			event_clips = (
 				"girl26:idle",
 			);
-			@id = 15;
+			@id = idle-walk-prep.R;
 			onEnter = { @ref = iwxe };
 			onUpdate = { @ref = iwxu };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 17 };
+					targetState = { @ref = idle-walk.R };
 					checkCondition = { @ref = cb };
 				},
 			)
@@ -275,13 +286,13 @@
 				"girl26:idle-walk.Ll",
 				"girl26:idle-walk.Lr",
 			);
-			@id = 16;
-			onEnter = { @ref = 3 };
+			@id = idle-walk.L;
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 5 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = walk };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -293,19 +304,19 @@
 				"girl26:idle-walk.Rl",
 				"girl26:idle-walk.Rr",
 			);
-			@id = 17;
-			onEnter = { @ref = 3 };
+			@id = idle-walk.R;
+			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
-					targetState = { @ref = 13 };
-					checkCondition = { @ref = b };
+					targetState = { @ref = walk.R };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
 	);
 	globalEvents = ();
-	initialState = { @ref = 2 };
-	currentState = { @ref = 2 };
+	initialState = { @ref = idle };
+	currentState = { @ref = idle };
 	timeInState = 0
 }
