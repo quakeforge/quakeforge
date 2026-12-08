@@ -43,6 +43,7 @@ typedef struct method_s {
 	struct function_s *func;
 	char       *name;
 	char       *types;
+	const expr_t *attributes;
 } method_t;
 
 typedef struct selector_s {
@@ -71,14 +72,14 @@ typedef struct keywordarg_s {
 } keywordarg_t;
 
 struct class_s;
-struct expr_s;
 struct dstring_s;
 
 typedef struct rua_ctx_s rua_ctx_t;
 typedef struct class_s class_t;
 
 method_t *new_method (const struct type_s *ret_type, param_t *selector,
-					  param_t *opt_parms, rua_ctx_t *ctx);
+					  param_t *opt_parms, const expr_t *attributes,
+					  rua_ctx_t *ctx);
 const char *method_name (method_t *method);
 method_t *copy_method (method_t *method);
 void add_method (methodlist_t *methodlist, method_t *method);
@@ -107,7 +108,6 @@ method_t *methodlist_find_method (methodlist_t *methodlist,
 								  __attribute__((pure));
 
 void selector_name (struct dstring_s *sel_id, keywordarg_t *selector);
-void method_types (struct dstring_s *sel_types, method_t *method);
 int selector_index (const char *sel_id);
 selector_t *get_selector (const struct expr_s *sel);
 selector_t *get_selector_offset (int offset);

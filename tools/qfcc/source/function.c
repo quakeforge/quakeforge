@@ -583,6 +583,20 @@ parse_params (const type_t *return_type, param_t *parms, rua_ctx_t *ctx)
 			new->func.param_quals[new->func.num_params] = p->qual;
 			new->func.num_params++;
 		}
+		for (auto attr = p->attributes; attr; attr = attr->next) {
+			if (new->func.num_params < 0) {
+				if (strcmp (attr->name, "exact_types") == 0) {
+					new->func.exact_types = true;
+				} else {
+					warning (0, "skipping unknown parameter attribute '%s'",
+							 attr->name);
+				}
+			} else {
+				// no attributes for general params yet
+				warning (0, "skipping unknown parameter attribute '%s'",
+						 attr->name);
+			}
+		}
 	}
 	return new;
 }
@@ -621,7 +635,7 @@ new_metafunc (void)
 	return metafunc;
 }
 
-static const type_t *
+const type_t *
 set_func_type_attrs (const type_t *func_type, attribute_t **attr_list,
 					 rua_ctx_t *ctx)
 {
@@ -641,6 +655,8 @@ set_func_type_attrs (const type_t *func_type, attribute_t **attr_list,
 		auto attr = *a;
 		if (!strcmp (attr->name, "no_va_list")) {
 			new.func.no_va_list = true;
+		} else if (!strcmp (attr->name, "exact_types")) {
+			new.func.exact_types = true;
 		} else if (!strcmp (attr->name, "void_return")) {
 			new.func.void_return = true;
 		} else {

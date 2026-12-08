@@ -219,6 +219,8 @@ param_t *append_params (param_t *params, param_t *more_params);
 param_t *copy_params (param_t *params);
 const type_t *parse_params (const type_t *return_type, param_t *params,
 							rua_ctx_t *ctx);
+const type_t *set_func_type_attrs (const type_t *func_type,
+								   attribute_t **attr_list, rua_ctx_t *ctx);
 
 param_t *check_params (param_t *params);
 

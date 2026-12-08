@@ -47,6 +47,7 @@
 
 #include "tools/qfcc/include/qfcc.h"
 
+#include "tools/qfcc/include/attribute.h"
 #include "tools/qfcc/include/expr.h"
 #include "tools/qfcc/include/class.h"
 #include "tools/qfcc/include/def.h"
@@ -82,11 +83,17 @@ method_free (void *_meth, void *unused)
 	free (meth);
 }
 
+static void
+method_types (dstring_t *sel_types, const type_t *type)
+{
+	dstring_clearstr (sel_types);
+	encode_type (sel_types, type);
+}
+
 method_t *
 new_method (const type_t *ret_type, param_t *selector, param_t *opt_params,
-			rua_ctx_t *ctx)
+			const expr_t *attributes, rua_ctx_t *ctx)
 {
-	method_t   *meth = malloc (sizeof (method_t));
 	param_t    *cmd = new_param (0, &type_SEL, "_cmd");
 	param_t    *self = new_param (0, &type_id, "self");
 	dstring_t  *name = dstring_newstr ();
@@ -101,27 +108,27 @@ new_method (const type_t *ret_type, param_t *selector, param_t *opt_params,
 	cmd->next = selector;
 	self->next = cmd;
 
-	meth->next = 0;
-	meth->func = 0;
-	meth->instance = 0;
-	meth->selector = selector;
-	meth->params = self;
-	meth->type = parse_params (ret_type, meth->params, ctx);
-	meth->type = find_type (meth->type);
-
+	auto meth_type = parse_params (ret_type, self, ctx);
+	auto attr = expr_attributes (attributes, nullptr, ctx);
+	meth_type = set_func_type_attrs (meth_type, &attr, ctx);
+	method_types (types, meth_type);
 	selector_name (name, (keywordarg_t *)selector);
-	method_types (types, meth);
-	meth->name = name->str;
-	meth->types = types->str;
-	free (name);
-	free (types);
 
-	//print_type (meth->type);
-	meth->def = 0;
+	method_t   *meth = malloc (sizeof (method_t));
+	*meth = (method_t) {
+		.selector = selector,
+		.params = self,
+		.type = find_type (meth_type),
+		.name = dstring_freeze (name),
+		.types = dstring_freeze (types),
+		.attributes = attributes,
+	};
 
-	if (!known_methods)
+
+	if (!known_methods) {
 		known_methods = Hash_NewTable (1021, method_get_key,
 									   method_free, 0, 0);
+	}
 	Hash_Add (known_methods, meth);
 
 	return meth;
@@ -185,8 +192,12 @@ method_symbol (class_type_t *class_type, method_t *method, rua_ctx_t *ctx)
 	//printf ("%s %s %s %ld\n", method->name, method->types, str->str,
 	//		str->size);
 	sym = new_symbol (str->str);
-	sym = function_symbol ((specifier_t) { .type = method->type, .sym = sym },
-						   ctx);
+	specifier_t spec = {
+		.type = method->type,
+		.sym = sym,
+		.attributes = expr_attributes (method->attributes, nullptr, ctx),
+	};
+	sym = function_symbol (spec, ctx);
 	sym->params = method->params;
 	dstring_delete (str);
 	return sym;
@@ -417,13 +428,6 @@ selector_name (dstring_t *sel_id, keywordarg_t *selector)
 			dstring_appendstr (sel_id, ":");
 		selector = selector->next;
 	}
-}
-
-void
-method_types (dstring_t *sel_types, method_t *method)
-{
-	dstring_clearstr (sel_types);
-	encode_type (sel_types, method->type);
 }
 
 static hashtab_t *sel_hash;

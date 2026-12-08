@@ -178,7 +178,7 @@ check_arg_types (const expr_t **arguments, const type_t **arg_types,
 				}
 			}
 			t = param_type;
-		} else {
+		} else if (!ftype->func.exact_types) {
 			if (e->type == ex_nil) {
 				t = type_nil;
 			}

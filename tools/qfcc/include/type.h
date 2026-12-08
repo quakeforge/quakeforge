@@ -47,8 +47,9 @@ typedef struct ty_func_s {
 	param_qual_t *param_quals;
 	union {
 		struct {
-			unsigned    no_va_list:1;///< don't inject va_list for ... function
-			unsigned    void_return:1;///< special handling for return value
+			bool        no_va_list:1;///< don't inject va_list for ... function
+			bool        exact_types:1;///< don't promote float for ...
+			bool        void_return:1;///< special handling for return value
 		};
 		unsigned    attribute_bits;
 	};

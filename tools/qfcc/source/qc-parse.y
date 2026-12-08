@@ -178,7 +178,7 @@ int yylex (YYSTYPE *yylval, YYLTYPE *yylloc);
 %type	<spec>		typespec typespec_reserved typespec_nonreserved
 %type	<spec>		enum enum_tag enum_type handle
 %type	<mut_expr>	attr_list attr enum_attr id_chain
-%type	<expr>		binding opt_binding
+%type	<expr>		binding opt_binding opt_attr_list opt_at_attr_list
 %type	<spec>		fnbinding
 %type	<spec>		attr_declspecs_ts attr_declspecs_nots attr_declspecs
 %type	<spec>		attr_declspecs_nosc_ts attr_declspecs_nosc_nots
@@ -246,7 +246,7 @@ int yylex (YYSTYPE *yylval, YYLTYPE *yylloc);
 
 %type	<mut_expr>	identifier_list
 %type	<symbol>	protocol_name_list selector reserved_word
-%type	<param>		optional_param_list unaryselector keyworddecl
+%type	<param>		opt_param_list unaryselector keyworddecl
 %type	<param>		keywordselector
 %type	<method>	methodproto methoddecl
 %type	<expr>		obj_expr obj_messageexpr obj_string receiver
@@ -2050,15 +2050,25 @@ function_params
 	: '(' copy_spec param_list ')'			{ $$ = check_params ($3); }
 	;
 
+opt_attr_list
+	: attr_list			{ $$ = $1; }
+	| /* empty */		{ $$ = nullptr; }
+	;
+
 param_list
 	: /* empty */							{ $$ =  0; }
 	| parameter_list
-	| parameter_list ',' ELLIPSIS
+	// FIXME sort out adding opt_attr_list to all parameters
+	// making it general causes a reduce/reduce conflict between array_decl
+	// and attr when parsing direct_absdecl caused by the index_expr overlap
+	| parameter_list[params] ',' opt_attr_list[attr] ELLIPSIS
 		{
 			if (options.code.no_vararg) {
 				PARSE_ERROR;
 			}
-			$$ = param_append_identifiers ($1, 0, 0);
+			auto ellipsis = new_param (0, 0, 0);
+			ellipsis->attributes = expr_attributes ($attr, nullptr, ctx);
+			$$ = append_params ($params, ellipsis);
 		}
 	| ELLIPSIS
 		{
@@ -3228,29 +3238,36 @@ methodproto
 	| ci error ';'
 		{
 			specifier_t spec = { .storage = sc_param };
-			$$ = new_method (&type_id, make_selector (spec, "", 0, 0), 0, ctx);
+			auto sel = make_selector (spec, "", nullptr, nullptr);
+			$$ = new_method (&type_id, sel, nullptr, nullptr, ctx);
 		}
+	;
+
+opt_at_attr_list
+	: '@' attr_list		{ $$ = $2; }
+	| /* empty */		{ $$ = nullptr; }
 	;
 
 methoddecl
-	: '(' typename ')' unaryselector
+	: '(' typename[type] ')' unaryselector[sel] opt_at_attr_list[attr]
 		{
-			auto spec = resolve_type_spec ($2, ctx);
-			$$ = new_method (spec.type, $4, 0, ctx);
+			auto spec = resolve_type_spec ($type, ctx);
+			$$ = new_method (spec.type, $sel, nullptr, $attr, ctx);
 		}
-	| unaryselector
-		{ $$ = new_method (&type_id, $1, 0, ctx); }
-	| '(' typename ')' keywordselector optional_param_list
+	| unaryselector[sel] opt_at_attr_list[attr]
+		{ $$ = new_method (&type_id, $sel, nullptr, $attr, ctx); }
+	| '(' typename[type] ')' keywordselector[sel] opt_param_list[params]
+		opt_at_attr_list[attr]
 		{
-			auto spec = resolve_type_spec ($2, ctx);
-			$$ = new_method (spec.type, $4, $5, ctx);
+			auto spec = resolve_type_spec ($type, ctx);
+			$$ = new_method (spec.type, $sel, $params, $attr, ctx);
 		}
-	| keywordselector optional_param_list
-		{ $$ = new_method (&type_id, $1, $2, ctx); }
+	| keywordselector[sel] opt_param_list[params] opt_at_attr_list[attr]
+		{ $$ = new_method (&type_id, $sel, $params, $attr, ctx); }
 	;
 
-optional_param_list
-	: /* empty */				{ $$ = 0; }
+opt_param_list
+	: /* empty */				{ $$ = nullptr; }
 	| ',' param_list			{ $$ = $2; }
 	;
 
@@ -3258,7 +3275,7 @@ unaryselector
 	: selector
 		{
 			specifier_t spec = { .storage = sc_param };
-			$$ = make_selector (spec, $1->name, 0, 0);
+			$$ = make_selector (spec, $1->name, nullptr, nullptr);
 		}
 	;
 
