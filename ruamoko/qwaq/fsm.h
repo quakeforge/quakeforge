@@ -17,7 +17,7 @@
 - (id)initWithTarget:(id)aTarget selector:(SEL)aSelector;
 - (void)bind;
 - (void)invoke;
-- (void)invoke:(id)sender, ...;
+- (void)invoke:(id)sender, ... @ [exact_types];
 - (bool)test;
 - (void)invokeWithObject:(id)arg;
 @end

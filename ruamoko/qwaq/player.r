@@ -324,16 +324,14 @@ Player_freecam (Player *self, float frametime)
 	return self;
 }
 
-//FIXME [exact_types] attribute (functions and methods) so floats can be
-//passed through ...
 //FIXME instant events at the beginning of an animation get lost
 //for now, doubles as left-contact
--(void)clip_end:(id)sender id:(uint)id start:(double)start end:(double)end
+-(void)clip_end:(id)sender id:(uint)id start:(float)start end:(float)end
 {
 	//printf ("%@ %@ %d %g %g\n", self, sender, id, start, end);
 }
 
--(void)contact:(id)sender id:(uint)id start:(double)start end:(double)end
+-(void)contact:(id)sender id:(uint)id start:(float)start end:(float)end
 {
 	//printf ("contact %s\n", id < 6 ? "left" : "right");
 	if (id < 6) {
@@ -345,7 +343,7 @@ Player_freecam (Player *self, float frametime)
 	}
 }
 
--(void)heel:(id)sender id:(uint)id start:(double)start end:(double)end
+-(void)heel:(id)sender id:(uint)id start:(float)start end:(float)end
 {
 	//printf ("heel %s\n", id < 6 ? "left" : "right");
 	if (id < 6) {
@@ -356,7 +354,7 @@ Player_freecam (Player *self, float frametime)
 	turn_frac = float (end - start) * ((left_contact && right_contact) ? 1 : 0.2f);
 }
 
--(void)flat:(id)sender id:(uint)id start:(double)start end:(double)end
+-(void)flat:(id)sender id:(uint)id start:(float)start end:(float)end
 {
 	//printf ("flat %s\n", id < 6 ? "left" : "right");
 	if (id < 6) {
@@ -367,7 +365,7 @@ Player_freecam (Player *self, float frametime)
 	turn_frac = float(end - start) * ((left_contact && right_contact) ? 1 : 0.5f);
 }
 
--(void)toes:(id)sender id:(uint)id start:(double)start end:(double)end
+-(void)toes:(id)sender id:(uint)id start:(float)start end:(float)end
 {
 	//printf ("toes %s\n", id < 6 ? "left" : "right");
 	if (id < 6) {
@@ -378,7 +376,7 @@ Player_freecam (Player *self, float frametime)
 	turn_frac = float (end - start) * ((left_contact && right_contact) ? 1 : 0.2f);
 }
 
--(void)flight:(id)sender id:(uint)id start:(double)start end:(double)end
+-(void)flight:(id)sender id:(uint)id start:(float)start end:(float)end
 {
 	//printf ("flight %s\n", !(id & 1) ? "left" : "right");
 	turn_frac = 0;
@@ -386,7 +384,7 @@ Player_freecam (Player *self, float frametime)
 	right_contact = false;
 }
 
--(void)stance:(id)sender id:(uint)id start:(double)start end:(double)end
+-(void)stance:(id)sender id:(uint)id start:(float)start end:(float)end
 {
 	//printf ("stance %s\n", !(id & 1) ? "left" : "right");
 	turn_frac = 1;
@@ -397,7 +395,7 @@ Player_freecam (Player *self, float frametime)
 	} else {
 		right_stance = true;
 	}
-	stance_frac = (float)end;//FIXME exact_types
+	stance_frac = end;
 	stance_id = id;
 	//printf ("stance %s %g %d %d\n", !(id & 1) ? "left" : "right", stance_frac, stance_id, id);
 }

@@ -43,7 +43,7 @@ void printf (string fmt, ...);
 	}
 }
 
-- (void)invoke:(id)sender, ...
+- (void)invoke:(id)sender, ... @ [exact_types]//FIXME shouldn't need to dup
 {
 	// Need to modify @args so it can include the dummy receiver and cmd
 	// parameters plust sender along with the original variadic parameters.
