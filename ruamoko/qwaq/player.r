@@ -516,17 +516,12 @@ Player_freecam (Player *self, float frametime)
 -(vec2)idleWalkStart
 {
 	//printf ("stance_frac:%g %d\n", stance_frac, stance_id);
-	//FIXME should the start time be fraction rather than seconds?
 	auto state = (AnimState *) fsm.currentState;
 	auto anim = state.anim;
 	qfa_event_t *event = qfa_find_event (anim, stance_id);
 	float interval = event.end_frac - event.start_frac;
 	float start_frac = stance_frac * interval + event.start_frac;
-	//printf ("stance_frac:%g interval:%g event s:%g e:%g %d\n", stance_frac,
-	//		interval, event.start_frac, event.end_frac, stance_id);
-
-	//printf ("start_frac: %g start_time: %g\n", start_frac, start_time);
-	return {start_frac, 4};
+	return {start_frac, 4 / (0.1 + (1 - stance_frac) * 0.9)};
 }
 
 -(void)showBlend

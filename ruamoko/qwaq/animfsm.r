@@ -222,7 +222,7 @@ void printf(string fmt, ...);
 		if (state.blend_metrics) {
 			//printf ("blend_metrics: %@\n", state.blend_metrics);
 			blend_metrics = [state.blend_metrics evaluateVec2];
-			printf ("   %v2f\n", blend_metrics);
+			//printf ("   %v2f\n", blend_metrics);
 		}
 		float start_time = blend_metrics.x * qfa_get_clip_duration (anim, 0);
 		[state update:start_time];
