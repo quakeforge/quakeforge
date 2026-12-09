@@ -87,6 +87,43 @@ void printf(string fmt, ...);
 	[super awakeFromArchive];
 }
 
+-freeze:(int)slot
+{
+	//FIXME should look into freezing event clips, but the problem is knowing
+	//which one. Freeze them all?
+	qfa_set_clip_frozen (anim,   slot, true);
+	qfa_set_clip_frozen (rmanim, slot, true);
+	return self;
+}
+
+-reset
+{
+	qfa_reset_anim (anim);
+	qfa_reset_anim (rmanim);
+	return self;
+}
+
+-setWeight:(float)weight slot:(int)slot
+{
+	qfa_set_clip_weight (anim,   slot, weight);
+	qfa_set_clip_weight (rmanim, slot, weight);
+	return self;
+}
+
+-update:(float)dt
+{
+	qfa_update_anim (anim, dt);
+	qfa_update_anim (rmanim, dt);
+	return self;
+}
+
+-(motor_t)rootMotion
+{
+	arm_motor_t M;
+	qfa_get_pose_motors (rmanim, &M);
+	return M.m;
+}
+
 @end
 
 @implementation AnimFSM
@@ -137,9 +174,8 @@ void printf(string fmt, ...);
 	Entity_SetAnimstate (ent, state.anim);
 	root_anchor = make_motor (Transform_GetWorldPosition (trans),
 							  Transform_GetWorldRotation (trans));
-	arm_motor_t M;
-	qfa_get_pose_motors (state.rmanim, &M);
-	root_anchor = root_anchor * ~M.m;
+	auto m = [state rootMotion];
+	root_anchor = root_anchor * ~m;
 	return self;
 }
 
@@ -147,38 +183,73 @@ void printf(string fmt, ...);
 {
 	auto state = (AnimState *)currentState;
 	animstate_t anim = state.anim;
-	animstate_t rmanim = state.rmanim;
-	//printf ("fsm update %s %g %d %d\n", state.name, dt, anim, rmanim);
-	qfa_update_anim (anim, dt);
+	if (state.is_blend_transition) {
+		anim_blend += dt * anim_blend_rate;
+		if (anim_blend >= 1) {
+			clip_ended = true;
+		}
 
-	qfa_update_anim (rmanim, dt);
-	arm_motor_t M;
-	qfa_get_pose_motors (rmanim, &M);
-	root_motion = M.m;
+		[state setWeight:(1 - anim_blend) slot:state.blend_source_slot];
+		[state setWeight:anim_blend       slot:state.blend_target_slot];
+	}
+	[state update:dt];
+	auto root_motion = [state rootMotion];
 	if (root_enabled) {
 		set_transform (root_anchor * root_motion, trans);
 	}
-	[self sendEvents:anim];
+	//FIXME because the event tracks aren't frozen, they continue to progress
+	//and cause premature end of animation.
+	if (!state.is_blend_transition) {
+		[self sendEvents:anim];
+	}
 
 	[super update:dt];
 }
 
--(void)enter
+- (void)transitionTo:(FSMState *)nextState viaEvent:(FSMEvent *)event
 {
-	auto state = (AnimState *)currentState;
-	//printf ("fsm enter %7s\n", state.name);
-	qfa_reset_anim (state.anim);
-	qfa_reset_anim (state.rmanim);
-	// advance only if start_time is non-zero to avoid losing any instant
-	// events at the beginning of the animation
-	if (state.start_time) {
-		qfa_update_anim (state.anim, state.start_time);
-		qfa_update_anim (state.rmanim, state.start_time);
+	[super transitionTo:nextState viaEvent:event];
+
+	auto state = (AnimState *) currentState;
+	auto anim = state.anim;
+
+	[state reset];
+
+	if (state.is_blend_transition) {
+		[state freeze:state.blend_target_slot];
+
+		vec2 blend_metrics = nil;
+		if (state.blend_metrics) {
+			//printf ("blend_metrics: %@\n", state.blend_metrics);
+			blend_metrics = [state.blend_metrics evaluateVec2];
+			printf ("   %v2f\n", blend_metrics);
+		}
+		float start_time = blend_metrics.x * qfa_get_clip_duration (anim, 0);
+		[state update:start_time];
+
+		[state freeze:state.blend_source_slot];
+
+		anim_blend = 0.0f;
+		anim_blend_rate = blend_metrics.y;
+		[state setWeight:1 slot:state.blend_source_slot];
+		[state setWeight:0 slot:state.blend_target_slot];
+
+		// Zero-delta pass to bake the palette
+		[state update:0];
+	} else if (state.start_time) {
+		// advance only if start_time is non-zero to avoid losing any instant
+		// events at the beginning of the animation
+		[state update:state.start_time];
 	} else {
 		[self sendEvents:state.anim];
 	}
 	[self updateAnchor];
 	clip_ended = false;
+}
+
+-(float)anim_blend
+{
+	return anim_blend;
 }
 
 @end

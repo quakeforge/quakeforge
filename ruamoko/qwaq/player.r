@@ -498,11 +498,6 @@ Player_freecam (Player *self, float frametime)
 		&& wv2 >= 0.015625 && wv2 < 0.5625;
 }
 
--(bool)checkBlend
-{
-	return anim_blend >= 1;
-}
-
 -(void)showStance
 {
 	//printf ("showStance: %s\n", fsm.currentState.name);
@@ -518,65 +513,36 @@ Player_freecam (Player *self, float frametime)
 	Gizmo_AddSphere (p1 - 1.0 * d, 0.05,  '1 1 1 1'f);
 }
 
--(void)startIdleWalk
+-(vec2)idleWalkStart
 {
 	//printf ("stance_frac:%g %d\n", stance_frac, stance_id);
-	//FIXME find a way to make this data-driven
+	//FIXME should the start time be fraction rather than seconds?
 	auto state = (AnimState *) fsm.currentState;
 	auto anim = state.anim;
-	auto rmanim = state.rmanim;
-	//printf ("%d %d\n", anim, rmanim);
-	qfa_reset_anim (anim);
-	qfa_reset_anim (rmanim);
-	qfa_set_clip_frozen (anim, 1, true);
-	qfa_set_clip_frozen (rmanim, 1, true);
 	qfa_event_t *event = qfa_find_event (anim, stance_id);
 	float interval = event.end_frac - event.start_frac;
 	float start_frac = stance_frac * interval + event.start_frac;
-	float start_time = start_frac * qfa_get_clip_duration (anim, 0);
 	//printf ("stance_frac:%g interval:%g event s:%g e:%g %d\n", stance_frac,
 	//		interval, event.start_frac, event.end_frac, stance_id);
 
 	//printf ("start_frac: %g start_time: %g\n", start_frac, start_time);
-	qfa_update_anim (anim, start_time);
-	qfa_update_anim (rmanim, start_time);
-	qfa_set_clip_frozen (anim, 0, true);
-	qfa_set_clip_frozen (anim, 2, true);
-	qfa_set_clip_frozen (rmanim, 0, true);
-	anim_blend = 0;
-	anim_blend_rate = 4;
-	qfa_set_clip_weight (anim,   0, (1 - anim_blend));
-	qfa_set_clip_weight (rmanim, 0, (1 - anim_blend));
-	qfa_set_clip_weight (anim,   1, anim_blend);
-	qfa_set_clip_weight (rmanim, 1, anim_blend);
-	qfa_update_anim (anim, 0);
-	qfa_update_anim (rmanim, 0);
-	[fsm updateAnchor];
+	return {start_frac, 4};
 }
 
--(void)updateBlend
+-(void)showBlend
 {
-	anim_blend += frametime * anim_blend_rate;
-	auto state = (AnimState *) fsm.currentState;
-	auto anim = state.anim;
-	auto rmanim = state.rmanim;
-	qfa_set_clip_weight (anim,   0, (1 - anim_blend));
-	qfa_set_clip_weight (rmanim, 0, (1 - anim_blend));
-	qfa_set_clip_weight (anim,   1, anim_blend);
-	qfa_set_clip_weight (rmanim, 1, anim_blend);
-
-	//[self showStance];
-	//string n = fsm.currentState.name;
-	//auto p1 = Transform_GetWorldPosition (xform);
-	//float len = stance_id == 13 ? stance_frac : -stance_frac;
-	//auto d = Transform_Forward (xform);//rotated;
-	//auto u = Transform_Up (xform);
-	//auto p2 = p1 - len * d;
-	//auto p3 = p2 + anim_blend * u;
-	//auto c = n == "idle-walk-prep.R" ? '1 1 0 1'f : '0 1 1 1'f;
-	//Gizmo_AddCapsule (p2, p3, 0.05, c);
-	//Gizmo_AddSphere (p2 + 0.5 * u, 0.025, '1 1 1 1'f);
-	//Gizmo_AddSphere (p2 + 1.0 * u, 0.05,  '1 1 1 1'f);
+	[self showStance];
+	string n = fsm.currentState.name;
+	auto p1 = Transform_GetWorldPosition (xform);
+	float len = stance_id == 13 ? stance_frac : -stance_frac;
+	auto d = Transform_Forward (xform);//rotated;
+	auto u = Transform_Up (xform);
+	auto p2 = p1 - len * d;
+	auto p3 = p2 + [fsm anim_blend] * u;
+	auto c = n == "idle-walk-prep.R" ? '1 1 0 1'f : '0 1 1 1'f;
+	Gizmo_AddCapsule (p2, p3, 0.05, c);
+	Gizmo_AddSphere (p2 + 0.5 * u, 0.025, '1 1 1 1'f);
+	Gizmo_AddSphere (p2 + 1.0 * u, 0.05,  '1 1 1 1'f);
 }
 
 @end

@@ -19,7 +19,17 @@ typedef @handle plitem_h plitem_t;
 	animstate_t rmanim;
 	int num_clips;
 	int num_event_clips;
+
+	bool is_blend_transition;
+	int blend_source_slot;
+	int blend_target_slot;
+	FSMAction *blend_metrics;
 }
+-freeze:(int)slot;
+-reset;
+-update:(float)dt;
+-setWeight:(float)weight slot:(int)slot;
+-(motor_t)rootMotion;
 @end
 
 @interface AnimFSM : FSM
@@ -33,11 +43,16 @@ typedef @handle plitem_h plitem_t;
 	motor_t root_motion;	// relative motor from root motion track
 	float dt;
 	bool clip_ended;
+
+	// used when currentState.is_blend_transition is true
+	float anim_blend;
+	float anim_blend_rate;
 }
 -setEntity:(entity_t) ent;
 -pivotRoot:(motor_t) m;
 -enableRootMotion:(bool)enabled;
 -updateAnchor;
+-(float)anim_blend;
 @end
 
 #endif//__animfsm_h

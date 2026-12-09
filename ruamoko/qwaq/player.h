@@ -39,8 +39,6 @@ quaternion fromtorot(vector a, vector b);
 
 	vector wish_vel;
 	float turn_frac;	// amount of turning that can be applied
-	float anim_blend;
-	float anim_blend_rate;
 	bool left_contact;
 	bool right_contact;
 	float stance_frac;

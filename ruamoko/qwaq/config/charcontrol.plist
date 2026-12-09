@@ -23,7 +23,6 @@
 			@classname = AnimState;
 			clipname = "girl26:idle";
 			@id = idle;
-			onEnter = { @id = enter; selector = enter; target = { @ref = fsm } };
 			//onUpdate = { selector = showStance; target = { @ref = player } };
 			events = (
 				{
@@ -55,7 +54,6 @@
 				"girl26:walk.r",
 			);
 			@id = walk;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -97,7 +95,6 @@
 				"girl26:run.r",
 			);
 			@id = run;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -133,7 +130,6 @@
 				"girl26:walk-run.Lr",
 			);
 			@id = walk-run.L;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -151,7 +147,6 @@
 				"girl26:walk-run.Rr",
 			);
 			@id = walk-run.R;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -170,7 +165,6 @@
 			);
 			@id = run.R;
 			start_event = 6;//FIXME should use names
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -188,7 +182,6 @@
 				"girl26:run-walk.Lr",
 			);
 			@id = run-walk.L;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -206,7 +199,6 @@
 				"girl26:run-walk.Rr",
 			);
 			@id = run-walk.R;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -225,7 +217,6 @@
 			);
 			@id = walk.R;
 			start_event = 6;//FIXME should use names
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -243,16 +234,21 @@
 				"girl26:idle-walk.L",
 			);
 			event_clips = (
-				"girl26:idle",
+				"girl26:idle",	// needed for access to event in blend_metrics
 			);
+
+			is_blend_transition = true;
+			blend_source_slot = 0;
+			blend_target_slot = 1;
+			blend_metrics = { @id = iwst; selector = idleWalkStart; target = { @ref = player } };
+			//onUpdate = { @id = sb; selector = showBlend; target = { @ref = player } };
+
 			@id = idle-walk-prep.L;
-			onEnter = { @id = iwxe; selector = startIdleWalk; target = { @ref = player } };
-			onUpdate = { @id = iwxu; selector = updateBlend; target = { @ref = player } };
 			events = (
 				{
 					@classname = FSMEvent;
 					targetState = { @ref = idle-walk.L };
-					checkCondition = { @id = cb; selector = checkBlend; target = { @ref = player } };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -265,16 +261,21 @@
 				"girl26:idle-walk.R",
 			);
 			event_clips = (
-				"girl26:idle",
+				"girl26:idle",	// needed for access to event in blend_metrics
 			);
+
+			is_blend_transition = true;
+			blend_source_slot = 0;
+			blend_target_slot = 1;
+			blend_metrics = { @ref = iwst; };
+			//onUpdate = { @ref = sb };
+
 			@id = idle-walk-prep.R;
-			onEnter = { @ref = iwxe };
-			onUpdate = { @ref = iwxu };
 			events = (
 				{
 					@classname = FSMEvent;
 					targetState = { @ref = idle-walk.R };
-					checkCondition = { @ref = cb };
+					checkCondition = { @ref = checkEOA };
 				},
 			)
 		},
@@ -287,7 +288,6 @@
 				"girl26:idle-walk.Lr",
 			);
 			@id = idle-walk.L;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;
@@ -305,7 +305,6 @@
 				"girl26:idle-walk.Rr",
 			);
 			@id = idle-walk.R;
-			onEnter = { @ref = enter };
 			events = (
 				{
 					@classname = FSMEvent;

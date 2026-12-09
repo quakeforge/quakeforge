@@ -19,6 +19,8 @@
 - (void)invoke;
 - (void)invoke:(id)sender, ... @ [exact_types];
 - (bool)test;
+- (float)evaluate;
+- (vec2)evaluateVec2;
 - (void)invokeWithObject:(id)arg;
 @end
 

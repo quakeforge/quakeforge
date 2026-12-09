@@ -63,11 +63,28 @@ void printf (string fmt, ...);
 	return @bitcast(bool (*)(id, SEL), imp) (target, selector);
 }
 
+- (float)evaluate
+{
+	return @bitcast(float (*)(id, SEL), imp) (target, selector);
+}
+
+- (vec2)evaluateVec2
+{
+	return @bitcast(vec2 (*)(id, SEL), imp) (target, selector);
+}
+
 - (void)invokeWithObject:(id)arg
 {
 	if (target && imp) {
 		@bitcast(void (*)(id, SEL, id),imp)(target, selector, arg);
 	}
+}
+
+string PR_FunctionName (uint);//hiding in PropertyList.r
+-(string)describe
+{
+	return sprintf ("%s:%s:%x:%s\n", [super describe], sel_get_name (selector),
+					imp, PR_FunctionName ((uint)imp));
 }
 @end
 
