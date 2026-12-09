@@ -98,19 +98,21 @@
 			events = (
 				{
 					@classname = FSMEvent;
-					@id = ci_e;
-					targetState = { @ref = idle };
-					checkCondition = { @id = ci; selector = checkIdle; target = { @ref = player } };
+					targetState = { @ref = run-walk.L };//transition through walk to idle
+					checkCondition = { @id = ci; selector = checkIdleLeft; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
-					@id = cw_el;
+					targetState = { @ref = run-walk.R };//transition through walk to idle
+					checkCondition = { @id = ci; selector = checkIdleRight; target = { @ref = player } };
+				},
+				{
+					@classname = FSMEvent;
 					targetState = { @ref = run-walk.L };
 					checkCondition = { @id = cw_l; selector = checkWalkLeft; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
-					@id = cw_er;
 					targetState = { @ref = run-walk.R };
 					checkCondition = { @id = cw_r; selector = checkWalkRight; target = { @ref = player } };
 				},
