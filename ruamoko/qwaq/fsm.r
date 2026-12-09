@@ -73,6 +73,11 @@ void printf (string fmt, ...);
 	return @bitcast(vec2 (*)(id, SEL), imp) (target, selector);
 }
 
+- (vec3)evaluateVec3
+{
+	return @bitcast(vec3 (*)(id, SEL), imp) (target, selector);
+}
+
 - (void)invokeWithObject:(id)arg
 {
 	if (target && imp) {

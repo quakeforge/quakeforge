@@ -25,7 +25,7 @@ typedef @handle plitem_h plitem_t;
 	int blend_target_slot;
 	FSMAction *blend_metrics;
 }
--freeze:(int)slot;
+-freeze:(bool)frozen slot:(int)slot;
 -reset;
 -update:(float)dt;
 -setWeight:(float)weight slot:(int)slot;

@@ -58,13 +58,13 @@
 				{
 					@classname = FSMEvent;
 					@id = cil_e;
-					targetState = { @ref = idle };
+					targetState = { @ref = walk-idle.L };
 					checkCondition = { @id = ci; selector = checkIdleLeft; target = { @ref = player } };
 				},
 				{
 					@classname = FSMEvent;
 					@id = cir_e;
-					targetState = { @ref = idle };
+					targetState = { @ref = walk-idle.R };
 					checkCondition = { @id = ci; selector = checkIdleRight; target = { @ref = player } };
 				},
 				{
@@ -309,6 +309,90 @@
 				{
 					@classname = FSMEvent;
 					targetState = { @ref = walk.R };
+					checkCondition = { @ref = checkEOA };
+				},
+			)
+		},
+		{
+			name = walk-idle.L;
+			@classname = AnimState;
+			clipname = "girl26:walk-idle.L";
+			@id = walk-idle.L;
+			onUpdate = { selector = showLeft; target = { @ref = player } };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = walk-idle-end.L };
+					checkCondition = { @ref = checkEOA };
+				},
+			)
+		},
+		{
+			name = walk-idle.R;
+			@classname = AnimState;
+			clipname = "girl26:walk-idle.R";
+			@id = walk-idle.R;
+			onUpdate = { selector = showRight; target = { @ref = player } };
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = walk-idle-end.R };
+					checkCondition = { @ref = checkEOA };
+				},
+			)
+		},
+		{
+			name = walk-idle-end.L;
+			@classname = AnimState;
+			clipname = "girl26:idle";//FIXME needed to get the armature
+			clips = (
+				//FIXME the blend includes root motion
+				"girl26:walk-idle.L",
+				"girl26:idle",
+			);
+			event_clips = (
+				"girl26:idle",	// needed for access to event in blend_metrics
+			);
+
+			is_blend_transition = true;
+			blend_source_slot = 0;
+			blend_target_slot = 1;
+			blend_metrics = { @id = wiend; selector = walkIdleEnd; target = { @ref = player } };
+			//onUpdate = { @id = sb; selector = showBlend; target = { @ref = player } };
+
+			@id = walk-idle-end.L;
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = idle };
+					checkCondition = { @ref = checkEOA };
+				},
+			)
+		},
+		{
+			name = walk-idle-end.R;
+			@classname = AnimState;
+			clipname = "girl26:idle";//FIXME needed to get the armature
+			clips = (
+				//FIXME the blend includes root motion
+				"girl26:walk-idle.R",
+				"girl26:idle",
+			);
+			event_clips = (
+				"girl26:idle",	// needed for access to event in blend_metrics
+			);
+
+			is_blend_transition = true;
+			blend_source_slot = 0;
+			blend_target_slot = 1;
+			blend_metrics = { @ref = wiend; };
+			//onUpdate = { @ref = sb };
+
+			@id = walk-idle-end.R;
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = idle };
 					checkCondition = { @ref = checkEOA };
 				},
 			)

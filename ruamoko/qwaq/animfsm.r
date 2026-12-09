@@ -87,12 +87,12 @@ void printf(string fmt, ...);
 	[super awakeFromArchive];
 }
 
--freeze:(int)slot
+-freeze:(bool)frozen slot:(int)slot
 {
 	//FIXME should look into freezing event clips, but the problem is knowing
 	//which one. Freeze them all?
-	qfa_set_clip_frozen (anim,   slot, true);
-	qfa_set_clip_frozen (rmanim, slot, true);
+	qfa_set_clip_frozen (anim,   slot, frozen);
+	qfa_set_clip_frozen (rmanim, slot, frozen);
 	return self;
 }
 
@@ -216,21 +216,27 @@ void printf(string fmt, ...);
 	[state reset];
 
 	if (state.is_blend_transition) {
-		[state freeze:state.blend_target_slot];
 
-		vec2 blend_metrics = nil;
+		vec3 blend_metrics = '0 0 1';
 		if (state.blend_metrics) {
 			//printf ("blend_metrics: %@\n", state.blend_metrics);
-			blend_metrics = [state.blend_metrics evaluateVec2];
+			blend_metrics = [state.blend_metrics evaluateVec3];
 			//printf ("   %v2f\n", blend_metrics);
 		}
-		float start_time = blend_metrics.x * qfa_get_clip_duration (anim, 0);
-		[state update:start_time];
+		float src_dur = qfa_get_clip_duration (anim, state.blend_source_slot);
+		float tgt_dur = qfa_get_clip_duration (anim, state.blend_target_slot);
+		//FIXME allow direct setting of clip time (using fraction) that works
+		//even for frozen tracks.
+		[state freeze:true slot:state.blend_source_slot];
+		[state update:blend_metrics.y * tgt_dur];
+		[state freeze:true slot:state.blend_target_slot];
 
-		[state freeze:state.blend_source_slot];
+		[state freeze:false slot:state.blend_source_slot];
+		[state update:blend_metrics.x * src_dur];
+		[state freeze:true slot:state.blend_source_slot];
 
 		anim_blend = 0.0f;
-		anim_blend_rate = blend_metrics.y;
+		anim_blend_rate = blend_metrics.z;
 		[state setWeight:1 slot:state.blend_source_slot];
 		[state setWeight:0 slot:state.blend_target_slot];
 

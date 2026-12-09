@@ -21,6 +21,7 @@
 - (bool)test;
 - (float)evaluate;
 - (vec2)evaluateVec2;
+- (vec3)evaluateVec3;
 - (void)invokeWithObject:(id)arg;
 @end
 

@@ -6,6 +6,8 @@
 	anim_events = {
 		idle.L = @auto;	// adds only end-of-animation event
 		idle.R = @auto;
+		walk-idle.L = @auto;
+		walk-idle.R = @auto;
 		idle = (
 			{ time = 2.5; id = 12; }, // left stance
 			{ time = 5;   id = 13; }, // right stance

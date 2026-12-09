@@ -498,6 +498,18 @@ Player_freecam (Player *self, float frametime)
 		&& wv2 >= 0.015625 && wv2 < 0.5625;
 }
 
+-(void)showLeft
+{
+	auto p1 = Transform_GetWorldPosition (xform);
+	Gizmo_AddSphere (p1, 0.05, '0 0 1 1'f);
+}
+
+-(void)showRight
+{
+	auto p1 = Transform_GetWorldPosition (xform);
+	Gizmo_AddSphere (p1, 0.05, '1 0 0 1'f);
+}
+
 -(void)showStance
 {
 	//printf ("showStance: %s\n", fsm.currentState.name);
@@ -513,7 +525,7 @@ Player_freecam (Player *self, float frametime)
 	Gizmo_AddSphere (p1 - 1.0 * d, 0.05,  '1 1 1 1'f);
 }
 
--(vec2)idleWalkStart
+-(vec3)idleWalkStart
 {
 	//printf ("stance_frac:%g %d\n", stance_frac, stance_id);
 	auto state = (AnimState *) fsm.currentState;
@@ -521,7 +533,18 @@ Player_freecam (Player *self, float frametime)
 	qfa_event_t *event = qfa_find_event (anim, stance_id);
 	float interval = event.end_frac - event.start_frac;
 	float start_frac = stance_frac * interval + event.start_frac;
-	return {start_frac, 4 / (0.1 + (1 - stance_frac) * 0.9)};
+	return {start_frac, 0, 4 / (0.1 + (1 - stance_frac) * 0.9)};
+}
+
+-(vec3)walkIdleEnd
+{
+	//printf ("stance_frac:%g %d\n", stance_frac, stance_id);
+	auto state = (AnimState *) fsm.currentState;
+	auto anim = state.anim;
+	int id = state.name == "walk-idle-end.R" ? 13 : 12;
+	qfa_event_t *event = qfa_find_event (anim, id);
+	float start_frac = event.start_frac;
+	return {1, start_frac, 4};
 }
 
 -(void)showBlend
