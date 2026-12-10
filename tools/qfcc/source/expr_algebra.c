@@ -820,7 +820,8 @@ expr_const_cmp (const void *_a, const void *_b)
 }
 
 const expr_t *
-gather_factors (int op, const type_t *type, const expr_t **factors, int count)
+gather_factors (int op, const type_t *type, const expr_t **factors, int count,
+				bool paren)
 {
 	if (!count) {
 		internal_error (0, "no factors to collect");
@@ -854,7 +855,12 @@ gather_factors (int op, const type_t *type, const expr_t **factors, int count)
 			return prod;
 		}
 	}
-	return gather_factors_core (op, factors, count);
+	auto prod = gather_factors_core (op, factors, count);
+	if (paren) {
+		prod = paren_expr (prod);
+		prod = edag_add_expr (prod);
+	}
+	return prod;
 }
 
 static int
@@ -887,7 +893,7 @@ sort_factors (const type_t *type, const expr_t *e)
 	const expr_t *factors[count + 1] = {};
 	scatter_factors (e, factors);
 	heapsort (factors, count, sizeof (factors[0]), expr_ptr_cmp);
-	auto mult = gather_factors ('*', type, factors, count);
+	auto mult = gather_factors ('*', type, factors, count, e->paren);
 	return mult;
 }
 
@@ -962,7 +968,8 @@ scatter_terms (const expr_t *sum, const expr_t **adds, const expr_t **subs)
 }
 
 const expr_t *
-gather_terms (const type_t *type, const expr_t **adds, const expr_t **subs)
+gather_terms (const type_t *type, const expr_t **adds, const expr_t **subs,
+			  bool paren)
 {
 	const expr_t *a = 0;
 	const expr_t *b = 0;
@@ -975,6 +982,10 @@ gather_terms (const type_t *type, const expr_t **adds, const expr_t **subs)
 	auto sum = sum_expr_low ('-', a, b);
 	if (sum && get_type (sum) != type) {
 		sum = cast_expr (type, sum);
+		sum = edag_add_expr (sum);
+	}
+	if (paren) {
+		sum = paren_expr (sum);
 		sum = edag_add_expr (sum);
 	}
 	return sum;
@@ -1039,7 +1050,7 @@ sum_expr (const expr_t *a, const expr_t *b)
 		*dstadd++ = *srcadd;
 	}
 	*dstadd = 0;
-	sum = gather_terms (type, adds, subs);
+	sum = gather_terms (type, adds, subs, sum->paren);
 	return sum;
 }
 

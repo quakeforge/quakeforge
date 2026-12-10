@@ -96,7 +96,8 @@ remult (const expr_t *expr, const expr_t *remove)
 	}
 	clean_skips (factors);
 	auto type = get_type (expr);
-	auto new = gather_factors (expr->expr.op, type, factors, count - 1);
+	auto new = gather_factors (expr->expr.op, type, factors, count - 1,
+							   expr->paren);
 	return new;
 }
 
@@ -297,7 +298,7 @@ optimize_cross (const expr_t *expr, const expr_t **adds, const expr_t **subs)
 	}
 
 	auto type = get_type (com);
-	auto col = gather_terms (type, com_adds, com_subs);
+	auto col = gather_terms (type, com_adds, com_subs, false);//FIXME paren?
 	if (!col || !(col = optimize_core (col))) {
 		return nullptr;
 	}
@@ -409,6 +410,7 @@ remove_cross_scales (const expr_t *cross, const expr_t *vec)
 		auto l_type = get_type (l);
 		const expr_t *l_adds[l_terms + 1] = {};
 		const expr_t *l_subs[l_terms + 1] = {};
+		bool paren = cross->expr.e1->paren;
 		scatter_terms (cross->expr.e1, l_adds, l_subs);
 		for (auto search = l_adds; *search; search++) {
 			auto v = traverse_scale (*search);
@@ -424,7 +426,7 @@ remove_cross_scales (const expr_t *cross, const expr_t *vec)
 		}
 		clean_skips (l_adds);
 		clean_skips (l_subs);
-		l = gather_terms (l_type, l_adds, l_subs);
+		l = gather_terms (l_type, l_adds, l_subs, paren);
 	}
 
 	int r_terms = count_terms (r);
@@ -432,6 +434,7 @@ remove_cross_scales (const expr_t *cross, const expr_t *vec)
 		auto r_type = get_type (r);
 		const expr_t *r_adds[r_terms + 1] = {};
 		const expr_t *r_subs[r_terms + 1] = {};
+		bool paren = cross->expr.e2->paren;
 		scatter_terms (cross->expr.e2, r_adds, r_subs);
 		for (auto search = r_adds; *search; search++) {
 			auto v = traverse_scale (*search);
@@ -447,7 +450,7 @@ remove_cross_scales (const expr_t *cross, const expr_t *vec)
 		}
 		clean_skips (r_adds);
 		clean_skips (r_subs);
-		r = gather_terms (r_type, r_adds, r_subs);
+		r = gather_terms (r_type, r_adds, r_subs, paren);
 	}
 
 	if (!l || !r) {
@@ -766,7 +769,7 @@ optimize_scale (const expr_t *expr, const expr_t **adds, const expr_t **subs)
 
 	auto type = get_type (expr);
 	auto scale = expr->expr.e1;
-	auto col = gather_terms (type, com_adds, com_subs);
+	auto col = gather_terms (type, com_adds, com_subs, false);//FIXME paren?
 	if (!col || !(col = optimize_core (col))) {
 		return nullptr;
 	}
@@ -809,7 +812,7 @@ optimize_mult (const expr_t *expr, const expr_t **adds, const expr_t **subs)
 	}
 	auto type = get_type (expr);
 	if (!total) {
-		expr = gather_factors ('*', type, factors, num_factors);
+		expr = gather_factors ('*', type, factors, num_factors, expr->paren);
 		return expr;
 	}
 
@@ -857,7 +860,7 @@ optimize_mult (const expr_t *expr, const expr_t **adds, const expr_t **subs)
 	}
 	cancel_terms (com_adds, com_subs);
 
-	auto col = gather_terms (type, com_adds, com_subs);
+	auto col = gather_terms (type, com_adds, com_subs, expr->paren);
 	if (!col || !(col = optimize_core (col))) {
 		return &skip;
 	}
@@ -1016,7 +1019,8 @@ optimize_dot_products (const expr_t **adds, const expr_t **subs)
 			clean_skips (com_adds);
 			clean_skips (com_subs);
 			auto vec_type = get_type (a);
-			auto sum = gather_terms (vec_type, com_adds, com_subs);
+			//FIXME paren?
+			auto sum = gather_terms (vec_type, com_adds, com_subs, false);
 			if (is_zero (sum)) {
 				sum = nullptr;
 			}
@@ -1089,7 +1093,8 @@ optimize_dot_products (const expr_t **adds, const expr_t **subs)
 			clean_skips (com_adds);
 			clean_skips (com_subs);
 			auto vec_type = get_type (a);
-			auto sum = gather_terms (vec_type, com_subs, com_adds);
+			//FIXME paren?
+			auto sum = gather_terms (vec_type, com_subs, com_adds, false);
 			if (sum && !is_zero (sum)) {
 				auto type = base_type (vec_type);
 				auto e = typed_binary_expr (type, QC_DOT, a, sum);
@@ -1178,7 +1183,7 @@ build_fanout (const expr_t *src)
 	for (int i = 0; i < type_width (type); i++) {
 		terms[i] = build_cyclic (src, i);
 	}
-	return gather_terms (type, terms, null_subs);
+	return gather_terms (type, terms, null_subs, src->paren);
 }
 
 static const expr_t *
@@ -1187,9 +1192,9 @@ build_swizzle_cross (const expr_t *src, bool rev)
 	const expr_t *a[2] = { build_cyclic (src, 1) };
 	const expr_t *b[2] = { build_cyclic (src, 2) };
 	if (rev) {
-		return gather_terms (get_type (src), b, a);
+		return gather_terms (get_type (src), b, a, src->paren);
 	} else {
-		return gather_terms (get_type (src), a, b);
+		return gather_terms (get_type (src), a, b, src->paren);
 	}
 }
 
@@ -1671,7 +1676,7 @@ optimize_core (const expr_t *expr)
 				break;
 			}
 
-			expr = gather_terms (type, adds, subs);
+			expr = gather_terms (type, adds, subs, expr->paren);
 		}
 
 		{
@@ -1691,7 +1696,18 @@ optimize_core (const expr_t *expr)
 			optimize_scale_products (adds, subs);
 			optimize_mult_products (adds, subs);
 
-			expr = gather_terms (type, adds, subs);
+			for (auto a = adds; *a; a++) {
+				auto t = optimize_core (*a);
+				*a = t ?: &skip;
+			}
+			for (auto s = subs; *s; s++) {
+				auto t = optimize_core (*s);
+				*s = t ?: &skip;
+			}
+			clean_skips (adds);
+			clean_skips (subs);
+
+			expr = gather_terms (type, adds, subs, expr->paren);
 		}
 	} else if (is_quot (expr)) {
 		auto type = get_type (expr);
@@ -1778,17 +1794,18 @@ optimize_core (const expr_t *expr)
 		}
 
 		if (num_count) {
+			bool paren = num->paren;
 			if (den_count) {
-				num = gather_factors ('*', type, num_fac, num_count);
+				num = gather_factors ('*', type, num_fac, num_count, paren);
 			} else {
-				expr = gather_factors ('*', type, num_fac, num_count);
+				expr = gather_factors ('*', type, num_fac, num_count, paren);
 			}
 		} else {
 			num = edag_add_expr (new_int_expr (1, true));
 			num = cast_expr (num_type, num);
 		}
 		if (den_count) {
-			den = gather_factors ('*', type, den_fac, den_count);
+			den = gather_factors ('*', type, den_fac, den_count, den->paren);
 			expr = typed_binary_expr (type, '/', num, den);
 		}
 		if (neg) {
@@ -1804,7 +1821,7 @@ optimize_core (const expr_t *expr)
 		optimize_scale_products (pos, neg);
 		optimize_mult_products (pos, neg);
 
-		expr = gather_terms (type, pos, neg);
+		expr = gather_terms (type, pos, neg, false);
 	}
 	return expr;
 }
@@ -1871,6 +1888,7 @@ optimize_ptroffset (const expr_t *ptr)
 	const expr_t *subs[count + 1] = {};
 	const expr_t *const_adds[count + 1] = {};
 	const expr_t *const_subs[count + 1] = {};
+	bool paren = ptr->ptroffset.offset->paren;
 	scatter_terms (ptr->ptroffset.offset, adds, subs);
 	for (int s = 0, c = 0; adds[s]; s++) {
 		if (is_constant (adds[s])) {
@@ -1890,8 +1908,8 @@ optimize_ptroffset (const expr_t *ptr)
 	}
 	clean_skips (adds);
 	clean_skips (subs);
-	auto var_offs = gather_terms (&type_int, adds, subs);
-	auto const_offs = gather_terms (&type_int, const_adds, const_subs);
+	auto var_offs = gather_terms (&type_int, adds, subs, paren);
+	auto const_offs = gather_terms (&type_int, const_adds, const_subs, false);
 	auto type = ptr->ptroffset.type;
 	auto base = cast_expr (&type_int, ptr->ptroffset.ptr);
 
