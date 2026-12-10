@@ -356,6 +356,7 @@
 				"girl26:idle",	// needed for access to event in blend_metrics
 			);
 
+			ignore_root_motion = true;
 			is_blend_transition = true;
 			blend_source_slot = 0;
 			blend_target_slot = 1;
@@ -384,6 +385,7 @@
 				"girl26:idle",	// needed for access to event in blend_metrics
 			);
 
+			ignore_root_motion = true;
 			is_blend_transition = true;
 			blend_source_slot = 0;
 			blend_target_slot = 1;

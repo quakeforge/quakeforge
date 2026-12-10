@@ -20,6 +20,7 @@ typedef @handle plitem_h plitem_t;
 	int num_clips;
 	int num_event_clips;
 
+	bool ignore_root_motion;
 	bool is_blend_transition;
 	int blend_source_slot;
 	int blend_target_slot;

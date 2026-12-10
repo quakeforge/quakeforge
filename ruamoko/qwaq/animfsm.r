@@ -119,6 +119,10 @@ void printf(string fmt, ...);
 
 -(motor_t)rootMotion
 {
+	if (ignore_root_motion) {
+		static motor_t i = { .scalar = 1 };
+		return i;
+	}
 	arm_motor_t M;
 	qfa_get_pose_motors (rmanim, &M);
 	return M.m;
