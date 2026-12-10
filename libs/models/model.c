@@ -436,6 +436,7 @@ Mod_RealLoadModel (model_t *mod, bool crash, cache_allocator_t allocator,
 			break;
 		case 29:					// Version 29: Quake 1 .bsp
 		case 38:					// Version 38: Quake 2 .bsp
+		case 0x32505342:			// BSP2
 			Mod_LoadBrushModel (mod, buf, model_registry->sched, hunk);
 			break;
 		default:
