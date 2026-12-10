@@ -20,6 +20,7 @@ test_progs_dat=\
 	tools/qfcc/test/alias_vec_param.dat \
 	tools/qfcc/test/alignment.dat \
 	tools/qfcc/test/arrayalign.dat \
+	tools/qfcc/test/arrayindex.dat \
 	tools/qfcc/test/arraylife.dat \
 	tools/qfcc/test/arraylife2.dat \
 	tools/qfcc/test/arraytypedef.dat \
@@ -322,6 +323,16 @@ tools/qfcc/test/arrayalign.run: $(qfcc_test_run_deps)
 	@$(top_srcdir)/tools/qfcc/test/build-run $@
 include $(arrayalign_dep) # am--include-marker
 r_depfiles_remade += $(arrayalign_dep)
+
+tools_qfcc_test_arrayindex_dat_SOURCES=tools/qfcc/test/arrayindex.r
+arrayindex_obj=$(tools_qfcc_test_arrayindex_dat_SOURCES:.r=.o)
+arrayindex_dep=$(call qcautodep,$(tools_qfcc_test_arrayindex_dat_SOURCES))
+tools/qfcc/test/arrayindex.dat$(EXEEXT): $(arrayindex_obj) $(QFCC_DEP)
+	$(V_QFCCLD)$(QLINK) -o $@ $(arrayindex_obj)
+tools/qfcc/test/arrayindex.run: $(qfcc_test_run_deps)
+	@$(top_srcdir)/tools/qfcc/test/build-run $@
+include $(arrayindex_dep) # am--include-marker
+r_depfiles_remade += $(arrayindex_dep)
 
 tools_qfcc_test_arraylife_dat_SOURCES=tools/qfcc/test/arraylife.r
 arraylife_obj=$(tools_qfcc_test_arraylife_dat_SOURCES:.r=.o)

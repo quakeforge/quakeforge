@@ -1042,9 +1042,7 @@ bool get_contact_box_box (uint aent, collider_t acol,
 			auto a = axes[0].axis.bvect;
 			auto u = T • a * ~a / (a • ~a);
 			float d = sign (T • ~a);
-			//FIXME qfcc double subtracts for eA[Aind - 1]
-			auto ind = Aind - 1;
-			auto o = eA[ind] * x;
+			auto o = eA[Aind - 1] * x;
 			auto P = M * cA * ~M - d * o;
 			auto p = u • P;
 			auto bP = box_plane_point (p, cB, eB);
@@ -1063,9 +1061,7 @@ bool get_contact_box_box (uint aent, collider_t acol,
 			auto a = axes[0].axis.bvect;
 			auto u = -T • a * ~a / (a • ~a);
 			float d = sign (T • ~a);
-			//FIXME qfcc double subtracts for eB[Bind - 1]
-			auto ind = Bind - 1;
-			auto o = eB[ind] * x;
+			auto o = eB[Bind - 1] * x;
 			auto P = cB + d * o;
 			//FIXME qfcc fails to optimize out the Jacobi identity (cycle
 			// of a×b×c, probably because the scale products don't get

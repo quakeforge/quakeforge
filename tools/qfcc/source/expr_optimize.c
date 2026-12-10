@@ -1881,7 +1881,7 @@ optimize_ptroffset (const expr_t *ptr)
 	for (int s = 0, c = 0; subs[s]; s++) {
 		if (is_constant (subs[s])) {
 			const_subs[c++] = subs[s];
-			adds[s] = &skip;
+			subs[s] = &skip;
 		}
 	}
 	if (!const_adds[0] && !const_subs[0]) {
