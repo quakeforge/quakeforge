@@ -429,7 +429,7 @@ static int axis_colors[] = { 12, 10, 9 };
 
 	[bones removeAllObjects];
 	for (int i = 0; i < arm.num_joints; i++) {
-		string name = *(string*)&arm.joints[i].name;//FIXME
+		string name = @bitcast (string, arm.joints[i].name);
 		[bones addObject:[ListItem item:name ctx:IMUI_context]];
 	}
 	[bonesView setItems:bones];

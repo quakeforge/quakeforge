@@ -102,7 +102,7 @@ make_armature (model_t model)
 		if (parent >= 0) {
 			arm.pose[i] = scaled_mul (arm.pose[parent], arm.pose[i]);
 		}
-		string name = *(string *)&arm.joints[i].name;//FIXME
+		string name = @bitcast(string, arm.joints[i].name);
 		bool IK = str_str (name, "IK") >= 0;
 		bool Null = str_str (name, "Null") >= 0;
 		bool Goal = str_str (name, "Goal") >= 0;
