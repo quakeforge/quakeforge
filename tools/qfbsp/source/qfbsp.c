@@ -418,6 +418,8 @@ ProcessFile (void)
 			extract_model ();
 		if (options.extract_leaf_node)
 			extract_leaf_node ();
+		if (options.extract_degenerate)
+			extract_degenerate ();
 		BSP_Free (bsp);
 		return;
 	}

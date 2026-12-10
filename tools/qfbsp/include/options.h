@@ -50,6 +50,7 @@ typedef struct {
 	bool        extract_hull;
 	bool        extract_model;
 	bool        extract_leaf_node;
+	int         extract_degenerate;
 	bool        smart_leak;
 	bool        usehulls;
 	bool        watervis;

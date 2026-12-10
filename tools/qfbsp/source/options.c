@@ -56,6 +56,7 @@ enum {
 	extract_hull,
 	extract_model,
 	extract_leaf_node,
+	extract_degenerate,
 	smart_leak,
 };
 
@@ -76,6 +77,7 @@ static struct option const long_options[] = {
 	{"extract-hull",		no_argument,		0, extract_hull},
 	{"extract-model",		no_argument,		0, extract_model},
 	{"extract-leaf-node",	required_argument,	0, extract_leaf_node},
+	{"extract-degenerate",	optional_argument,	0, extract_degenerate},
 	{"smart-leak",			no_argument,		0, smart_leak},
 	{"usehulls",			no_argument,		0, 'u'},
 	{"hullnum",				required_argument,	0, 'H'},
@@ -209,6 +211,13 @@ DecodeArgs (int argc, char **argv)
 				options.leaf_num = atoi (optarg);
 				if (options.leaf_num < 0) {
 					options.leaf_num = ~options.leaf_num;
+				}
+				break;
+			case extract_degenerate:
+				options.extract = true;
+				options.extract_degenerate = 1;
+				if (optarg) {
+					options.extract_degenerate = 2;
 				}
 				break;
 			case smart_leak:

@@ -48,6 +48,8 @@
 #include "QF/va.h"
 #include "QF/wad.h"
 
+#include "QF/simd/vec4f.h"
+
 #include "tools/qfbsp/include/brush.h"
 #include "tools/qfbsp/include/bsp5.h"
 #include "tools/qfbsp/include/options.h"
@@ -258,6 +260,16 @@ output_file (const char *ext)
 		QFS_StripExtension (name->str, name->str);
 		QFS_DefaultExtension (name, ext);
 	}
+	return dstring_freeze (name);
+}
+
+static char *
+base_name (void)
+{
+	dstring_t  *name = dstring_newstr ();
+	const char *base = QFS_SkipPath (options.bspfile);
+	dstring_copystr (name, base);
+	QFS_StripExtension (name->str, name->str);
 	return dstring_freeze (name);
 }
 
@@ -665,6 +677,98 @@ extract_leaf_node (void)
 	Qclose (hf);
 	free (node_parents);
 	free (leaf_parents);
+}
+
+static float
+triangle_quality (dvertex_t *verts, uint32_t aind, uint32_t bind, uint32_t cind,				  vec4f_t normal)
+{
+	auto a = loadvec3f (verts[aind].point);
+	auto b = loadvec3f (verts[bind].point);
+	auto c = loadvec3f (verts[cind].point);
+
+	// plane normals are assumed to be unit vectors
+	float area = dotf (normal, crossf(b - a, c - a))[0];
+	auto ab = b - a;
+	auto bc = c - b;
+	auto ca = a - c;
+	// quality factor
+	float den = dotf (ca, ca)[0] + dotf (ab, ab)[0] + dotf (bc, bc)[0];
+	return 4 * sqrt(3) * area / den;
+}
+
+void
+extract_degenerate (void)
+{
+	const char *polyfile = output_file (".c");
+	QFile      *pf;
+	if (strcmp (polyfile, "-") == 0) {
+		pf = Qdopen (1, "wt");
+	} else {
+		pf = Qopen (polyfile, "wt");
+	}
+
+	char *base = base_name ();
+	Qprintf (pf, "typedef float vec3_t[3];\n");
+	Qprintf (pf, "typedef unsigned uint32_t;\n");
+	Qprintf (pf, "typedef struct testpoly_s {\n");
+	Qprintf (pf, "\tvec3_t      normal;\n");
+	Qprintf (pf, "\tuint32_t    count;\n");
+	Qprintf (pf, "\tvec3_t     *verts;\n");
+	Qprintf (pf, "} testpoly_t;\n");
+	Qprintf (pf, "static const testpoly_t %s[] = {\n", base);
+	free (base);
+	for (uint32_t i = 0; i < bsp->numfaces; i++) {
+		auto face = bsp->faces[i];
+		auto plane = bsp->planes[face.planenum];
+		if (face.numedges < 3) {
+			printf ("face %d is bogus: %d\n", i, face.numedges);
+			continue;
+		}
+		// polygons are clockwise!
+		auto normal = loadvec3f (plane.normal) * (face.side ? 1.f : -1.f);
+		dvertex_t verts[face.numedges];
+		for (uint32_t j = 0; j < face.numedges; j++) {
+			int surfedge = bsp->surfedges[face.firstedge + j];
+			auto edge = bsp->edges[abs (surfedge)];
+			verts[j] = bsp->vertexes[edge.v[surfedge < 0]];
+		}
+		float qual = 0;
+		bool fan = false;
+		for (uint32_t j = 0; j < face.numedges; j++) {
+			uint32_t aind = j;
+			uint32_t bind = (j + 1) % countof (verts);
+			uint32_t cind = (j + 2) % countof (verts);
+			if (j == 0 || j == face.numedges - 3) {
+				// test the triangle when either first or last in a triangle
+				// fan
+				qual = triangle_quality (verts, 0, bind, cind, normal);
+				if (qual < 1e-4) {
+					fan = true;
+					goto degenerate;
+				}
+			}
+			if (options.extract_degenerate > 1) {
+				// test all edges
+				qual = triangle_quality (verts, aind, bind, cind, normal);
+				if (qual < 1e-4) {
+					goto degenerate;
+				}
+			}
+		}
+		continue;	// triangle is ok
+degenerate:
+		normal = -normal + 0;
+		Qprintf (pf, "\t{ { %.9g, %.9g, %.9g }, %d, (vec3_t[]) {",
+				 VectorExpand (normal), face.numedges);
+		for (uint32_t j = 0; j < countof (verts); j++) {
+			Qprintf (pf, "%s{%.9g, %.9g, %.9g}", j ? ", " : " ",
+					 VectorExpand (verts[j].point));
+		}
+		Qprintf (pf, " } },//%d %s %.9g\n", i, fan ? "fan" : "edge", qual);
+	}
+	Qprintf (pf, "};\n");
+
+	Qclose (pf);
 }
 
 //@}

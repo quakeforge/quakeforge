@@ -56,6 +56,11 @@ void extract_model (void);
 */
 void extract_leaf_node (void);
 
+/**	Find and write to a file polygons that produce degernate triangles when
+	converted to a triangle fan.
+*/
+void extract_degenerate (void);
+
 ///@}
 
 #endif//qfbsp_readbsp_h
