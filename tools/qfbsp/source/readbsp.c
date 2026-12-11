@@ -686,12 +686,25 @@ triangle_quality (dvertex_t *verts, uint32_t aind, uint32_t bind, uint32_t cind,
 	auto b = loadvec3f (verts[bind].point);
 	auto c = loadvec3f (verts[cind].point);
 
-	// plane normals are assumed to be unit vectors
-	float area = dotf (normal, crossf(b - a, c - a))[0];
+	// Plane normals are assumed to be unit vectors. This causes the quality
+	// test to double as a facing (thus convexity) test.
+	float area = dotf (normal, crossf(b - a, c - a))[0] / 2;
 	auto ab = b - a;
 	auto bc = c - b;
 	auto ca = a - c;
-	// quality factor
+	// Quality factor
+	// This measures the ratio of the triangle's area with the average of
+	// the three equilateral triangles for each edge a, b and c.
+	//
+	// For an equilateral triangle with side s:
+	//    A = sqrt(3)*s^2/4
+	//
+	// So...
+	//    Aa = sqrt(3)*a^2/4, Ab = sqrt(3)*b^2/4, Ac = sqrt(3)*c^2/4
+	//  and
+	//    At = mag(ab × bc)/2 (above, but taking advantage of the normal vector)
+	//
+	//    q = At/((Aa + Ab + Ac) / 3)
 	float den = dotf (ca, ca)[0] + dotf (ab, ab)[0] + dotf (bc, bc)[0];
 	return 4 * sqrt(3) * area / den;
 }
