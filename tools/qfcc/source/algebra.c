@@ -448,6 +448,164 @@ algebra_alignment (const type_t *type, int width)
 	return type->alignment * BITOP_RUP (width);
 }
 
+static int pga_swaps_2d[8] = {
+	[0x5] = 1,	// e20
+};
+static int pga_swaps_3d[16] = {
+	[0x7] = 1,	// e021
+	[0xa] = 1,	// e31
+	[0xd] = 1,	// e032
+};
+static int vga_swaps_3d[8] = {
+	[0x5] = 1,	// e31
+};
+
+static group_map_t *
+parse_blade (algebra_t *alg, const char *name, int *sign)
+{
+	uint32_t dimension = alg->plus + alg->minus + alg->zero;
+	bool pga_2d = (alg->plus == 2 && alg->minus == 0 && alg->zero == 1);
+	bool pga_3d = (alg->plus == 3 && alg->minus == 0 && alg->zero == 1);
+	bool vga_3d = (alg->plus == 3 && alg->minus == 0 && alg->zero == 0);
+
+	//FIXME supports only 0-9 (ie, up to 10d)
+	if (name[0] == 'e' && isdigit(name[1])) {
+		int ind = 1;
+		while (name[ind] && isdigit ((byte) name[ind])) {
+			ind++;
+		}
+		if (name[ind]) {
+			// not a valid basis blade name
+			return nullptr;
+		}
+		char indices[ind--];
+		strcpy (indices, name + 1);
+		int swaps = 0;
+		uint32_t blade = 0;
+		for (int i = 0; i < ind; i++) {
+			uint32_t c = indices[i] - '0';
+			c -= alg->zero != 1;
+			if (c >= dimension) {
+				error (nullptr, "basis %c not in algebra(%d,%d,%d)",
+					   indices[i], alg->plus, alg->minus, alg->zero);
+				continue;
+			}
+			uint32_t mask = 1u << c;
+			if (blade & mask) {
+				warning (nullptr, "duplicate index in basis blade");
+			}
+			swaps += count_flips (blade, mask);
+			blade |= mask;
+		}
+		if (pga_2d) {
+			swaps += pga_swaps_2d[blade];
+		}
+		if (pga_3d) {
+			swaps += pga_swaps_3d[blade];
+		}
+		if (vga_3d) {
+			swaps += vga_swaps_3d[blade];
+		}
+		*sign = 1 - 2 * (swaps & 1);
+		return &alg->layout.group_map[alg->layout.mask_map[blade]];
+	}
+	return nullptr;
+}
+
+static ex_value_t *
+blade_value (algebra_t *alg, group_map_t g, int sign)
+{
+	auto group = &alg->layout.groups[g.num];
+	auto group_type = alg->mvec_types[group->group_mask];
+	ex_value_t *blade_val = nullptr;
+	if (is_float (alg->type)) {
+		float components[group->count] = {};
+		components[g.ind] = sign;
+		blade_val = new_type_value (group_type, (pr_type_t *)components);
+	} else {
+		double components[group->count] = {};
+		components[g.ind] = sign;
+		blade_val = new_type_value (group_type, (pr_type_t *)components);
+	}
+	return blade_val;
+}
+
+typedef struct blade_s {
+	const expr_t *member;
+	const type_t *type;
+	group_map_t map;
+	int         sign;
+} blade_t;
+
+static const expr_t *
+blade_expr (symbol_t *symbol, void *data, const expr_t *obj)
+{
+	blade_t    *blade = data;
+	auto        alg = algebra_get (blade->type);
+	scoped_src_loc (obj);
+
+	if (!blade->member) {
+		return new_zero_expr (blade->type);
+	}
+	auto field = get_struct_field (get_type (obj), obj, blade->member);
+	if (!field) {
+		internal_error (blade->member, "couldn't find blade field");
+	}
+	// always get a positive blade so the optimizer can cancel sign flips
+	auto blade_val = blade_value (alg, blade->map, 1);
+	auto b = new_value_expr (blade_val, false);
+	auto type = base_type (blade->type);
+	auto vec = algebra_field_expr (obj, blade->member);
+	auto e = offset_cast (type, vec, blade->map.ind);
+	b = binary_expr ('*', b, e);
+	if (blade->sign < 0) {
+		b = neg_expr (b);
+	}
+	return b;
+}
+
+static const initstate_t
+blade_init (element_chain_t *chain, initstate_t state, int base_offset,
+			const expr_t *expr)
+{
+	printf ("help\n");
+	internal_error (expr, "not implemented");
+}
+
+static symbol_t *
+blade_symbol (const char *name, symtab_t *symtab)
+{
+	algebra_t  *alg = symtab->procsymbol_data;
+	int         sign = 0;
+
+	if (auto g = parse_blade (alg, name, &sign)) {
+		for (auto s = symtab->symbols; s; s = s->next) {
+			uint32_t    mask = get_group_mask (s->type, alg);
+			if (mask & (mask - 1)) {
+				internal_error (0, "multi-group multivector in blade_symbol");
+			}
+			if (mask & (1 << g->num)) {
+				blade_t *blade = malloc (sizeof (blade_t));
+				*blade = (blade_t) {
+					.member = new_symbol_expr (s),
+					.type = s->type,
+					.map = *g,
+					.sign = sign,
+				};
+				auto sym = new_symbol (name);
+				sym->sy_type = sy_convert;
+				sym->convert = (symconv_t) {
+					.conv_expr = blade_expr,
+					.init_element = blade_init,
+					.data = blade,
+				};
+				return sym;
+			}
+		}
+	}
+	return nullptr;
+}
+
 static symbol_t *
 mvec_struct (algebra_t *algebra, pr_uint_t group_mask, type_t *type)
 {
@@ -480,7 +638,10 @@ mvec_struct (algebra_t *algebra, pr_uint_t group_mask, type_t *type)
 	const char *name = va("∧%s(%d,%d,%d):%04x", algebra->type->encoding,
 						  algebra->plus, algebra->minus, algebra->zero,
 						  group_mask);
-	return make_structure (name, 's', fields, nullptr);
+	auto mvec_sym = make_structure (name, 's', fields, nullptr);
+	mvec_sym->type->symtab->procsymbol = blade_symbol;
+	mvec_sym->type->symtab->procsymbol_data = algebra;
+	return mvec_sym;
 }
 
 const type_t *
@@ -544,18 +705,6 @@ algebra_float_type (algebra_t *algebra, pr_uint_t group_mask)
 	return type;
 }
 
-static int pga_swaps_2d[8] = {
-	[0x5] = 1,	// e20
-};
-static int pga_swaps_3d[16] = {
-	[0x7] = 1,	// e021
-	[0xa] = 1,	// e31
-	[0xd] = 1,	// e032
-};
-static int vga_swaps_3d[8] = {
-	[0x5] = 1,	// e31
-};
-
 int
 algebra_count_flips (const algebra_t *alg, pr_uint_t a, pr_uint_t b)
 {
@@ -581,64 +730,10 @@ algebra_count_flips (const algebra_t *alg, pr_uint_t a, pr_uint_t b)
 ex_value_t *
 algebra_blade_value (algebra_t *alg, const char *name)
 {
-	uint32_t dimension = alg->plus + alg->minus + alg->zero;
-	bool pga_2d = (alg->plus == 2 && alg->minus == 0 && alg->zero == 1);
-	bool pga_3d = (alg->plus == 3 && alg->minus == 0 && alg->zero == 1);
-	bool vga_3d = (alg->plus == 3 && alg->minus == 0 && alg->zero == 0);
+	int         sign = 0;
 
-	//FIXME supports only 0-9 (ie, up to 10d)
-	if (name[0] == 'e' && isdigit(name[1])) {
-		int ind = 1;
-		while (name[ind] && isdigit ((byte) name[ind])) {
-			ind++;
-		}
-		if (name[ind]) {
-			// not a valid basis blade name
-			return nullptr;
-		}
-		char indices[ind--];
-		strcpy (indices, name + 1);
-		int swaps = 0;
-		uint32_t blade = 0;
-		for (int i = 0; i < ind; i++) {
-			uint32_t c = indices[i] - '0';
-			c -= alg->zero != 1;
-			if (c >= dimension) {
-				error (nullptr, "basis %c not in algebra(%d,%d,%d)",
-					   indices[i], alg->plus, alg->minus, alg->zero);
-				continue;
-			}
-			uint32_t mask = 1u << c;
-			if (blade & mask) {
-				warning (nullptr, "duplicate index in basis blade");
-			}
-			swaps += count_flips (blade, mask);
-			blade |= mask;
-		}
-		if (pga_2d) {
-			swaps += pga_swaps_2d[blade];
-		}
-		if (pga_3d) {
-			swaps += pga_swaps_3d[blade];
-		}
-		if (vga_3d) {
-			swaps += vga_swaps_3d[blade];
-		}
-		int sign = 1 - 2 * (swaps & 1);
-		auto g = alg->layout.group_map[alg->layout.mask_map[blade]];
-		auto group = &alg->layout.groups[g.num];
-		auto group_type = alg->mvec_types[group->group_mask];
-		ex_value_t *blade_val = nullptr;
-		if (is_float (alg->type)) {
-			float components[group->count] = {};
-			components[g.ind] = sign;
-			blade_val = new_type_value (group_type, (pr_type_t *)components);
-		} else {
-			double components[group->count] = {};
-			components[g.ind] = sign;
-			blade_val = new_type_value (group_type, (pr_type_t *)components);
-		}
-		return blade_val;
+	if (auto g = parse_blade (alg, name, &sign)) {
+		return blade_value (alg, *g, sign);
 	}
 	return nullptr;
 }

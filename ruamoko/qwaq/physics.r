@@ -731,10 +731,9 @@ bool get_contact_capsule_box (uint aent, collider_t acol,
 		// visualizing the edges
 		auto v = (point_t) ( (tmin & (uvec4) ( 2*e))
 						   + (tmax & (uvec4) (-2*e)));
-		// FIXME make it easier to get at components of GA objects
-		auto Lx = p ∨ (point_t) ((uvec4) v & '-1 0 0 0'u);
-		auto Ly = p ∨ (point_t) ((uvec4) v & '0 -1 0 0'u);
-		auto Lz = p ∨ (point_t) ((uvec4) v & '0 0 -1 0'u);
+		auto Lx = p ∨ v.e032;
+		auto Ly = p ∨ v.e013;
+		auto Lz = p ∨ v.e021;
 		// Find the lines of shortest distance between the edges and the
 		// capsule's axis
 		auto LLx = L × Lx;

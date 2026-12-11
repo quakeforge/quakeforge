@@ -201,8 +201,13 @@ neg_expr (const expr_t *e)
 		neg->expr.commutative = e->expr.commutative;
 		neg->expr.anticommute = e->expr.anticommute;
 		neg->expr.associative = e->expr.associative;
+		neg->expr.type = type;
 	} else {
 		if (e->type == ex_alias && is_algebra (type)) {
+			neg = new_expr ();
+			neg->type = ex_alias;
+			neg->alias = e->alias;
+
 			int offset = 0;
 			if (e->alias.offset) {
 				offset = expr_integral (e->alias.offset);
@@ -214,10 +219,13 @@ neg_expr (const expr_t *e)
 				e = new_offset_alias_expr (ft, e->alias.expr, offset);
 			}
 			e = edag_add_expr (e);
+			e = new_unary_expr ('-', e);
+			neg->alias.expr = edag_add_expr (e);
+		} else {
+			neg = new_unary_expr ('-', e);
+			neg->expr.type = type;
 		}
-		neg = new_unary_expr ('-', e);
 	}
-	neg->expr.type = type;
 	return edag_add_expr (fold_constants (neg));
 }
 
@@ -3763,14 +3771,17 @@ algebra_field_expr (const expr_t *mvec, const expr_t *field_name)
 		mvec_struct = algebra->mvec_sym->type->symtab;
 		field = symtab_lookup (mvec_struct, field_sym->name);
 		if (field) {
-			debug (field_name, "'%s' not in sub-type '%s' of '%s', "
-				   "returning zero of type '%s'", field_sym->name,
-				   mvec_type->name, algebra->mvec_sym->type->name,
-				   mvec_type->name);
+			notice (field_name, "'%s' not in sub-type '%s' of '%s', "
+					"returning zero of type '%s'", field_sym->name,
+					mvec_type->name, algebra->mvec_sym->type->name,
+					mvec_type->name);
 			return edag_add_expr (new_zero_expr (field->type));
 		}
 		return error (field_name, "'%s' has no member named '%s'",
 					  mvec_type->name, field_sym->name);
+	}
+	if (field->sy_type == sy_convert) {
+		return new_symbol_expr (field);
 	}
 	auto layout = &algebra->layout;
 	const expr_t *a[layout->count] = {};

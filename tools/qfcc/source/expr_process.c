@@ -203,9 +203,11 @@ proc_field (const expr_t *expr, rua_ctx_t *ctx)
 		obj_type = ref_type;
 	}
 	if (is_algebra (obj_type)) {
-		return algebra_field_expr (object, member);
-	}
-	if (is_entity (obj_type)) {
+		member = algebra_field_expr (object, member);
+		if (member->type != ex_symbol) {
+			return member;
+		}
+	} else if (is_entity (obj_type)) {
 		symbol_t *field = nullptr;
 		if (member->type == ex_symbol) {
 			field = get_struct_field (&type_entity, object, member);
