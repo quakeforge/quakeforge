@@ -20,7 +20,7 @@ libs_gamecode_libQFgamecode_la_SOURCES= \
 	libs/gamecode/pr_resolve.c \
 	libs/gamecode/pr_resource.c \
 	libs/gamecode/pr_strings.c \
-	libs/gamecode/pr_v6p_opcode.c \
+	libs/gamecode/pr_v6_opcode.c \
 	libs/gamecode/pr_zone.c
 
 noinst_PYTHON += \
