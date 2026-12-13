@@ -75,6 +75,7 @@ if test "x$HAVE_FBDEV" = xyes; then
 		QF_NEED(nq, [client common])
 		QF_NEED(console, [client])
 		QF_NEED(libs, client_libraries)
+		QF_NEED(ruamoko, [cl_menu cl_menu_gui])
 	fi
 fi
 if test "x$HAVE_X" = xyes; then
@@ -112,6 +113,7 @@ if test "x$HAVE_X" = xyes; then
 		QF_NEED(nq, [client common])
 		QF_NEED(console, [client])
 		QF_NEED(libs, client_libraries)
+		QF_NEED(ruamoko, [cl_menu cl_menu_gui])
 	fi
 fi
 if test "x$HAVE_SDL" = xyes; then
@@ -137,6 +139,7 @@ if test "x$HAVE_SDL" = xyes; then
 		QF_NEED(nq, [client common sdl])
 		QF_NEED(console, [client])
 		QF_NEED(libs, client_libraries)
+		QF_NEED(ruamoko, [cl_menu cl_menu_gui])
 	fi
 fi
 if test "x$HAVE_SVGA" = xyes; then
@@ -160,6 +163,7 @@ if test "x$HAVE_SVGA" = xyes; then
 		QF_NEED(nq, [client common])
 		QF_NEED(console, [client])
 		QF_NEED(libs, client_libraries)
+		QF_NEED(ruamoko, [cl_menu cl_menu_gui])
 	fi
 fi
 if test "x$mingw" = xyes -o "x$cygwin" = xyes; then
@@ -192,6 +196,7 @@ if test "x$mingw" = xyes -o "x$cygwin" = xyes; then
 		QF_NEED(nq, [client common])
 		QF_NEED(console, [client])
 		QF_NEED(libs, client_libraries)
+		QF_NEED(ruamoko, [cl_menu cl_menu_gui])
 	fi
 fi
 if test "x$HAVE_WAYLAND" = xyes; then
@@ -226,12 +231,10 @@ if test "x$HAVE_WAYLAND" = xyes; then
 		QF_NEED(nq, [client common])
 		QF_NEED(console, [client])
 		QF_NEED(libs, client_libraries)
+		QF_NEED(ruamoko, [cl_menu cl_menu_gui])
 	fi
 fi
 
-if test -n "$QWAQ_TARGETS"; then
-	QWAQ_TARGETS="$QWAQ_TARGETS \$(qwaq_targets)"
-fi
 
 unset SV_TARGETS
 if test "x$ENABLE_servers_nq" = xyes; then
@@ -426,10 +429,10 @@ QF_PROCESS_NEED_TEST(tools, [bsp2img carne gsc pak qfbsp qfcc qflight qflmp qfmo
 
 QF_PROCESS_NEED_FUNC(ruamoko,
 	[cl_menu cl_menu_gui game gatest lib scheme qwaq],
-	[[ruamoko_]qfn_need='$(qfn_need)']
-	[[ruamoko_]qfn_need='$(qfn_need[_data])']
-	[[ruamoko_]qfn_need='$(qfn_need[_libexec])']
-	[[ruamoko_]qfn_need[_libs]='$(qfn_need[_libs])']
+	[[ruamoko_]qfn_need='$([ruamoko_]qfn_need)']
+	[[ruamoko_]qfn_need[_data]='$([ruamoko_]qfn_need[_data])']
+	[[ruamoko_]qfn_need[_libexec]='$([ruamoko_]qfn_need[_libexec])']
+	[[ruamoko_]qfn_need[_libs]='$([ruamoko_]qfn_need[_libs])']
 	[QF_SUBST([ruamoko_]qfn_need)
 	 QF_SUBST([ruamoko_]qfn_need[_data])
 	 QF_SUBST([ruamoko_]qfn_need[_libexec])

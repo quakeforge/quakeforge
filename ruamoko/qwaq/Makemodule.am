@@ -2,7 +2,7 @@ QWAQ_LIBS=@QWAQ_LIBS@
 QWAQ_DEPS=@QWAQ_DEPS@
 QWAQ_INCS=@QWAQ_INCS@
 
-qwaq_targets=\
+ruamoko_qwaq_targets=\
 	ruamoko/qwaq/qwaq-app_dat$(EXEEXT) \
 	ruamoko/qwaq/qwaq-ed_dat$(EXEEXT) \
 	ruamoko/qwaq/qwaq-dbg_dat$(EXEEXT) \
@@ -42,7 +42,7 @@ EXTRA_PROGRAMS += \
 	ruamoko/qwaq/qwaq-win \
 	ruamoko/qwaq/qwaq-x11 \
 	ruamoko/qwaq/qwaq-wl \
-	$(qwaq_targets)
+	$(ruamoko_qwaq_targets)
 
 EXTRA_LIBRARIES += $(ruamoko_qwaq_libs)
 
@@ -418,6 +418,7 @@ EXTRA_DIST += \
 	ruamoko/qwaq/shader/pixpal.r \
 	ruamoko/qwaq/shader/planetary.r \
 	ruamoko/qwaq/shader/planetary.h \
+	ruamoko/qwaq/animfsm.h \
 	ruamoko/qwaq/armature.h \
 	ruamoko/qwaq/camera.h \
 	ruamoko/qwaq/camerasystem.h \
@@ -434,9 +435,13 @@ EXTRA_DIST += \
 	ruamoko/qwaq/qwaq-input.h \
 	ruamoko/qwaq/qwaq.h \
 	ruamoko/qwaq/threading.h \
+	ruamoko/qwaq/config/charcontrol.plist \
 	ruamoko/qwaq/config/orrery.plist \
+	ruamoko/qwaq/config/player.plist \
+	ruamoko/qwaq/config/qwaq-ed-fw.plist \
 	ruamoko/qwaq/config/qwaq-ed-in.cfg \
-	ruamoko/qwaq/config/qwaq-ed-rg.plist
+	ruamoko/qwaq/config/qwaq-ed-rg.plist \
+	ruamoko/qwaq/config/scene.plist
 CLEANFILES += \
 	ruamoko/qwaq/qwaq-curses.log \
 	ruamoko/qwaq/*.a \
