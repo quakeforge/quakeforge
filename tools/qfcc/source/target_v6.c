@@ -48,7 +48,7 @@
 #include "tools/qfcc/include/type.h"
 
 static void
-v6p_build_scope (symbol_t *fsym, rua_ctx_t *ctx)
+v6_build_scope (symbol_t *fsym, rua_ctx_t *ctx)
 {
 	int         i;
 	param_t    *p;
@@ -104,7 +104,7 @@ v6_value_too_large (const type_t *val_type)
 }
 
 static void
-v6p_build_code (function_t *func, const expr_t *statements)
+v6_build_code (function_t *func, const expr_t *statements)
 {
 	func->code = pr.code->size;
 	base_loc = func->def->loc;
@@ -141,7 +141,7 @@ vararg_int (const expr_t *e)
 }
 
 static const expr_t *
-v6p_assign_vector (const expr_t *dst, const expr_t *src)
+v6_assign_vector (const expr_t *dst, const expr_t *src)
 {
 	expr_t     *block = new_block_expr (0);
 	const expr_t *dx, *sx;
@@ -215,44 +215,9 @@ v6_vector_compare (int op, const expr_t *e1, const expr_t *e2)
 }
 
 static const expr_t *
-v6p_vector_compare (int op, const expr_t *e1, const expr_t *e2)
-{
-	return do_vector_compare (op, e1, e2, &type_int);
-}
-
-static const expr_t *
 v6_shift_op (int op, const expr_t *e1, const expr_t *e2)
 {
 	return error (e1, "shift ops not supported");
-}
-
-static const expr_t *
-v6p_shift_op (int op, const expr_t *e1, const expr_t *e2)
-{
-	auto t1 = get_type (e1);
-	auto t2 = get_type (e2);
-
-	if (!is_scalar (t1) || !is_scalar (t2)) {
-		return error (e1, "invalid operands for %s", get_op_string (op));
-	}
-	if (is_double (t1) && !e1->implicit) {
-		warning (e1, "shift of double");
-	}
-	if (is_double (t2) && !e2->implicit) {
-		warning (e2, "shift by double");
-	}
-	const type_t *type;
-	if (is_real (t1)) {
-		e1 = cast_expr (&type_float, e1);
-		e2 = cast_expr (&type_float, e2);
-		type = &type_float;
-	} else {
-		e2 = cast_expr (&type_int, e2);
-		type = t1;
-	}
-	auto e = new_binary_expr (op, e1, e2);
-	e->expr.type = type;
-	return fold_constants (e);
 }
 
 static const expr_t *
@@ -316,78 +281,14 @@ v6_test_expr (const expr_t *expr)
 	return error (expr, "cannot convert to bool");
 }
 
-static const expr_t *
-v6p_test_expr (const expr_t *expr)
-{
-	scoped_src_loc (expr);
-	auto type = get_type (expr);
-	if (is_bool (type)) {
-		return expr;
-	}
-	if (is_enum (type)) {
-		expr_t     *zero, *one;
-		if (!enum_as_bool (type, &zero, &one)) {
-			warning (expr, "enum doesn't convert to bool");
-		}
-		return new_alias_expr (&type_bool, expr);
-	}
-	switch (type->type) {
-		case ev_float:
-		case ev_double:
-		case ev_short:
-		case ev_ushort:
-		{
-			// short and ushort handled with the same code as float/double
-			// because they have no backing type and and thus constants, which
-			// fold_constants will take care of.
-			auto zero = new_zero_expr (type);
-			expr = typed_binary_expr (&type_bool, QC_NE, expr, zero);
-			return expr;
-		}
-		case ev_vector:
-		case ev_quaternion:
-		{
-			auto zero = new_zero_expr (type);
-			return typed_binary_expr (&type_bool, QC_NE, expr, zero);
-		}
-		case ev_string:
-			if (!options.code.ifstring) {
-				return new_alias_expr (&type_bool, expr);
-			}
-			return typed_binary_expr (&type_bool, QC_NE, expr,
-									  new_string_expr (0));
-		case ev_int:
-		case ev_uint:
-			if (is_constant (expr)) {
-				return new_bool_expr (expr_int (expr));
-			}
-			return new_alias_expr (&type_bool, expr);
-		case ev_entity:
-		case ev_field:
-		case ev_func:
-		case ev_ptr:
-			return new_alias_expr (&type_bool, expr);
-		case ev_long:
-		case ev_ulong:
-		case ev_void:
-		case ev_sbyte:
-		case ev_ubyte:
-		case ev_half:
-		case ev_invalid:
-		case ev_type_count:
-			break;
-	}
-	return error (expr, "cannot convert to bool");
-}
-
 target_t v6_target = {
 	.value_too_large = v6_value_too_large,
-	.build_scope = v6p_build_scope,
-	.build_code = v6p_build_code,
+	.build_scope = v6_build_scope,
+	.build_code = v6_build_code,
 	.declare_sym = declare_def,
 	.vararg_int = vararg_int,
 	.initialized_temp = initialized_temp_expr,
-	.assign_vector = v6p_assign_vector,
+	.assign_vector = v6_assign_vector,
 	.proc_switch = ruamoko_proc_switch,
 	.proc_caselabel = ruamoko_proc_caselabel,
 	.proc_address = ruamoko_proc_address,
@@ -398,30 +299,6 @@ target_t v6_target = {
 	.ptr_type_size = ruamoko_ptr_type_size,
 
 	.short_circuit = true,
-	.pointer_scale = 1,
-	.pointer_direct_cast = true,
-	.pointer_cast = &type_int,
-};
-
-target_t v6p_target = {
-	.value_too_large = v6_value_too_large,
-	.build_scope = v6p_build_scope,
-	.build_code = v6p_build_code,
-	.declare_sym = declare_def,
-	.vararg_int = vararg_int,
-	.initialized_temp = initialized_temp_expr,
-	.assign_vector = v6p_assign_vector,
-	.proc_switch = ruamoko_proc_switch,
-	.proc_caselabel = ruamoko_proc_caselabel,
-	.proc_address = ruamoko_proc_address,
-	.vector_compare = v6p_vector_compare,
-	.shift_op = v6p_shift_op,
-	.test_expr = v6p_test_expr,
-	.pointer_diff = ruamoko_pointer_diff,
-	.ptr_type_size = ruamoko_ptr_type_size,
-
-	.short_circuit = true,
-	.zero_memory = true,
 	.pointer_scale = 1,
 	.pointer_direct_cast = true,
 	.pointer_cast = &type_int,

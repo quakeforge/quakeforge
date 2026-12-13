@@ -889,8 +889,6 @@ statement_is_call (statement_t *s)
 		return 0;
 	if (!strncmp (s->opcode, "call", 4))
 		return 1;
-	if (!strncmp (s->opcode, "rcall", 5))
-		return 2;
 	return 0;
 }
 
@@ -1346,7 +1344,7 @@ vector_call (sblock_t *sblock, const expr_t *earg, const expr_t *param, int ind,
 }
 
 static sblock_t *
-expr_call_v6p (sblock_t *sblock, const expr_t *call, operand_t **op)
+expr_call_v6 (sblock_t *sblock, const expr_t *call, operand_t **op)
 {
 	const expr_t *func = call->branch.target;
 	const expr_t *args = call->branch.args;
@@ -1363,7 +1361,7 @@ expr_call_v6p (sblock_t *sblock, const expr_t *call, operand_t **op)
 	for (auto li = args->list.head; li; li = li->next) {
 		auto a = li->expr;
 		if (a->type == ex_args) {
-			// v6p uses callN and pr_argc
+			// v6 uses callN and pr_argc
 			continue;
 		}
 		count++;
@@ -1372,7 +1370,7 @@ expr_call_v6p (sblock_t *sblock, const expr_t *call, operand_t **op)
 	for (auto li = args->list.head; li; li = li->next) {
 		auto a = li->expr;
 		if (a->type == ex_args) {
-			// v6p uses callN and pr_argc
+			// v6 uses callN and pr_argc
 			continue;
 		}
 		ind--;
@@ -1477,7 +1475,7 @@ static sblock_t *
 expr_call (sblock_t *sblock, const expr_t *call, operand_t **op)
 {
 	if (options.code.progsversion < PROG_VERSION) {
-		return expr_call_v6p (sblock, call, op);
+		return expr_call_v6 (sblock, call, op);
 	}
 	if (!current_func->arguments) {
 		current_func->arguments = defspace_new (ds_virtual);
@@ -1853,15 +1851,15 @@ static sblock_t *
 use_out_params (sblock_t *sblock, statement_t *s, const expr_t *e)
 {
 	if (current_func && current_func->id != -1) {
-		bool v6p = options.code.progsversion < PROG_VERSION;
-		auto parameters = v6p ? current_func->locals : current_func->parameters;
+		bool v6 = options.code.progsversion < PROG_VERSION;
+		auto parameters = v6 ? current_func->locals : current_func->parameters;
 		int ind = 0;
 		for (auto p = parameters->symbols; p; p = p->next, ind++) {
 			if (p->sy_type != sy_def || !p->def->out_param) {
 				continue;
 			}
 			auto type = p->def->type;
-			if (v6p) {
+			if (v6) {
 				auto param = new_param_expr (type, ind);
 				operand_t  *p_op = nullptr;
 				sblock = statement_subexpr (sblock, param, &p_op);
@@ -3495,7 +3493,7 @@ statement_get_write_operand (statement_t *s)
 			op = s->opa;
 			break;
 		case st_func:
-			// note: NOT callN (v6, v6p), but ruamoko call
+			// note: NOT callN (v6), but ruamoko call
 			if (strcmp (s->opcode, "call")) {
 				op = s->opc;
 			}

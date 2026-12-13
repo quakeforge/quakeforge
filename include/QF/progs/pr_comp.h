@@ -120,339 +120,84 @@ extern const char * const pr_type_name[ev_type_count];
 
 
 typedef enum : pr_ushort_t {
-	OP_DONE_v6p,
-	OP_MUL_F_v6p,
-	OP_MUL_V_v6p,
-	OP_MUL_FV_v6p,
-	OP_MUL_VF_v6p,
-	OP_DIV_F_v6p,
-	OP_ADD_F_v6p,
-	OP_ADD_V_v6p,
-	OP_SUB_F_v6p,
-	OP_SUB_V_v6p,
+	OP_DONE_v6,
+	OP_MUL_F_v6,
+	OP_MUL_V_v6,
+	OP_MUL_FV_v6,
+	OP_MUL_VF_v6,
+	OP_DIV_F_v6,
+	OP_ADD_F_v6,
+	OP_ADD_V_v6,
+	OP_SUB_F_v6,
+	OP_SUB_V_v6,
 
-	OP_EQ_F_v6p,
-	OP_EQ_V_v6p,
-	OP_EQ_S_v6p,
-	OP_EQ_E_v6p,
-	OP_EQ_FN_v6p,
+	OP_EQ_F_v6,
+	OP_EQ_V_v6,
+	OP_EQ_S_v6,
+	OP_EQ_E_v6,
+	OP_EQ_FN_v6,
 
-	OP_NE_F_v6p,
-	OP_NE_V_v6p,
-	OP_NE_S_v6p,
-	OP_NE_E_v6p,
-	OP_NE_FN_v6p,
+	OP_NE_F_v6,
+	OP_NE_V_v6,
+	OP_NE_S_v6,
+	OP_NE_E_v6,
+	OP_NE_FN_v6,
 
-	OP_LE_F_v6p,
-	OP_GE_F_v6p,
-	OP_LT_F_v6p,
-	OP_GT_F_v6p,
+	OP_LE_F_v6,
+	OP_GE_F_v6,
+	OP_LT_F_v6,
+	OP_GT_F_v6,
 
-	OP_LOAD_F_v6p,
-	OP_LOAD_V_v6p,
-	OP_LOAD_S_v6p,
-	OP_LOAD_ENT_v6p,
-	OP_LOAD_FLD_v6p,
-	OP_LOAD_FN_v6p,
+	OP_LOAD_F_v6,
+	OP_LOAD_V_v6,
+	OP_LOAD_S_v6,
+	OP_LOAD_ENT_v6,
+	OP_LOAD_FLD_v6,
+	OP_LOAD_FN_v6,
 
-	OP_ADDRESS_v6p,
+	OP_ADDRESS_v6,
 
-	OP_STORE_F_v6p,
-	OP_STORE_V_v6p,
-	OP_STORE_S_v6p,
-	OP_STORE_ENT_v6p,
-	OP_STORE_FLD_v6p,
-	OP_STORE_FN_v6p,
+	OP_STORE_F_v6,
+	OP_STORE_V_v6,
+	OP_STORE_S_v6,
+	OP_STORE_ENT_v6,
+	OP_STORE_FLD_v6,
+	OP_STORE_FN_v6,
 
-	OP_STOREP_F_v6p,
-	OP_STOREP_V_v6p,
-	OP_STOREP_S_v6p,
-	OP_STOREP_ENT_v6p,
-	OP_STOREP_FLD_v6p,
-	OP_STOREP_FN_v6p,
+	OP_STOREP_F_v6,
+	OP_STOREP_V_v6,
+	OP_STOREP_S_v6,
+	OP_STOREP_ENT_v6,
+	OP_STOREP_FLD_v6,
+	OP_STOREP_FN_v6,
 
-	OP_RETURN_v6p,
-	OP_NOT_F_v6p,
-	OP_NOT_V_v6p,
-	OP_NOT_S_v6p,
-	OP_NOT_ENT_v6p,
-	OP_NOT_FN_v6p,
-	OP_IF_v6p,
-	OP_IFNOT_v6p,
-	OP_CALL0_v6p,
-	OP_CALL1_v6p,
-	OP_CALL2_v6p,
-	OP_CALL3_v6p,
-	OP_CALL4_v6p,
-	OP_CALL5_v6p,
-	OP_CALL6_v6p,
-	OP_CALL7_v6p,
-	OP_CALL8_v6p,
-	OP_STATE_v6p,
-	OP_GOTO_v6p,
-	OP_AND_v6p,
-	OP_OR_v6p,
+	OP_RETURN_v6,
+	OP_NOT_F_v6,
+	OP_NOT_V_v6,
+	OP_NOT_S_v6,
+	OP_NOT_ENT_v6,
+	OP_NOT_FN_v6,
+	OP_IF_v6,
+	OP_IFNOT_v6,
+	OP_CALL0_v6,
+	OP_CALL1_v6,
+	OP_CALL2_v6,
+	OP_CALL3_v6,
+	OP_CALL4_v6,
+	OP_CALL5_v6,
+	OP_CALL6_v6,
+	OP_CALL7_v6,
+	OP_CALL8_v6,
+	OP_STATE_v6,
+	OP_GOTO_v6,
+	OP_AND_v6,
+	OP_OR_v6,
 
-	OP_BITAND_v6p,
-	OP_BITOR_v6p,	// end of v6 opcodes
+	OP_BITAND_v6,
+	OP_BITOR_v6,
 
-	OP_ADD_S_v6p,
-	OP_LE_S_v6p,
-	OP_GE_S_v6p,
-	OP_LT_S_v6p,
-	OP_GT_S_v6p,
-
-	OP_ADD_I_v6p,
-	OP_SUB_I_v6p,
-	OP_MUL_I_v6p,
-	OP_DIV_I_v6p,
-	OP_BITAND_I_v6p,
-	OP_BITOR_I_v6p,
-	OP_GE_I_v6p,
-	OP_LE_I_v6p,
-	OP_GT_I_v6p,
-	OP_LT_I_v6p,
-	OP_AND_I_v6p,
-	OP_OR_I_v6p,
-	OP_NOT_I_v6p,
-	OP_EQ_I_v6p,
-	OP_NE_I_v6p,
-	OP_STORE_I_v6p,
-	OP_STOREP_I_v6p,
-	OP_LOAD_I_v6p,
-
-	OP_CONV_IF_v6p,
-	OP_CONV_FI_v6p,
-
-	OP_BITXOR_F_v6p,
-	OP_BITXOR_I_v6p,
-	OP_BITNOT_F_v6p,
-	OP_BITNOT_I_v6p,
-
-	OP_SHL_F_v6p,
-	OP_SHR_F_v6p,
-	OP_SHL_I_v6p,
-	OP_SHR_I_v6p,
-
-	OP_REM_F_v6p,
-	OP_REM_I_v6p,
-
-	OP_LOADB_F_v6p,
-	OP_LOADB_V_v6p,
-	OP_LOADB_S_v6p,
-	OP_LOADB_ENT_v6p,
-	OP_LOADB_FLD_v6p,
-	OP_LOADB_FN_v6p,
-	OP_LOADB_I_v6p,
-	OP_LOADB_P_v6p,
-
-	OP_STOREB_F_v6p,
-	OP_STOREB_V_v6p,
-	OP_STOREB_S_v6p,
-	OP_STOREB_ENT_v6p,
-	OP_STOREB_FLD_v6p,
-	OP_STOREB_FN_v6p,
-	OP_STOREB_I_v6p,
-	OP_STOREB_P_v6p,
-
-	OP_ADDRESS_VOID_v6p,
-	OP_ADDRESS_F_v6p,
-	OP_ADDRESS_V_v6p,
-	OP_ADDRESS_S_v6p,
-	OP_ADDRESS_ENT_v6p,
-	OP_ADDRESS_FLD_v6p,
-	OP_ADDRESS_FN_v6p,
-	OP_ADDRESS_I_v6p,
-	OP_ADDRESS_P_v6p,
-
-	OP_LEA_v6p,
-
-	OP_IFBE_v6p,
-	OP_IFB_v6p,
-	OP_IFAE_v6p,
-	OP_IFA_v6p,
-
-	OP_JUMP_v6p,
-	OP_JUMPB_v6p,
-
-	OP_LT_U_v6p,
-	OP_GT_U_v6p,
-	OP_LE_U_v6p,
-	OP_GE_U_v6p,
-
-	OP_LOADBI_F_v6p,
-	OP_LOADBI_V_v6p,
-	OP_LOADBI_S_v6p,
-	OP_LOADBI_ENT_v6p,
-	OP_LOADBI_FLD_v6p,
-	OP_LOADBI_FN_v6p,
-	OP_LOADBI_I_v6p,
-	OP_LOADBI_P_v6p,
-
-	OP_STOREBI_F_v6p,
-	OP_STOREBI_V_v6p,
-	OP_STOREBI_S_v6p,
-	OP_STOREBI_ENT_v6p,
-	OP_STOREBI_FLD_v6p,
-	OP_STOREBI_FN_v6p,
-	OP_STOREBI_I_v6p,
-	OP_STOREBI_P_v6p,
-
-	OP_LEAI_v6p,
-
-	OP_LOAD_P_v6p,
-	OP_STORE_P_v6p,
-	OP_STOREP_P_v6p,
-	OP_NOT_P_v6p,
-	OP_EQ_P_v6p,
-	OP_NE_P_v6p,
-	OP_LE_P_v6p,
-	OP_GE_P_v6p,
-	OP_LT_P_v6p,
-	OP_GT_P_v6p,
-
-	OP_MOVEI_v6p,
-	OP_MOVEP_v6p,
-	OP_MOVEPI_v6p,
-
-	OP_SHR_U_v6p,
-
-	OP_STATE_F_v6p,
-
-	OP_ADD_Q_v6p,
-	OP_SUB_Q_v6p,
-	OP_MUL_Q_v6p,
-	OP_MUL_QF_v6p,
-	OP_MUL_FQ_v6p,
-	OP_MUL_QV_v6p,
-	OP_CONJ_Q_v6p,
-	OP_NOT_Q_v6p,
-	OP_EQ_Q_v6p,
-	OP_NE_Q_v6p,
-	OP_STORE_Q_v6p,
-	OP_STOREB_Q_v6p,
-	OP_STOREBI_Q_v6p,
-	OP_STOREP_Q_v6p,
-	OP_LOAD_Q_v6p,
-	OP_LOADB_Q_v6p,
-	OP_LOADBI_Q_v6p,
-	OP_ADDRESS_Q_v6p,
-
-	OP_RCALL0_v6p,
-	OP_RCALL1_v6p,
-	OP_RCALL2_v6p,
-	OP_RCALL3_v6p,
-	OP_RCALL4_v6p,
-	OP_RCALL5_v6p,
-	OP_RCALL6_v6p,
-	OP_RCALL7_v6p,
-	OP_RCALL8_v6p,
-
-	OP_RETURN_V_v6p,
-
-	OP_PUSH_S_v6p,
-	OP_PUSH_F_v6p,
-	OP_PUSH_V_v6p,
-	OP_PUSH_ENT_v6p,
-	OP_PUSH_FLD_v6p,
-	OP_PUSH_FN_v6p,
-	OP_PUSH_P_v6p,
-	OP_PUSH_Q_v6p,
-	OP_PUSH_I_v6p,
-	OP_PUSH_D_v6p,
-
-	OP_PUSHB_S_v6p,
-	OP_PUSHB_F_v6p,
-	OP_PUSHB_V_v6p,
-	OP_PUSHB_ENT_v6p,
-	OP_PUSHB_FLD_v6p,
-	OP_PUSHB_FN_v6p,
-	OP_PUSHB_P_v6p,
-	OP_PUSHB_Q_v6p,
-	OP_PUSHB_I_v6p,
-	OP_PUSHB_D_v6p,
-
-	OP_PUSHBI_S_v6p,
-	OP_PUSHBI_F_v6p,
-	OP_PUSHBI_V_v6p,
-	OP_PUSHBI_ENT_v6p,
-	OP_PUSHBI_FLD_v6p,
-	OP_PUSHBI_FN_v6p,
-	OP_PUSHBI_P_v6p,
-	OP_PUSHBI_Q_v6p,
-	OP_PUSHBI_I_v6p,
-	OP_PUSHBI_D_v6p,
-
-	OP_POP_S_v6p,
-	OP_POP_F_v6p,
-	OP_POP_V_v6p,
-	OP_POP_ENT_v6p,
-	OP_POP_FLD_v6p,
-	OP_POP_FN_v6p,
-	OP_POP_P_v6p,
-	OP_POP_Q_v6p,
-	OP_POP_I_v6p,
-	OP_POP_D_v6p,
-
-	OP_POPB_S_v6p,
-	OP_POPB_F_v6p,
-	OP_POPB_V_v6p,
-	OP_POPB_ENT_v6p,
-	OP_POPB_FLD_v6p,
-	OP_POPB_FN_v6p,
-	OP_POPB_P_v6p,
-	OP_POPB_Q_v6p,
-	OP_POPB_I_v6p,
-	OP_POPB_D_v6p,
-
-	OP_POPBI_S_v6p,
-	OP_POPBI_F_v6p,
-	OP_POPBI_V_v6p,
-	OP_POPBI_ENT_v6p,
-	OP_POPBI_FLD_v6p,
-	OP_POPBI_FN_v6p,
-	OP_POPBI_P_v6p,
-	OP_POPBI_Q_v6p,
-	OP_POPBI_I_v6p,
-	OP_POPBI_D_v6p,
-
-	OP_ADD_D_v6p,
-	OP_SUB_D_v6p,
-	OP_MUL_D_v6p,
-	OP_MUL_QD_v6p,
-	OP_MUL_DQ_v6p,
-	OP_MUL_VD_v6p,
-	OP_MUL_DV_v6p,
-	OP_DIV_D_v6p,
-	OP_REM_D_v6p,
-	OP_GE_D_v6p,
-	OP_LE_D_v6p,
-	OP_GT_D_v6p,
-	OP_LT_D_v6p,
-	OP_NOT_D_v6p,
-	OP_EQ_D_v6p,
-	OP_NE_D_v6p,
-	OP_CONV_FD_v6p,
-	OP_CONV_DF_v6p,
-	OP_CONV_ID_v6p,
-	OP_CONV_DI_v6p,
-	OP_STORE_D_v6p,
-	OP_STOREB_D_v6p,
-	OP_STOREBI_D_v6p,
-	OP_STOREP_D_v6p,
-	OP_LOAD_D_v6p,
-	OP_LOADB_D_v6p,
-	OP_LOADBI_D_v6p,
-	OP_ADDRESS_D_v6p,
-
-	OP_MOD_I_v6p,
-	OP_MOD_F_v6p,
-	OP_MOD_D_v6p,
-
-	OP_MEMSETI_v6p,
-	OP_MEMSETP_v6p,
-	OP_MEMSETPI_v6p,
-} pr_opcode_v6p_e;
+	OP_v6_count
+} pr_opcode_v6_e;
 #define OP_BREAK 0x0200
 
 typedef enum : pr_ushort_t {
@@ -499,16 +244,16 @@ typedef enum {
 	OP_with_entity,
 } pr_with_e;
 
-typedef struct v6p_opcode_s {
+typedef struct v6_opcode_s {
 	const char *name;
 	const char *opname;
 	etype_t     type_a, type_b, type_c;
 	unsigned int min_version;
 	const char *fmt;
-} v6p_opcode_t;
+} v6_opcode_t;
 
-extern const v6p_opcode_t pr_v6p_opcodes[];
-const v6p_opcode_t *PR_v6p_Opcode (pr_ushort_t opcode) __attribute__((const));
+extern const v6_opcode_t pr_v6_opcodes[];
+const v6_opcode_t *PR_v6_Opcode (pr_ushort_t opcode) __attribute__((const));
 
 typedef struct opcode_s {
 	const char *opname;
@@ -522,7 +267,7 @@ extern const opcode_t pr_opcodes[512];
 const opcode_t *PR_Opcode (pr_ushort_t opcode) __attribute__((const));
 
 typedef struct dstatement_s {
-	pr_opcode_e op;			// will be pr_opcode_v6p_e for older progs
+	pr_opcode_e op;			// will be pr_opcode_v6_e for older progs
 	pr_short_t  a,b,c;
 } GCC_STRUCT dstatement_t;
 
@@ -596,7 +341,6 @@ typedef struct pr_va_list_s {
 	 |(((0x##b) & 0xfff) << 12)		\
 	 |(((0x##c) & 0xfff) <<  0) )
 #define	PROG_ID_VERSION	6
-#define	PROG_V6P_VERSION	PROG_VERSION_ENCODE(0,fff,00a)
 #define	PROG_VERSION	PROG_VERSION_ENCODE(0,fff,014)
 
 typedef struct pr_chunk_s {

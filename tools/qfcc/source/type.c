@@ -2701,8 +2701,6 @@ init_types (void)
 	type_long_int = &type_long;
 	type_ulong_uint = &type_ulong;
 	if (options.code.progsversion < PROG_VERSION) {
-		// even v6p doesn't support long, and I don't feel like adding it
-		// use ruamoko :P
 		type_long_int = &type_int;
 		type_ulong_uint = &type_uint;
 	}

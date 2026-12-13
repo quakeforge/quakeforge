@@ -66,20 +66,13 @@ set_traditional (int traditional)
 {
 	switch (traditional) {
 		case -1:
+		case 0:// promote old advanced to ruamoko
 			options.traditional = 0;
 			options.advanced = 2;
 			target_set_backend ("ruamoko");
 			type_default = &type_int;
 			type_long_int = &type_long;
 			type_ulong_uint = &type_ulong;
-			break;
-		case 0:
-			options.traditional = 0;
-			options.advanced = 1;
-			target_set_backend ("v6p");
-			type_default = &type_int;
-			type_long_int = &type_int;
-			type_ulong_uint = &type_uint;
 			break;
 		case 1:
 			options.traditional = 1;

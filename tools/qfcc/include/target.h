@@ -90,7 +90,6 @@ typedef struct {
 
 extern target_t current_target;
 extern target_t v6_target;
-extern target_t v6p_target;
 extern target_t ruamoko_target;
 extern target_t spirv_target;
 

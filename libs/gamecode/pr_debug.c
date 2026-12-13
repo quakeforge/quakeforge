@@ -1952,7 +1952,7 @@ PR_PrintStatement (progs_t *pr, dstatement_t *s, int contents)
 	}
 
 	if (pr->progs->version < PROG_VERSION) {
-		const v6p_opcode_t *op = PR_v6p_Opcode (s->op);
+		const v6_opcode_t *op = PR_v6_Opcode (s->op);
 		if (!op) {
 			Sys_Printf ("%sUnknown instruction %d\n", res->line->str, s->op);
 			return;

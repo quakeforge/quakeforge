@@ -193,7 +193,7 @@ emit_statement (statement_t *statement)
 			|| strcmp (statement->opcode, "assign") == 0
 			|| statement_is_cond (statement))) {
 		// the operands for assign, store and branch instructions are rotated
-		// when comparing v6/v6p and ruamoko
+		// when comparing v6 and ruamoko
 		op_a = statement->opc;
 		op_b = statement->opa;
 		op_c = statement->opb;

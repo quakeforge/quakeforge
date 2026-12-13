@@ -48,39 +48,21 @@
 #include "tools/qfcc/include/statements.h"
 #include "tools/qfcc/include/type.h"
 
-typedef struct v6p_uint_opcode_s {
-	pr_opcode_v6p_e op;
-	v6p_opcode_t opcode;
-} v6p_uint_opcode_t;
+typedef struct v6_uint_opcode_s {
+	pr_opcode_v6_e op;
+	v6_opcode_t opcode;
+} v6_uint_opcode_t;
 
-static v6p_uint_opcode_t v6p_uint_opcodes[] = {
-	{OP_LOAD_I_v6p,    {"load",   "load.i",   ev_entity, ev_field, ev_uint }},
-	{OP_LOADBI_I_v6p,  {"load",   "loadbi.i", ev_ptr,  ev_short,   ev_uint }},
-	{OP_ADDRESS_I_v6p, {"lea",    "address.i",ev_uint, ev_invalid, ev_ptr }},
-	{OP_STORE_I_v6p,   {"assign", "store.i",  ev_uint, ev_uint, ev_invalid }},
-	{OP_STOREP_I_v6p,  {"store",  "storep.i", ev_uint, ev_ptr,  ev_invalid }},
-	{OP_STOREB_I_v6p,  {"store",  "storeb.i", ev_uint, ev_ptr,  ev_int }},
-	{OP_STOREBI_I_v6p, {"store",  "storebi.i",ev_uint, ev_ptr,  ev_short }},
-	{OP_IF_v6p,        {"ifnz",   "if",       ev_uint, ev_short, ev_invalid }},
-	{OP_IFNOT_v6p,     {"ifz",    "ifnot",    ev_uint, ev_short, ev_invalid }},
-	{OP_ADD_I_v6p,     {"add",    "add.i",    ev_uint, ev_uint, ev_uint }},
-	{OP_SUB_I_v6p,     {"sub",    "sub.i",    ev_uint, ev_uint, ev_uint }},
-	{OP_MUL_I_v6p,     {"mul",    "mul.i",    ev_uint, ev_uint, ev_uint }},
-	{OP_DIV_I_v6p,     {"div",    "div.i",    ev_uint, ev_uint, ev_uint }},
-	{OP_BITAND_I_v6p,  {"bitand", "bitand.i", ev_uint, ev_uint, ev_uint }},
-	{OP_BITOR_I_v6p,   {"bitor",  "bitor.i",  ev_uint, ev_uint, ev_uint }},
-	{OP_BITXOR_I_v6p,  {"bitxor", "bitxor.i", ev_uint, ev_uint, ev_uint }},
-	{OP_REM_I_v6p,     {"rem",    "rem.i",    ev_uint, ev_uint, ev_uint }},
-	{OP_MOD_I_v6p,     {"mod",    "mod.i",    ev_uint, ev_uint, ev_uint }},
-	{OP_SHL_I_v6p,     {"shl",    "shl.i",    ev_uint, ev_uint, ev_uint }},
-	{OP_BITNOT_I_v6p,  {"bitnot", "bitnot.i", ev_uint, ev_invalid, ev_int }},
+static v6_uint_opcode_t v6_uint_opcodes[] = {
+	{OP_IF_v6,        {"ifnz",   "if",       ev_uint, ev_short, ev_invalid }},
+	{OP_IFNOT_v6,     {"ifz",    "ifnot",    ev_uint, ev_short, ev_invalid }},
 	{}
 };
 
-static hashtab_t  *v6p_opcode_type_table;
-static hashtab_t  *v6p_opcode_void_table;
-static hashtab_t  *v6p_opcode_uint_table;
-static v6p_opcode_t *v6p_opcode_map;
+static hashtab_t  *v6_opcode_type_table;
+static hashtab_t  *v6_opcode_void_table;
+static hashtab_t  *v6_opcode_uint_table;
+static v6_opcode_t *v6_opcode_map;
 
 static hashtab_t  *rua_opcode_type_table;
 static hashtab_t  *rua_opcode_void_table;
@@ -88,9 +70,9 @@ static hashtab_t  *rua_opcode_void_table;
 #define ROTL(x,n) ((((unsigned)(x))<<(n))|((unsigned)(x))>>(32-n))
 
 static uintptr_t
-v6p_get_hash (const void *_op, void *_tab)
+v6_get_hash (const void *_op, void *_tab)
 {
-	v6p_opcode_t *op = (v6p_opcode_t *) _op;
+	v6_opcode_t *op = (v6_opcode_t *) _op;
 	uintptr_t   hash;
 
 	hash = ROTL (~op->type_a, 8) + ROTL (~op->type_b, 16)
@@ -99,10 +81,10 @@ v6p_get_hash (const void *_op, void *_tab)
 }
 
 static bool
-v6p_compare (const void *_opa, const void *_opb, void *unused)
+v6_compare (const void *_opa, const void *_opb, void *unused)
 {
-	v6p_opcode_t *opa = (v6p_opcode_t *) _opa;
-	v6p_opcode_t *opb = (v6p_opcode_t *) _opb;
+	v6_opcode_t *opa = (v6_opcode_t *) _opa;
+	v6_opcode_t *opb = (v6_opcode_t *) _opb;
 	int         cmp;
 
 	cmp = (opa->type_a == opb->type_a)
@@ -112,24 +94,24 @@ v6p_compare (const void *_opa, const void *_opb, void *unused)
 }
 
 static const char *
-v6p_get_key (const void *op, void *unused)
+v6_get_key (const void *op, void *unused)
 {
-	return ((v6p_opcode_t *) op)->name;
+	return ((v6_opcode_t *) op)->name;
 }
 
 static uintptr_t
-v6p_uint_get_hash (const void *_op, void *_tab)
+v6_uint_get_hash (const void *_op, void *_tab)
 {
-	__auto_type uint_op = (v6p_uint_opcode_t *) _op;
-	return v6p_get_hash (&uint_op->opcode, _tab);
+	__auto_type uint_op = (v6_uint_opcode_t *) _op;
+	return v6_get_hash (&uint_op->opcode, _tab);
 }
 
 static bool
-v6p_uint_compare (const void *_opa, const void *_opb, void *data)
+v6_uint_compare (const void *_opa, const void *_opb, void *data)
 {
-	__auto_type uint_opa = (v6p_uint_opcode_t *) _opa;
-	__auto_type uint_opb = (v6p_uint_opcode_t *) _opb;
-	return v6p_compare (&uint_opa->opcode, &uint_opb->opcode, data);
+	__auto_type uint_opa = (v6_uint_opcode_t *) _opa;
+	__auto_type uint_opb = (v6_uint_opcode_t *) _opb;
+	return v6_compare (&uint_opa->opcode, &uint_opb->opcode, data);
 }
 
 static uintptr_t
@@ -191,17 +173,17 @@ pr_ushort_t
 opcode_get (instruction_t *op)
 {
 	if (options.code.progsversion < PROG_VERSION) {
-		return (v6p_opcode_t *) op - v6p_opcode_map;
+		return (v6_opcode_t *) op - v6_opcode_map;
 	} else {
 		return (opcode_t *) op - pr_opcodes;
 	}
 }
 
-static v6p_opcode_t *
-v6p_opcode_find (const char *name, operand_t *op_a, operand_t *op_b,
+static v6_opcode_t *
+v6_opcode_find (const char *name, operand_t *op_a, operand_t *op_b,
 				 operand_t *op_c)
 {
-	v6p_uint_opcode_t search_op = {
+	v6_uint_opcode_t search_op = {
 		.opcode = {
 			.name = name,
 			.type_a = op_a ? low_level_type (op_a->type) : ev_invalid,
@@ -209,20 +191,20 @@ v6p_opcode_find (const char *name, operand_t *op_a, operand_t *op_b,
 			.type_c = op_c ? low_level_type (op_c->type) : ev_invalid,
 		},
 	};
-	v6p_uint_opcode_t *uint_op;
-	v6p_opcode_t *op;
-	v6p_opcode_t *sop;
+	v6_uint_opcode_t *uint_op;
+	v6_opcode_t *op;
+	v6_opcode_t *sop;
 	void      **op_list;
 	int         i;
 
-	uint_op = Hash_FindElement (v6p_opcode_uint_table, &search_op);
+	uint_op = Hash_FindElement (v6_opcode_uint_table, &search_op);
 	if (uint_op) {
-		return v6p_opcode_map + uint_op->op;
+		return v6_opcode_map + uint_op->op;
 	}
-	op = Hash_FindElement (v6p_opcode_type_table, &search_op.opcode);
+	op = Hash_FindElement (v6_opcode_type_table, &search_op.opcode);
 	if (op)
 		return op;
-	op_list = Hash_FindList (v6p_opcode_void_table, name);
+	op_list = Hash_FindList (v6_opcode_void_table, name);
 	if (!op_list)
 		return op;
 	for (i = 0; !op && op_list[i]; i++) {
@@ -428,43 +410,43 @@ opcode_find (const char *name, operand_t *op_a, operand_t *op_b,
 			 operand_t *op_c)
 {
 	if (options.code.progsversion < PROG_VERSION) {
-		return (instruction_t *) v6p_opcode_find (name, op_a, op_b, op_c);
+		return (instruction_t *) v6_opcode_find (name, op_a, op_b, op_c);
 	} else {
 		return (instruction_t *) rua_opcode_find (name, op_a, op_b, op_c);
 	}
 }
 
 static void
-v6p_opcode_init (void)
+v6_opcode_init (void)
 {
-	const v6p_opcode_t *op;
-	v6p_opcode_t *mop;
+	const v6_opcode_t *op;
+	v6_opcode_t *mop;
 
-	if (v6p_opcode_type_table) {
-		Hash_FlushTable (v6p_opcode_void_table);
-		Hash_FlushTable (v6p_opcode_type_table);
-		Hash_FlushTable (v6p_opcode_uint_table);
+	if (v6_opcode_type_table) {
+		Hash_FlushTable (v6_opcode_void_table);
+		Hash_FlushTable (v6_opcode_type_table);
+		Hash_FlushTable (v6_opcode_uint_table);
 	} else {
-		v6p_opcode_type_table = Hash_NewTable (1021, 0, 0, 0, 0);
-		Hash_SetHashCompare (v6p_opcode_type_table, v6p_get_hash, v6p_compare);
-		v6p_opcode_void_table = Hash_NewTable (1021, v6p_get_key, 0, 0, 0);
-		v6p_opcode_uint_table = Hash_NewTable (1021, 0, 0, 0, 0);
-		Hash_SetHashCompare (v6p_opcode_uint_table,
-							 v6p_uint_get_hash, v6p_uint_compare);
+		v6_opcode_type_table = Hash_NewTable (1021, 0, 0, 0, 0);
+		Hash_SetHashCompare (v6_opcode_type_table, v6_get_hash, v6_compare);
+		v6_opcode_void_table = Hash_NewTable (1021, v6_get_key, 0, 0, 0);
+		v6_opcode_uint_table = Hash_NewTable (1021, 0, 0, 0, 0);
+		Hash_SetHashCompare (v6_opcode_uint_table,
+							 v6_uint_get_hash, v6_uint_compare);
 	}
 
 	int         num_opcodes = 0;
-	for (op = pr_v6p_opcodes; op->name; op++) {
+	for (op = pr_v6_opcodes; op->name; op++) {
 		num_opcodes++;
 	}
-	if (!v6p_opcode_map) {
-		v6p_opcode_map = calloc (num_opcodes, sizeof (v6p_opcode_t));
+	if (!v6_opcode_map) {
+		v6_opcode_map = calloc (num_opcodes, sizeof (v6_opcode_t));
 	}
 	for (int i = 0; i < num_opcodes; i++) {
-		op = pr_v6p_opcodes + i;
+		op = pr_v6_opcodes + i;
 		if (op->min_version > options.code.progsversion)
 			continue;
-		mop = v6p_opcode_map + i;
+		mop = v6_opcode_map + i;
 		*mop = *op;
 		if (options.code.progsversion == PROG_ID_VERSION) {
 			// v6 progs have no concept of integer, but the QF engine
@@ -478,14 +460,14 @@ v6p_opcode_init (void)
 			if (mop->type_c == ev_int)
 				mop->type_c = ev_float;
 		}
-		Hash_AddElement (v6p_opcode_type_table, mop);
+		Hash_AddElement (v6_opcode_type_table, mop);
 		if (mop->type_a == ev_void || mop->type_b == ev_void
 			|| mop->type_c == ev_void)
-			Hash_Add (v6p_opcode_void_table, mop);
+			Hash_Add (v6_opcode_void_table, mop);
 	}
 	if (options.code.progsversion != PROG_ID_VERSION) {
-		for (__auto_type uiop = &v6p_uint_opcodes[0]; uiop->op; uiop++) {
-			Hash_AddElement (v6p_opcode_uint_table, uiop);
+		for (__auto_type uiop = &v6_uint_opcodes[0]; uiop->op; uiop++) {
+			Hash_AddElement (v6_opcode_uint_table, uiop);
 		}
 	}
 }
@@ -519,7 +501,7 @@ void
 opcode_init (void)
 {
 	if (options.code.progsversion < PROG_VERSION) {
-		v6p_opcode_init ();
+		v6_opcode_init ();
 	}
 	rua_opcode_init ();
 }
@@ -528,11 +510,11 @@ void
 opcode_print_statement (pr_uint_t addr, dstatement_t *st)
 {
 	const char *mnemonic;
-	// this is ok because v6p has < 300 instructions
+	// this is ok because v6 has < 300 instructions
 	int         st_op = st->op & 0x1ff;
 
 	if (options.code.progsversion < PROG_VERSION) {
-		mnemonic = v6p_opcode_map[st_op].opname;
+		mnemonic = v6_opcode_map[st_op].opname;
 	} else {
 		mnemonic = pr_opcodes[st_op].mnemonic;
 	}

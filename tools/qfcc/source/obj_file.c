@@ -576,7 +576,6 @@ qfo_read (QFile *file)
 	}
 	header->progs_version = LittleLong (header->progs_version);
 	if (header->progs_version != PROG_ID_VERSION
-		&& header->progs_version != PROG_V6P_VERSION
 		&& header->progs_version != PROG_VERSION) {
 		fprintf (stderr, "not a compatible qfo file\n");
 		free (data);
@@ -1049,11 +1048,10 @@ qfo_to_progs (qfo_t *in_qfo, int *size)
 	xdef_t     *xdef;
 
 	// id progs were aligned to only 4 bytes, but 8 is much more reasonable
+	// as it keeps the instructions 8-byte aligned for cache friendliness
 	pr_uint_t   byte_align = 8;
 	if (options.code.progsversion == PROG_VERSION) {
 		byte_align = __alignof__ (pr_lvec4_t);
-	} else if (options.code.progsversion == PROG_V6P_VERSION) {
-		byte_align = 16;
 	}
 	pr_uint_t   word_align = byte_align / sizeof (pr_int_t);
 

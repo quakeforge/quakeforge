@@ -151,7 +151,7 @@ void PR_PushFrame (progs_t *pr);
 
 /** Reserve space on the data stack and set up the param pointers.
 
-	For v6p progs, this only sets up the param pointers as v6p progs do not
+	For v6 progs, this only sets up the param pointers as v6 progs do not
 	have a data stack.
 
 	For Ruamoko progs, space for at least \a num_params (each being 4 words)
@@ -171,12 +171,12 @@ void PR_PushFrame (progs_t *pr);
 					requirement of 8 word alignment. This means that for
 					something like (int, lvec4), there will be an unused
 					parameter slot between the int and the lvec4.
-					Ignored for v6p progs.
+					Ignored for v6 progs.
 	\return 		Pointer to the base of the created parameter area. For
-					v6p progs, this is just .param_0, but for Ruamoko progs
+					v6 progs, this is just .param_0, but for Ruamoko progs
 					this will be the current top of the the data stack after
 					adjustment for the parameter space.
-	\note Attempting to pass more than PR_MAX_PARAMS parameters to v6p progs
+	\note Attempting to pass more than PR_MAX_PARAMS parameters to v6 progs
 	is a hard error.
 */
 pr_type_t *PR_SetupParams (progs_t *pr, int num_params, int min_alignment);
@@ -295,7 +295,7 @@ int PR_RunPostLoadFuncs (progs_t *pr);
 	\todo should this be elsewhere?
 */
 int PR_Check_Opcodes (progs_t *pr);
-int PR_Check_v6p_Opcodes (progs_t *pr);
+int PR_Check_v6_Opcodes (progs_t *pr);
 
 void PR_BoundsCheckSize (progs_t *pr, pr_ptr_t addr, unsigned size);
 void PR_BoundsCheck (progs_t *pr, int addr, etype_t type);
@@ -1358,7 +1358,7 @@ typedef struct {
 	/// Parameter size specificiation.
 	///
 	/// Up to 8 parameters are supported for automatic parameter setup because
-	/// that's all that v6p progs can pass. Builtins taking more than 8
+	/// that's all that v6 progs can pass. Builtins taking more than 8
 	/// parameters are already Ruamoko-only and thus know how to deal with the
 	/// parameters being on the data stack.
 	///

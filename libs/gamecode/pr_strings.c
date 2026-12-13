@@ -310,19 +310,11 @@ PR_LoadStrings (progs_t *pr)
 	char   *str = pr->pr_strings;
 	int		count = 0;
 
-	pr->float_promoted = false;
+	pr->float_promoted = pr->progs->version == PROG_VERSION;
 
 	while (str < end) {
 		count++;
-		if (*str == '@' && pr->progs->version == PROG_V6P_VERSION) {
-			if (!strcmp (str, "@float_promoted@")) {
-				pr->float_promoted = 1;
-			}
-		}
 		str += strlen (str) + 1;
-	}
-	if (pr->progs->version == PROG_VERSION) {
-		pr->float_promoted = true;
 	}
 
 	res->ds_mem.alloc = pr_strings_alloc;

@@ -67,7 +67,7 @@ PR_Check_Opcodes (progs_t *pr)
 {
 	qfZoneScoped (true);
 	if (pr->progs->version < PROG_VERSION) {
-		return PR_Check_v6p_Opcodes (pr);
+		return PR_Check_v6_Opcodes (pr);
 	}
 	return 1;
 }

@@ -1,5 +1,4 @@
 #pragma bug die
-#pragma advanced
 #include "test-harness.h"
 
 int obj_increment_retaincount (id object) = #0;

@@ -403,24 +403,12 @@ signal_hook (int sig, void *data)
 		op_c = pr->pr_globals + st->c;
 
 		switch (st->op) {
-			case OP_DIV_F_v6p:
+			case OP_DIV_F_v6:
 				if ((OPA(int) & 0x80000000)
 					^ (OPB(int) & 0x80000000))
 					OPC(int) = 0xff7fffff;
 				else
 					OPC(int) = 0x7f7fffff;
-				return 1;
-			case OP_DIV_I_v6p:
-				if (OPA(int) & 0x80000000)
-					OPC(int) = -0x80000000;
-				else
-					OPC(int) = 0x7fffffff;
-				return 1;
-			case OP_MOD_I_v6p:
-			case OP_MOD_F_v6p:
-			case OP_REM_I_v6p:
-			case OP_REM_F_v6p:
-				OPC(int) = 0x00000000;
 				return 1;
 			default:
 				break;
@@ -584,65 +572,27 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 			}
 		}
 
-		pr_opcode_v6p_e op = st->op & ~OP_BREAK;
+		pr_opcode_v6_e op = st->op & ~OP_BREAK;
 		switch (op) {
-			case OP_ADD_D_v6p:
-				OPC(double) = OPA(double) + OPB(double);
-				break;
-			case OP_ADD_F_v6p:
+			case OP_ADD_F_v6:
 				OPC(float) = OPA(float) + OPB(float);
 				break;
-			case OP_ADD_V_v6p:
+			case OP_ADD_V_v6:
 				VectorAdd (&OPA(float), &OPB(float), &OPC(float));
 				break;
-			case OP_ADD_Q_v6p:
-				QuatAdd (&OPA(float), &OPB(float), &OPC(float));
-				break;
-			case OP_ADD_S_v6p:
-				{
-					const char *str_a = PR_GetString (pr, OPA(string));
-					const char *str_b = PR_GetString (pr, OPB(string));
-					OPC(string) = PR_CatStrings (pr, str_a, str_b);
-				}
-				break;
-			case OP_SUB_D_v6p:
-				OPC(double) = OPA(double) - OPB(double);
-				break;
-			case OP_SUB_F_v6p:
+			case OP_SUB_F_v6:
 				OPC(float) = OPA(float) - OPB(float);
 				break;
-			case OP_SUB_V_v6p:
+			case OP_SUB_V_v6:
 				VectorSubtract (&OPA(float), &OPB(float), &OPC(float));
 				break;
-			case OP_SUB_Q_v6p:
-				QuatSubtract (&OPA(float), &OPB(float), &OPC(float));
-				break;
-			case OP_MUL_D_v6p:
-				OPC(double) = OPA(double) * OPB(double);
-				break;
-			case OP_MUL_F_v6p:
+			case OP_MUL_F_v6:
 				OPC(float) = OPA(float) * OPB(float);
 				break;
-			case OP_MUL_V_v6p:
+			case OP_MUL_V_v6:
 				OPC(float) = DotProduct (&OPA(float), &OPB(float));
 				break;
-			case OP_MUL_DV_v6p:
-				{
-					// avoid issues with the likes of x = x.x * x;
-					// makes for faster code, too
-					double      scale = OPA(double);
-					VectorScale (&OPB(float), scale, &OPC(float));
-				}
-				break;
-			case OP_MUL_VD_v6p:
-				{
-					// avoid issues with the likes of x = x * x.x;
-					// makes for faster code, too
-					double      scale = OPB(double);
-					VectorScale (&OPA(float), scale, &OPC(float));
-				}
-				break;
-			case OP_MUL_FV_v6p:
+			case OP_MUL_FV_v6:
 				{
 					// avoid issues with the likes of x = x.x * x;
 					// makes for faster code, too
@@ -650,7 +600,7 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 					VectorScale (&OPB(float), scale, &OPC(float));
 				}
 				break;
-			case OP_MUL_VF_v6p:
+			case OP_MUL_VF_v6:
 				{
 					// avoid issues with the likes of x = x * x.x;
 					// makes for faster code, too
@@ -658,189 +608,101 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 					VectorScale (&OPA(float), scale, &OPC(float));
 				}
 				break;
-			case OP_MUL_Q_v6p:
-				QuatMult (&OPA(float), &OPB(float), &OPC(float));
-				break;
-			case OP_MUL_QV_v6p:
-				QuatMultVec (&OPA(float), &OPB(float), &OPC(float));
-				break;
-			case OP_MUL_DQ_v6p:
-				{
-					// avoid issues with the likes of x = x.s * x;
-					// makes for faster code, too
-					double      scale = OPA(double);
-					QuatScale (&OPB(float), scale, &OPC(float));
-				}
-				break;
-			case OP_MUL_QD_v6p:
-				{
-					// avoid issues with the likes of x = x * x.s;
-					// makes for faster code, too
-					double      scale = OPB(double);
-					QuatScale (&OPA(float), scale, &OPC(float));
-				}
-				break;
-			case OP_MUL_FQ_v6p:
-				{
-					// avoid issues with the likes of x = x.s * x;
-					// makes for faster code, too
-					float       scale = OPA(float);
-					QuatScale (&OPB(float), scale, &OPC(float));
-				}
-				break;
-			case OP_MUL_QF_v6p:
-				{
-					// avoid issues with the likes of x = x * x.s;
-					// makes for faster code, too
-					float       scale = OPB(float);
-					QuatScale (&OPA(float), scale, &OPC(float));
-				}
-				break;
-			case OP_CONJ_Q_v6p:
-				QuatConj (&OPA(float), &OPC(float));
-				break;
-			case OP_DIV_D_v6p:
-				OPC(double) = OPA(double) / OPB(double);
-				break;
-			case OP_DIV_F_v6p:
+			case OP_DIV_F_v6:
 				OPC(float) = OPA(float) / OPB(float);
 				break;
-			case OP_BITAND_v6p:
+			case OP_BITAND_v6:
 				OPC(float) = (int) OPA(float) & (int) OPB(float);
 				break;
-			case OP_BITOR_v6p:
+			case OP_BITOR_v6:
 				OPC(float) = (int) OPA(float) | (int) OPB(float);
 				break;
-			case OP_BITXOR_F_v6p:
-				OPC(float) = (int) OPA(float) ^ (int) OPB(float);
-				break;
-			case OP_BITNOT_F_v6p:
-				OPC(float) = ~ (int) OPA(float);
-				break;
-			case OP_SHL_F_v6p:
-				OPC(float) = (int) OPA(float) << (int) OPB(float);
-				break;
-			case OP_SHR_F_v6p:
-				OPC(float) = (int) OPA(float) >> (int) OPB(float);
-				break;
-			case OP_SHL_I_v6p:
-				OPC(int) = OPA(int) << OPB(int);
-				break;
-			case OP_SHR_I_v6p:
-				OPC(int) = OPA(int) >> OPB(int);
-				break;
-			case OP_SHR_U_v6p:
-				OPC(uint) = OPA(uint) >> OPB(int);
-				break;
-			case OP_GE_F_v6p:
+			case OP_GE_F_v6:
 				OPC(float) = OPA(float) >= OPB(float);
 				break;
-			case OP_LE_F_v6p:
+			case OP_LE_F_v6:
 				OPC(float) = OPA(float) <= OPB(float);
 				break;
-			case OP_GT_F_v6p:
+			case OP_GT_F_v6:
 				OPC(float) = OPA(float) > OPB(float);
 				break;
-			case OP_LT_F_v6p:
+			case OP_LT_F_v6:
 				OPC(float) = OPA(float) < OPB(float);
 				break;
-			case OP_AND_v6p:	// OPA and OPB have to be float for -0.0
+			case OP_AND_v6:	// OPA and OPB have to be float for -0.0
 				OPC(int) = FNZ (OPA(uint)) && FNZ (OPB(uint));
 				break;
-			case OP_OR_v6p:		// OPA and OPB have to be float for -0.0
+			case OP_OR_v6:		// OPA and OPB have to be float for -0.0
 				OPC(int) = FNZ (OPA(uint)) || FNZ (OPB(uint));
 				break;
-			case OP_NOT_F_v6p:
+			case OP_NOT_F_v6:
 				OPC(int) = !FNZ (OPA(uint));
 				break;
-			case OP_NOT_V_v6p:
+			case OP_NOT_V_v6:
 				OPC(int) = VectorIsZero (&OPA(float));
 				break;
-			case OP_NOT_Q_v6p:
-				OPC(int) = QuatIsZero (&OPA(float));
-				break;
-			case OP_NOT_S_v6p:
+			case OP_NOT_S_v6:
 				OPC(int) = !OPA(string) || !*PR_GetString (pr, OPA(string));
 				break;
-			case OP_NOT_FN_v6p:
+			case OP_NOT_FN_v6:
 				OPC(int) = !OPA(func);
 				break;
-			case OP_NOT_ENT_v6p:
+			case OP_NOT_ENT_v6:
 				OPC(int) = !OPA(entity);
 				break;
-			case OP_EQ_F_v6p:
+			case OP_EQ_F_v6:
 				OPC(int) = OPA(float) == OPB(float);
 				break;
-			case OP_EQ_V_v6p:
+			case OP_EQ_V_v6:
 				OPC(int) = VectorCompare (&OPA(float), &OPB(float));
 				break;
-			case OP_EQ_Q_v6p:
-				OPC(int) = QuatCompare (&OPA(float), &OPB(float));
-				break;
-			case OP_EQ_E_v6p:
+			case OP_EQ_E_v6:
 				OPC(int) = OPA(field) == OPB(field);
 				break;
-			case OP_EQ_FN_v6p:
+			case OP_EQ_FN_v6:
 				OPC(int) = OPA(func) == OPB(func);
 				break;
-			case OP_NE_F_v6p:
+			case OP_NE_F_v6:
 				OPC(int) = OPA(float) != OPB(float);
 				break;
-			case OP_NE_V_v6p:
+			case OP_NE_V_v6:
 				OPC(int) = !VectorCompare (&OPA(float), &OPB(float));
 				break;
-			case OP_NE_Q_v6p:
-				OPC(int) = !QuatCompare (&OPA(float), &OPB(float));
-				break;
-#define OP_op_str_v6p(OP, s, op) \
-			case OP_##OP##_S_v6p: \
+#define OP_op_str_v6(OP, s, op) \
+			case OP_##OP##_S_v6: \
 				{ \
 					int         cmp = strcmp (PR_GetString (pr, OPA(string)), \
 											  PR_GetString (pr, OPB(string)));\
 					OPC(int) = s(cmp op 0); \
 				} \
 				break
-			OP_op_str_v6p(EQ, -, ==);
-			OP_op_str_v6p(LT, -, <);
-			OP_op_str_v6p(GT, -, >);
-			OP_op_str_v6p(NE,  , +);//effectively just copy the result
-			OP_op_str_v6p(GE, -, >=);
-			OP_op_str_v6p(LE, -, <=);
+			OP_op_str_v6(EQ, -, ==);
+			OP_op_str_v6(NE,  , +);//effectively just copy the result
 
-			case OP_NE_E_v6p:
+			case OP_NE_E_v6:
 				OPC(int) = OPA(entity) != OPB(entity);
 				break;
-			case OP_NE_FN_v6p:
+			case OP_NE_FN_v6:
 				OPC(int) = OPA(func) != OPB(func);
 				break;
 
 			// ==================
-			case OP_STORE_F_v6p:
-			case OP_STORE_ENT_v6p:
-			case OP_STORE_FLD_v6p:			// integers
-			case OP_STORE_S_v6p:
-			case OP_STORE_FN_v6p:			// pointers
-			case OP_STORE_I_v6p:
-			case OP_STORE_P_v6p:
+			case OP_STORE_F_v6:
+			case OP_STORE_ENT_v6:
+			case OP_STORE_FLD_v6:			// integers
+			case OP_STORE_S_v6:
+			case OP_STORE_FN_v6:			// pointers
 				OPB(int) = OPA(int);
 				break;
-			case OP_STORE_V_v6p:
+			case OP_STORE_V_v6:
 				VectorCopy (&OPA(float), &OPB(float));
 				break;
-			case OP_STORE_Q_v6p:
-				QuatCopy (&OPA(float), &OPB(float));
-				break;
-			case OP_STORE_D_v6p:
-				OPB(double) = OPA(double);
-				break;
 
-			case OP_STOREP_F_v6p:
-			case OP_STOREP_ENT_v6p:
-			case OP_STOREP_FLD_v6p:		// integers
-			case OP_STOREP_S_v6p:
-			case OP_STOREP_FN_v6p:		// pointers
-			case OP_STOREP_I_v6p:
-			case OP_STOREP_P_v6p:
+			case OP_STOREP_F_v6:
+			case OP_STOREP_ENT_v6:
+			case OP_STOREP_FLD_v6:		// integers
+			case OP_STOREP_S_v6:
+			case OP_STOREP_FN_v6:		// pointers
 				pointer = OPB(ptr);
 				if (pr_boundscheck) {
 					PR_BoundsCheck (pr, pointer, ev_int);
@@ -848,7 +710,7 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 				ptr = pr->pr_globals + pointer;
 				PR_PTR(int, ptr) = OPA(int);
 				break;
-			case OP_STOREP_V_v6p:
+			case OP_STOREP_V_v6:
 				pointer = OPB(ptr);
 				if (pr_boundscheck) {
 					PR_BoundsCheck (pr, pointer, ev_vector);
@@ -856,24 +718,8 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 				ptr = pr->pr_globals + pointer;
 				VectorCopy (&OPA(float), &PR_PTR (float, ptr));
 				break;
-			case OP_STOREP_Q_v6p:
-				pointer = OPB(ptr);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_quaternion);
-				}
-				ptr = pr->pr_globals + pointer;
-				QuatCopy (&OPA(float), &PR_PTR (float, ptr));
-				break;
-			case OP_STOREP_D_v6p:
-				pointer = OPB(ptr);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_double);
-				}
-				ptr = pr->pr_globals + pointer;
-				PR_PTR(double, ptr) = OPA(double);
-				break;
 
-			case OP_ADDRESS_v6p:
+			case OP_ADDRESS_v6:
 				if (pr_boundscheck) {
 					if (OPA(entity) >= pr->pr_edict_area_size)
 						PR_RunError (pr, "Progs attempted to address an out "
@@ -887,27 +733,12 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 				fldofs = OPA(entity) + OPB(field);
 				OPC(ptr) = &pr->pr_edict_area[fldofs] - pr->pr_globals;
 				break;
-			case OP_ADDRESS_VOID_v6p:
-			case OP_ADDRESS_F_v6p:
-			case OP_ADDRESS_V_v6p:
-			case OP_ADDRESS_Q_v6p:
-			case OP_ADDRESS_S_v6p:
-			case OP_ADDRESS_ENT_v6p:
-			case OP_ADDRESS_FLD_v6p:
-			case OP_ADDRESS_FN_v6p:
-			case OP_ADDRESS_I_v6p:
-			case OP_ADDRESS_P_v6p:
-			case OP_ADDRESS_D_v6p:
-				OPC(int) = (pr_ushort_t) st->a;
-				break;
 
-			case OP_LOAD_F_v6p:
-			case OP_LOAD_FLD_v6p:
-			case OP_LOAD_ENT_v6p:
-			case OP_LOAD_S_v6p:
-			case OP_LOAD_FN_v6p:
-			case OP_LOAD_I_v6p:
-			case OP_LOAD_P_v6p:
+			case OP_LOAD_F_v6:
+			case OP_LOAD_FLD_v6:
+			case OP_LOAD_ENT_v6:
+			case OP_LOAD_S_v6:
+			case OP_LOAD_FN_v6:
 				if (pr_boundscheck) {
 					if (OPA(entity) >= pr->pr_edict_area_size)
 						PR_RunError (pr, "Progs attempted to read an out of "
@@ -919,7 +750,7 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 				fldofs = OPA(entity) + OPB(field);
 				OPC(int) = PR_PTR (int, &pr->pr_edict_area[fldofs]);
 				break;
-			case OP_LOAD_V_v6p:
+			case OP_LOAD_V_v6:
 				if (pr_boundscheck) {
 					if (OPA(entity) >= pr->pr_edict_area_size)
 						PR_RunError (pr, "Progs attempted to read an out of "
@@ -931,582 +762,47 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 				fldofs = OPA(entity) + OPB(field);
 				memcpy (op_c, &pr->pr_edict_area[fldofs], 3 * sizeof (*op_c));
 				break;
-			case OP_LOAD_Q_v6p:
-				if (pr_boundscheck) {
-					if (OPA(entity) >= pr->pr_edict_area_size)
-						PR_RunError (pr, "Progs attempted to read an out of "
-									 "bounds edict number");
-					if (OPB(field) + 3 >= pr->progs->entityfields)
-						PR_RunError (pr, "Progs attempted to read an invalid "
-									 "field in an edict");
-				}
-				fldofs = OPA(entity) + OPB(field);
-				memcpy (op_c, &pr->pr_edict_area[fldofs], 4 * sizeof (*op_c));
-				break;
-			case OP_LOAD_D_v6p:
-				if (pr_boundscheck) {
-					if (OPA(entity) >= pr->pr_edict_area_size)
-						PR_RunError (pr, "Progs attempted to read an out of "
-									 "bounds edict number");
-					if (OPB(field) + 1 >= pr->progs->entityfields)
-						PR_RunError (pr, "Progs attempted to read an invalid "
-									 "field in an edict");
-				}
-				fldofs = OPA(entity) + OPB(field);
-				memcpy (op_c, &pr->pr_edict_area[fldofs], sizeof (double));
-				break;
-
-			case OP_LOADB_F_v6p:
-			case OP_LOADB_S_v6p:
-			case OP_LOADB_ENT_v6p:
-			case OP_LOADB_FLD_v6p:
-			case OP_LOADB_FN_v6p:
-			case OP_LOADB_I_v6p:
-			case OP_LOADB_P_v6p:
-				pointer = OPA(entity) + OPB(field);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_int);
-				}
-				ptr = pr->pr_globals + pointer;
-				OPC(int) = PR_PTR(int, ptr);
-				break;
-			case OP_LOADB_V_v6p:
-				pointer = OPA(entity) + OPB(field);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_vector);
-				}
-				VectorCopy (G_VECTOR (pr, pointer), &OPC(float));
-				break;
-			case OP_LOADB_Q_v6p:
-				pointer = OPA(entity) + OPB(field);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_quaternion);
-				}
-				QuatCopy (G_QUAT (pr, pointer), &OPC(float));
-				break;
-			case OP_LOADB_D_v6p:
-				pointer = OPA(entity) + OPB(field);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_double);
-				}
-				ptr = pr->pr_globals + pointer;
-				OPC(double) = PR_PTR(double, ptr);
-				break;
-
-			case OP_LOADBI_F_v6p:
-			case OP_LOADBI_S_v6p:
-			case OP_LOADBI_ENT_v6p:
-			case OP_LOADBI_FLD_v6p:
-			case OP_LOADBI_FN_v6p:
-			case OP_LOADBI_I_v6p:
-			case OP_LOADBI_P_v6p:
-				pointer = OPA(ptr) + st->b;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_int);
-				}
-				ptr = pr->pr_globals + pointer;
-				OPC(int) = PR_PTR(int, ptr);
-				break;
-			case OP_LOADBI_V_v6p:
-				pointer = OPA(ptr) + st->b;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_vector);
-				}
-				ptr = pr->pr_globals + pointer;
-				VectorCopy (G_VECTOR (pr, pointer), &OPC(float));
-				break;
-			case OP_LOADBI_Q_v6p:
-				pointer = OPA(ptr) + st->b;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_quaternion);
-				}
-				ptr = pr->pr_globals + pointer;
-				QuatCopy (G_QUAT (pr, pointer), &OPC(float));
-				break;
-			case OP_LOADBI_D_v6p:
-				pointer = OPA(ptr) + st->b;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_double);
-				}
-				ptr = pr->pr_globals + pointer;
-				OPC(double) = PR_PTR(double, ptr);
-				break;
-
-			case OP_LEA_v6p:
-				pointer = OPA(ptr) + OPB(int);
-				OPC(ptr) = pointer;
-				break;
-
-			case OP_LEAI_v6p:
-				pointer = OPA(ptr) + st->b;
-				OPC(ptr) = pointer;
-				break;
-
-			case OP_STOREB_F_v6p:
-			case OP_STOREB_S_v6p:
-			case OP_STOREB_ENT_v6p:
-			case OP_STOREB_FLD_v6p:
-			case OP_STOREB_FN_v6p:
-			case OP_STOREB_I_v6p:
-			case OP_STOREB_P_v6p:
-				pointer = OPB(ptr) + OPC(int);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_int);
-				}
-				ptr = pr->pr_globals + pointer;
-				PR_PTR(int, ptr) = OPA(int);
-				break;
-			case OP_STOREB_V_v6p:
-				pointer = OPB(ptr) + OPC(int);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_vector);
-				}
-				ptr = pr->pr_globals + pointer;
-				VectorCopy (&OPA(float), G_VECTOR (pr, pointer));
-				break;
-			case OP_STOREB_Q_v6p:
-				pointer = OPB(ptr) + OPC(int);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_quaternion);
-				}
-				ptr = pr->pr_globals + pointer;
-				QuatCopy (&OPA(float), G_QUAT (pr, pointer));
-				break;
-			case OP_STOREB_D_v6p:
-				pointer = OPB(ptr) + OPC(int);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_double);
-				}
-				ptr = pr->pr_globals + pointer;
-				PR_PTR(double, ptr) = OPA(double);
-				break;
-
-			case OP_STOREBI_F_v6p:
-			case OP_STOREBI_S_v6p:
-			case OP_STOREBI_ENT_v6p:
-			case OP_STOREBI_FLD_v6p:
-			case OP_STOREBI_FN_v6p:
-			case OP_STOREBI_I_v6p:
-			case OP_STOREBI_P_v6p:
-				pointer = OPB(ptr) + st->c;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_int);
-				}
-				ptr = pr->pr_globals + pointer;
-				PR_PTR(int, ptr) = OPA(int);
-				break;
-			case OP_STOREBI_V_v6p:
-				pointer = OPB(ptr) + st->c;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_vector);
-				}
-				ptr = pr->pr_globals + pointer;
-				VectorCopy (&OPA(float), G_VECTOR (pr, pointer));
-				break;
-			case OP_STOREBI_Q_v6p:
-				pointer = OPB(ptr) + st->c;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_quaternion);
-				}
-				ptr = pr->pr_globals + pointer;
-				QuatCopy (&OPA(float), G_QUAT (pr, pointer));
-				break;
-			case OP_STOREBI_D_v6p:
-				pointer = OPB(ptr) + st->c;
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_double);
-				}
-				ptr = pr->pr_globals + pointer;
-				PR_PTR(double, ptr) = OPA(double);
-				break;
-
-			case OP_PUSH_F_v6p:
-			case OP_PUSH_FLD_v6p:
-			case OP_PUSH_ENT_v6p:
-			case OP_PUSH_S_v6p:
-			case OP_PUSH_FN_v6p:
-			case OP_PUSH_I_v6p:
-			case OP_PUSH_P_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 1;
-					pr_type_t  *stk = pr->pr_globals + stack;
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 1);
-					}
-					stk->value = OPA(int);
-					*pr->globals.stack = stack;
-				}
-				break;
-			case OP_PUSH_V_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 3;
-					pr_type_t  *stk = pr->pr_globals + stack;
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 3);
-					}
-					memcpy (stk, op_a, 3 * sizeof (*op_c));
-					*pr->globals.stack = stack;
-				}
-				break;
-			case OP_PUSH_Q_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 4;
-					pr_type_t  *stk = pr->pr_globals + stack;
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 4);
-					}
-					memcpy (stk, op_a, 4 * sizeof (*op_c));
-					*pr->globals.stack = stack;
-				}
-				break;
-
-			case OP_PUSHB_F_v6p:
-			case OP_PUSHB_S_v6p:
-			case OP_PUSHB_ENT_v6p:
-			case OP_PUSHB_FLD_v6p:
-			case OP_PUSHB_FN_v6p:
-			case OP_PUSHB_I_v6p:
-			case OP_PUSHB_P_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 1;
-					pr_type_t  *stk = pr->pr_globals + stack;
-
-					pointer = OPA(ptr) + OPB(int);
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 1);
-						PR_BoundsCheck (pr, pointer, ev_int);
-					}
-
-					stk->value = PR_PTR(int, ptr);
-					*pr->globals.stack = stack;
-				}
-				break;
-			case OP_PUSHB_V_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 3;
-
-					pointer = OPA(ptr) + OPB(int);
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 3);
-						PR_BoundsCheck (pr, pointer, ev_vector);
-					}
-
-					VectorCopy (G_VECTOR (pr, pointer), G_VECTOR (pr, stack));
-					*pr->globals.stack = stack;
-				}
-				break;
-			case OP_PUSHB_Q_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 4;
-
-					pointer = OPA(ptr) + OPB(int);
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 4);
-						PR_BoundsCheck (pr, pointer, ev_quaternion);
-					}
-
-					QuatCopy (G_QUAT (pr, pointer), G_QUAT (pr, stack));
-					*pr->globals.stack = stack;
-				}
-				break;
-
-			case OP_PUSHBI_F_v6p:
-			case OP_PUSHBI_S_v6p:
-			case OP_PUSHBI_ENT_v6p:
-			case OP_PUSHBI_FLD_v6p:
-			case OP_PUSHBI_FN_v6p:
-			case OP_PUSHBI_I_v6p:
-			case OP_PUSHBI_P_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 1;
-					pr_type_t  *stk = pr->pr_globals + stack;
-
-					pointer = OPA(ptr) + (pr_ushort_t) st->b;
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 1);
-						PR_BoundsCheck (pr, pointer, ev_int);
-					}
-
-					stk->value = PR_PTR(int, ptr);
-					*pr->globals.stack = stack;
-				}
-				break;
-			case OP_PUSHBI_V_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 3;
-
-					pointer = OPA(ptr) + (pr_ushort_t) st->b;
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 3);
-						PR_BoundsCheck (pr, pointer, ev_vector);
-					}
-
-					VectorCopy (G_VECTOR (pr, pointer), G_VECTOR (pr, stack));
-					*pr->globals.stack = stack;
-				}
-				break;
-			case OP_PUSHBI_Q_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack - 4;
-
-					pointer = OPA(ptr) + (pr_ushort_t) st->b;
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 4);
-						PR_BoundsCheck (pr, pointer, ev_quaternion);
-					}
-
-					QuatCopy (G_QUAT (pr, pointer), G_QUAT (pr, stack));
-					*pr->globals.stack = stack;
-				}
-				break;
-
-			case OP_POP_F_v6p:
-			case OP_POP_FLD_v6p:
-			case OP_POP_ENT_v6p:
-			case OP_POP_S_v6p:
-			case OP_POP_FN_v6p:
-			case OP_POP_I_v6p:
-			case OP_POP_P_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-					pr_type_t  *stk = pr->pr_globals + stack;
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 1);
-					}
-					OPA(int) = stk->value;
-					*pr->globals.stack = stack + 1;
-				}
-				break;
-			case OP_POP_V_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-					pr_type_t  *stk = pr->pr_globals + stack;
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 3);
-					}
-					memcpy (op_a, stk, 3 * sizeof (*op_c));
-					*pr->globals.stack = stack + 3;
-				}
-				break;
-			case OP_POP_Q_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-					pr_type_t  *stk = pr->pr_globals + stack;
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 4);
-					}
-					memcpy (op_a, stk, 4 * sizeof (*op_c));
-					*pr->globals.stack = stack + 4;
-				}
-				break;
-
-			case OP_POPB_F_v6p:
-			case OP_POPB_S_v6p:
-			case OP_POPB_ENT_v6p:
-			case OP_POPB_FLD_v6p:
-			case OP_POPB_FN_v6p:
-			case OP_POPB_I_v6p:
-			case OP_POPB_P_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-					pr_type_t  *stk = pr->pr_globals + stack;
-
-					pointer = OPA(ptr) + OPB(int);
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 1);
-						PR_BoundsCheck (pr, pointer, ev_int);
-					}
-
-					PR_PTR(int, ptr) = stk->value;
-					*pr->globals.stack = stack + 1;
-				}
-				break;
-			case OP_POPB_V_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-
-					pointer = OPA(ptr) + OPB(int);
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 3);
-						PR_BoundsCheck (pr, pointer, ev_vector);
-					}
-
-					VectorCopy (G_VECTOR (pr, stack), G_VECTOR (pr, pointer));
-					*pr->globals.stack = stack + 3;
-				}
-				break;
-			case OP_POPB_Q_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-
-					pointer = OPA(ptr) + OPB(int);
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 4);
-						PR_BoundsCheck (pr, pointer, ev_quaternion);
-					}
-
-					QuatCopy (G_QUAT (pr, stack), G_QUAT (pr, pointer));
-					*pr->globals.stack = stack + 4;
-				}
-				break;
-
-			case OP_POPBI_F_v6p:
-			case OP_POPBI_S_v6p:
-			case OP_POPBI_ENT_v6p:
-			case OP_POPBI_FLD_v6p:
-			case OP_POPBI_FN_v6p:
-			case OP_POPBI_I_v6p:
-			case OP_POPBI_P_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-					pr_type_t  *stk = pr->pr_globals + stack;
-
-					pointer = OPA(ptr) + (pr_ushort_t) st->b;
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 1);
-						PR_BoundsCheck (pr, pointer, ev_int);
-					}
-
-					PR_PTR(int, ptr) = stk->value;
-					*pr->globals.stack = stack + 1;
-				}
-				break;
-			case OP_POPBI_V_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-
-					pointer = OPA(ptr) + (pr_ushort_t) st->b;
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 3);
-						PR_BoundsCheck (pr, pointer, ev_vector);
-					}
-
-					VectorCopy (G_VECTOR (pr, stack), G_VECTOR (pr, pointer));
-					*pr->globals.stack = stack + 3;
-				}
-				break;
-			case OP_POPBI_Q_v6p:
-				{
-					pr_ptr_t    stack = *pr->globals.stack;
-
-					pointer = OPA(ptr) + (pr_ushort_t) st->b;
-					ptr = pr->pr_globals + pointer;
-
-					if (pr_boundscheck) {
-						check_stack_pointer (pr, stack, 4);
-						PR_BoundsCheck (pr, pointer, ev_quaternion);
-					}
-
-					QuatCopy (G_QUAT (pr, stack), G_QUAT (pr, pointer));
-					*pr->globals.stack = stack + 4;
-				}
-				break;
 
 			// ==================
-#define OP_relative_jump_v6p(offs) \
+#define OP_relative_jump_v6(offs) \
 	do { pr->pr_xstatement += (offs) - 1;	/* offset the st++ */ \
 		 st = pr->pr_statements + pr->pr_xstatement; } while (0)
 
-#define OP_branch_v6p(op, test) \
-			case OP_##op##_v6p: \
-				if (OPA(int) test 0) OP_relative_jump_v6p(st->b); \
+#define OP_branch_v6(op, test) \
+			case OP_##op##_v6: \
+				if (OPA(int) test 0) OP_relative_jump_v6(st->b); \
 				break;
-			OP_branch_v6p(IFNOT, ==);
-			OP_branch_v6p(IF,    !=);
-			OP_branch_v6p(IFBE,  <=);
-			OP_branch_v6p(IFB,   <);
-			OP_branch_v6p(IFAE,  >=);
-			OP_branch_v6p(IFA,   >);
-			case OP_GOTO_v6p:
-				OP_relative_jump_v6p(st->a);
-				break;
-			case OP_JUMP_v6p:
-				if (pr_boundscheck
-					&& (OPA(uint) >= pr->progs->statements.count)) {
-					PR_RunError (pr, "Invalid jump destination");
-				}
-				pr->pr_xstatement = OPA(uint) - 1;	// offset the st++
-				st = pr->pr_statements + pr->pr_xstatement;
-				break;
-			case OP_JUMPB_v6p:
-				pointer = (pr_ushort_t) st->a + OPB(int);
-				if (pr_boundscheck) {
-					PR_BoundsCheck (pr, pointer, ev_int);
-				}
-				pointer = G_POINTER (pr, pointer);
-				if (pr_boundscheck
-					&& (pointer >= pr->progs->statements.count)) {
-					PR_RunError (pr, "Invalid jump destination");
-				}
-				pr->pr_xstatement = pointer - 1;			// offset the st++
-				st = pr->pr_statements + pr->pr_xstatement;
+			OP_branch_v6(IFNOT, ==);
+			OP_branch_v6(IF,    !=);
+			case OP_GOTO_v6:
+				OP_relative_jump_v6(st->a);
 				break;
 
-			case OP_RCALL2_v6p:
-			case OP_RCALL3_v6p:
-			case OP_RCALL4_v6p:
-			case OP_RCALL5_v6p:
-			case OP_RCALL6_v6p:
-			case OP_RCALL7_v6p:
-			case OP_RCALL8_v6p:
-				pr->pr_params[1] = op_c;
-				goto op_rcall;
-			case OP_RCALL1_v6p:
-				pr->pr_params[1] = pr->pr_real_params[1];
-op_rcall:
-				pr->pr_params[0] = op_b;
-				pr->pr_argc = st->op - OP_RCALL1_v6p + 1;
-				goto op_call;
-			case OP_CALL0_v6p:
-			case OP_CALL1_v6p:
-			case OP_CALL2_v6p:
-			case OP_CALL3_v6p:
-			case OP_CALL4_v6p:
-			case OP_CALL5_v6p:
-			case OP_CALL6_v6p:
-			case OP_CALL7_v6p:
-			case OP_CALL8_v6p:
+			case OP_CALL0_v6:
+			case OP_CALL1_v6:
+			case OP_CALL2_v6:
+			case OP_CALL3_v6:
+			case OP_CALL4_v6:
+			case OP_CALL5_v6:
+			case OP_CALL6_v6:
+			case OP_CALL7_v6:
+			case OP_CALL8_v6:
 				pr->pr_params[0] = pr->pr_real_params[0];
 				pr->pr_params[1] = pr->pr_real_params[1];
-				pr->pr_argc = st->op - OP_CALL0_v6p;
-op_call:
+				pr->pr_argc = st->op - OP_CALL0_v6;
 				pr->pr_xfunction->profile += profile - startprofile;
 				startprofile = profile;
 				PR_CallFunction (pr, OPA(func), pr->pr_return);
 				st = pr->pr_statements + pr->pr_xstatement;
 				break;
-			case OP_DONE_v6p:
-			case OP_RETURN_v6p:
+			case OP_DONE_v6:
+			case OP_RETURN_v6:
 				if (!st->a)
 					memset (&R_INT (pr), 0,
 							pr->pr_param_size * sizeof (*op_a));
 				else if (&R_INT (pr) != &OPA(int))
 					memcpy (&R_INT (pr), op_a,
 							pr->pr_param_size * sizeof (*op_a));
-				// fallthrough
-			case OP_RETURN_V_v6p:
 				pr->pr_xfunction->profile += profile - startprofile;
 				startprofile = profile;
 				PR_LeaveFunction (pr, pr->pr_depth == exitdepth);
@@ -1518,7 +814,7 @@ op_call:
 					goto exit_program;
 				}
 				break;
-			case OP_STATE_v6p:
+			case OP_STATE_v6:
 				{
 					int         self = *pr->globals.self;
 					int         nextthink = pr->fields.nextthink + self;
@@ -1530,222 +826,10 @@ op_call:
 					PR_PTR (func, &pr->pr_edict_area[think]) = OPB(func);
 				}
 				break;
-			case OP_STATE_F_v6p:
-				{
-					int         self = *pr->globals.self;
-					int         nextthink = pr->fields.nextthink + self;
-					int         frame = pr->fields.frame + self;
-					int         think = pr->fields.think + self;
-					float       time = *pr->globals.ftime + OPC(float);
-					PR_PTR (float, &pr->pr_edict_area[nextthink]) = time;
-					PR_PTR (float, &pr->pr_edict_area[frame]) = OPA(float);
-					PR_PTR (func, &pr->pr_edict_area[think]) = OPB(func);
-				}
-				break;
-			case OP_ADD_I_v6p:
-				OPC(int) = OPA(int) + OPB(int);
-				break;
-			case OP_SUB_I_v6p:
-				OPC(int) = OPA(int) - OPB(int);
-				break;
-			case OP_MUL_I_v6p:
-				OPC(int) = OPA(int) * OPB(int);
-				break;
-			case OP_DIV_I_v6p:
-				OPC(int) = OPA(int) / OPB(int);
-				break;
-			case OP_MOD_I_v6p:
-				{
-					// implement true modulo for integers:
-					//  5 mod  3 = 2
-					// -5 mod  3 = 1
-					//  5 mod -3 = -1
-					// -5 mod -3 = -2
-					int         a = OPA(int);
-					int         b = OPB(int);
-					int         c = a % b;
-					// % is really remainder and so has the same sign rules
-					// as division: -5 % 3 = -2, so need to add b (3 here)
-					// if c's sign is incorrect, but only if c is non-zero
-					int         mask = (a ^ b) >> 31;
-					mask &= ~(!!c + 0) + 1;	// +0 to convert bool to int (gcc)
-					OPC(int) = c + (mask & b);
-				}
-				break;
-			case OP_REM_I_v6p:
-				OPC(int) = OPA(int) % OPB(int);
-				break;
-			case OP_MOD_D_v6p:
-				{
-					double      a = OPA(double);
-					double      b = OPB(double);
-					// floating point modulo is so much easier :P
-					OPC(double) = a - b * floor (a / b);
-				}
-				break;
-			case OP_REM_D_v6p:
-				{
-					double      a = OPA(double);
-					double      b = OPB(double);
-					OPC(double) = a - b * trunc (a / b);
-				}
-				break;
-			case OP_MOD_F_v6p:
-				{
-					float       a = OPA(float);
-					float       b = OPB(float);
-					OPC(float) = a - b * floorf (a / b);
-				}
-				break;
-			case OP_REM_F_v6p:
-				{
-					float       a = OPA(float);
-					float       b = OPB(float);
-					OPC(float) = a - b * truncf (a / b);
-				}
-				break;
-			case OP_CONV_IF_v6p:
-				OPC(float) = OPA(int);
-				break;
-			case OP_CONV_FI_v6p:
-				OPC(int) = OPA(float);
-				break;
-			case OP_BITAND_I_v6p:
-				OPC(int) = OPA(int) & OPB(int);
-				break;
-			case OP_BITOR_I_v6p:
-				OPC(int) = OPA(int) | OPB(int);
-				break;
-			case OP_BITXOR_I_v6p:
-				OPC(int) = OPA(int) ^ OPB(int);
-				break;
-			case OP_BITNOT_I_v6p:
-				OPC(int) = ~OPA(int);
-				break;
-
-			case OP_GE_I_v6p:
-			case OP_GE_P_v6p:
-				OPC(int) = OPA(int) >= OPB(int);
-				break;
-			case OP_GE_U_v6p:
-				OPC(int) = OPA(uint) >= OPB(uint);
-				break;
-			case OP_LE_I_v6p:
-			case OP_LE_P_v6p:
-				OPC(int) = OPA(int) <= OPB(int);
-				break;
-			case OP_LE_U_v6p:
-				OPC(int) = OPA(uint) <= OPB(uint);
-				break;
-			case OP_GT_I_v6p:
-			case OP_GT_P_v6p:
-				OPC(int) = OPA(int) > OPB(int);
-				break;
-			case OP_GT_U_v6p:
-				OPC(int) = OPA(uint) > OPB(uint);
-				break;
-			case OP_LT_I_v6p:
-			case OP_LT_P_v6p:
-				OPC(int) = OPA(int) < OPB(int);
-				break;
-			case OP_LT_U_v6p:
-				OPC(int) = OPA(uint) < OPB(uint);
-				break;
-
-			case OP_AND_I_v6p:
-				OPC(int) = OPA(int) && OPB(int);
-				break;
-			case OP_OR_I_v6p:
-				OPC(int) = OPA(int) || OPB(int);
-				break;
-			case OP_NOT_I_v6p:
-			case OP_NOT_P_v6p:
-				OPC(int) = !OPA(int);
-				break;
-			case OP_EQ_I_v6p:
-			case OP_EQ_P_v6p:
-				OPC(int) = OPA(int) == OPB(int);
-				break;
-			case OP_NE_I_v6p:
-			case OP_NE_P_v6p:
-				OPC(int) = OPA(int) != OPB(int);
-				break;
-
-			case OP_MOVEI_v6p:
-				memmove (op_c, op_a, (pr_ushort_t) st->b * 4);
-				break;
-			case OP_MOVEP_v6p:
-				if (pr_boundscheck) {
-					PR_BoundsCheckSize (pr, OPC(ptr), OPB(uint));
-					PR_BoundsCheckSize (pr, OPA(ptr), OPB(uint));
-				}
-				memmove (pr->pr_globals + OPC(ptr),
-						 pr->pr_globals + OPA(ptr),
-						 OPB(uint) * 4);
-				break;
-			case OP_MOVEPI_v6p:
-				if (pr_boundscheck) {
-					PR_BoundsCheckSize (pr, OPC(ptr), (pr_ushort_t) st->b);
-					PR_BoundsCheckSize (pr, OPA(ptr), (pr_ushort_t) st->b);
-				}
-				memmove (pr->pr_globals + OPC(ptr),
-						 pr->pr_globals + OPA(ptr),
-						 (pr_ushort_t) st->b * 4);
-				break;
-			case OP_MEMSETI_v6p:
-				pr_memset (op_c, OPA(ptr), (pr_ushort_t) st->b);
-				break;
-			case OP_MEMSETP_v6p:
-				if (pr_boundscheck) {
-					PR_BoundsCheckSize (pr, OPC(ptr), OPB(uint));
-				}
-				pr_memset (pr->pr_globals + OPC(ptr), OPA(int),
-						   OPB(uint));
-				break;
-			case OP_MEMSETPI_v6p:
-				if (pr_boundscheck) {
-					PR_BoundsCheckSize (pr, OPC(ptr), (pr_ushort_t) st->b);
-				}
-				pr_memset (pr->pr_globals + OPC(ptr), OPA(int),
-						   (pr_ushort_t) st->b);
-				break;
-			case OP_GE_D_v6p:
-				OPC(float) = OPA(double) >= OPB(double);
-				break;
-			case OP_LE_D_v6p:
-				OPC(float) = OPA(double) <= OPB(double);
-				break;
-			case OP_GT_D_v6p:
-				OPC(float) = OPA(double) > OPB(double);
-				break;
-			case OP_LT_D_v6p:
-				OPC(float) = OPA(double) < OPB(double);
-				break;
-			case OP_NOT_D_v6p:
-				OPC(int) = (op_a[0].value || (op_a[1].value & ~0x80000000u));
-				break;
-			case OP_EQ_D_v6p:
-				OPC(int) = OPA(double) == OPB(double);
-				break;
-			case OP_NE_D_v6p:
-				OPC(int) = OPA(double) != OPB(double);
-				break;
-			case OP_CONV_ID_v6p:
-				OPC(double) = OPA(int);
-				break;
-			case OP_CONV_DI_v6p:
-				OPC(int) = OPA(double);
-				break;
-			case OP_CONV_FD_v6p:
-				OPC(double) = OPA(float);
-				break;
-			case OP_CONV_DF_v6p:
-				OPC(float) = OPA(double);
-				break;
 
 // LordHavoc: to be enabled when Progs version 7 (or whatever it will be numbered) is finalized
 /*
-			case OP_BOUNDCHECK_v6p:
+			case OP_BOUNDCHECK_v6:
 				if (OPA(ptr) >= (pr_ushort_t) st->b) {
 					PR_RunError (pr, "Progs boundcheck failed at line number "
 					"%d, value is < 0 or >= %d", (pr_ushort_t) st->b,
@@ -1801,7 +885,7 @@ pr_address_mode_A (progs_t *pr, const dstatement_t *st)
 static pr_type_t *
 pr_address_mode_B (progs_t *pr, const dstatement_t *st)
 {
-	// entity.field (equivalent to OP_LOAD_t_v6p)
+	// entity.field (equivalent to OP_LOAD_t_v6)
 	pr_ptr_t    edict_area = pr->pr_edict_area - pr->pr_globals;
 	pr_ptr_t    mm_offs = edict_area + OPA(entity) + OPB(field);
 

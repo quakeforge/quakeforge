@@ -56,10 +56,7 @@ understand.
 
 .TP
 .B \-\-advanced
-Use advanced Ruamoko language features limited to the v6p ISA. This
-provides access to structs, arrays, pointers, integers, quaternions,
-doubles and object-oriented features mostly compatible with Objective-C
-(ie, Objective-QuakeC). For access to SIMD vector types, see --ruamoko.
+Equivalent to --ruamoko.
 
 .TP
 .B \-C, \-\-code OPTION,...
@@ -183,11 +180,13 @@ Generate a larger object file from other object files and libraries.
 
 .TP
 .B \-\-raumoko, \-\-ruamoko
-In addition to the Ruamoko language features added by --advanced, this
-option provides access to SIMD vector types (and instructions), a data
-stack for local variables and parameters (allowing pointers to local
-variables to be passed to other functions!), and other features still
-under development.
+Enable advanced Ruamoko language features providing access to structs,
+arrays, pointers, integers (32 and 64 bits), quaternions, doubles and
+object-oriented features mostly compatible with Objective-C (ie,
+Objective-QuakeC). In addition to the language features, this enables
+SIMD vector types (and instructions), a data stack for local variables
+and parameters (allowing pointers to local variables to be passed to
+other functions!), and other features still under development.
 This is the default when using separate compilation.
 
 .TP
@@ -306,7 +305,7 @@ Defaults to off for traditional mode, and on for advanced mode.
 .TP
 .B promote\-float
 Promote float when passed to a function that takes a variable number of
-arguements. Defaults to enabled for advanced code (v6p or ruamoko), is forced
+arguements. Defaults to enabled for advanced code (ruamoko), is forced
 off for traditional or v6 code (mostly because such code does not have
 doubles).
 
@@ -351,7 +350,7 @@ for advanced.
 Any of the above can be prefixed with \fBno\-\fP to negate its meaning.
 
 .TP
-.B target=v6|v6p|ruamoko
+.B target=v6|ruamoko
 Specify the target for which the compiler is to produce code.
 .RS
 .TP
@@ -362,18 +361,17 @@ as long as you have not used any QuakeForge-specific built-in functions.
 Also disables compiler features (such as integers and string manipulation
 support) that require extensions.
 .TP
-.B v6p
-QuakeForge extended v6 instructions.
-This is not compatible with older servers, nor with most (any?) other Quake
-engines. It adds a variety of instructions and types, including integers,
-quaternions, pointers, doubles, structs, arrays and Objective-C style classes.
-.TP
 .B ruamoko
-QuakeForge SIMD and stack instructions.
+QuakeForge fully redesigned instruction set supporting 32-bit pointers,
+32-bit and 64-bit integers (signed and unsigned) and floats, vectors,
+quaternions, matrices, a data-only call stack (can't trample the return
+address), SIMD for all math types (integer or floating point) and
+localized variable access removing the 16-bit address limit without
+blowing the memory budget on the instructions.
 .RE
-Defaults to v6 for traditional mode, v6p for advanced mode, and ruamoko
-for Ruamoko mode (actually, trying to take Ruamoko's power after
-granting it may not end well).
+Defaults to v6 for traditional mode, and ruamoko for Ruamoko mode
+(actually, trying to take Ruamoko's power after granting it may not end
+well).
 
 
 .SH "WARNING OPTIONS"
@@ -830,4 +828,6 @@ To disable the warning, pass \fBno-cow\fP to \fB\-\-warn\fP.
 The original \fBqcc\fP program, for compiling the QuakeC language, was written
 by Id Software, Inc.
 The members of the QuakeForge Project have modified it to work with a new,
-but very similar language called \fBRuamoko\fP.
+but very similar language called \fBRuamoko\fP, with the core design
+decisions and architectural leaps being done by Bill Currie
+(\fBbill@taniwha.org\fP).
