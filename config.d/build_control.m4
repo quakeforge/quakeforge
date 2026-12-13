@@ -280,6 +280,7 @@ if test "x$ENABLE_tools_carne" = xyes; then
 	CARNE_TARGETS="carne\$(EXEEXT)"
 	QF_NEED(tools,[carne])
 	QF_NEED(libs,[gib ruamoko gamecode util])
+	QF_NEED(ruamoko,[scheme]);
 fi
 if test "x$ENABLE_tools_pak" = xyes; then
 	PAK_TARGETS="pak\$(EXEEXT)"
