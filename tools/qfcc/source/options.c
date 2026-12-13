@@ -292,6 +292,8 @@ warning_usage (void)
 "    [no-]uninited-var       Warn about using uninitialied variables.\n"
 "    [no-]vararg-integer     Warn about passing integer constants to\n"
 "                            functions with variable args.\n"
+"    [no-]zero-mvec          Warn about multi-vector accessors that always\n"
+"                            return zero due to the grade not being present.\n"
 "\n"
 "For details, see the qfcc(1) manual page\n"
 	);
@@ -446,6 +448,7 @@ parse_warning_option (const char *opt)
 		OPTION(warnings, "", "", unimplemented, true);
 		OPTION(warnings, "", "", redeclared, true);
 		OPTION(warnings, "", "", enum_switch, true);
+		OPTION(warnings, "", "", zero_mvec, true);
 		return true;
 	} else if (!(strcasecmp (opt, "none"))) {
 		OPTION(warnings, "", "", cow, false);
@@ -462,6 +465,7 @@ parse_warning_option (const char *opt)
 		OPTION(warnings, "", "", unimplemented, false);
 		OPTION(warnings, "", "", redeclared, false);
 		OPTION(warnings, "", "", enum_switch, false);
+		OPTION(warnings, "", "", zero_mvec, false);
 		return true;
 	} else {
 		bool        flag = true;
@@ -516,6 +520,9 @@ parse_warning_option (const char *opt)
 			return true;
 		}
 		if (OPTION(warnings, opt, "vararg-integer", vararg_integer, flag)) {
+			return true;
+		}
+		if (OPTION(warnings, opt, "zero-mvec", zero_mvec, flag)) {
 			return true;
 		}
 	}

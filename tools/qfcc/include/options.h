@@ -89,6 +89,7 @@ typedef struct {
 	bool        unimplemented;		// Warn on unimplemented class methods
 	bool        redeclared;			// Warn on redeclared local variables
 	bool        enum_switch;		// Warn on unhandled enum values in switch
+	bool        zero_mvec;			// Warn when a multi-vector accessor is 0
 
 	bool        help;
 } warn_options_t;

@@ -3771,10 +3771,12 @@ algebra_field_expr (const expr_t *mvec, const expr_t *field_name)
 		mvec_struct = algebra->mvec_sym->type->symtab;
 		field = symtab_lookup (mvec_struct, field_sym->name);
 		if (field) {
-			notice (field_name, "'%s' not in sub-type '%s' of '%s', "
-					"returning zero of type '%s'", field_sym->name,
-					mvec_type->name, algebra->mvec_sym->type->name,
-					mvec_type->name);
+			if (options.warnings.zero_mvec) {
+				warning (field_name, "'%s' not in sub-type '%s' of '%s', "
+						 "returning zero of type '%s'", field_sym->name,
+						 mvec_type->name, algebra->mvec_sym->type->name,
+						 mvec_type->name);
+			}
 			return edag_add_expr (new_zero_expr (field->type));
 		}
 		return error (field_name, "'%s' has no member named '%s'",
