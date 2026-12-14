@@ -315,6 +315,18 @@ print_time (const char *prefix, const char *name, qfv_time_t time)
 	printf ("%s%s: %7"PRIu64"\u03bcs\n", prefix, name, time.cur_time);
 }
 
+static void print_step_time (qfv_step_t *step)
+{
+	print_time ("    ", step->label.name, step->time);
+	if (auto proc = step->process) {
+		for (uint32_t i = 0; i < proc->task_count; i++) {
+			auto task = &proc->tasks[i];
+			auto time = proc->task_times[i];
+			print_time("        ", task->name, time);
+		}
+	}
+}
+
 static void breakpoint () {};
 
 int
@@ -362,7 +374,7 @@ main ()
 	print_time ("", job->label.name, job->time);
 	for (uint32_t i = 0; i < job->num_steps; i++) {
 		auto step = &job->steps[i];
-		print_time ("    ", step->label.name, step->time);
+		print_step_time (step);
 	}
 
 	QFV_Render_Shutdown (ctx);

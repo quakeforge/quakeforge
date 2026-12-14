@@ -484,6 +484,7 @@ typedef struct qfv_pipeline_s {
 
 	uint32_t    task_count;
 	qfv_taskinfo_t *tasks;
+	qfv_time_t *task_times;
 
 	VkMemoryBarrier2 pre_mb;
 	VkMemoryBarrier2 post_mb;
@@ -516,8 +517,8 @@ typedef struct qfv_framebuffer_s {
 } qfv_framebuffer_t;
 
 typedef struct qfv_renderpass_s {
-	vulkan_ctx_t *vulkan_ctx;
 	qfv_label_t label;		// for debugging
+	vulkan_ctx_t *vulkan_ctx;
 
 	VkRenderPassBeginInfo beginInfo;
 	VkSubpassContents subpassContents;
@@ -550,6 +551,7 @@ typedef struct qfv_compute_s {
 typedef struct qfv_process_s {
 	qfv_label_t label;
 	qfv_taskinfo_t *tasks;
+	qfv_time_t *task_times;
 	uint32_t    task_count;
 } qfv_process_t;
 
@@ -608,7 +610,9 @@ typedef struct qfv_graph_s {
 	qfv_resource_t *resources;
 
 	qfv_taskinfo_t *newscene_tasks;
+	qfv_time_t *newscene_times;
 	qfv_taskinfo_t *init_tasks;
+	qfv_time_t *init_times;
 	uint32_t    newscene_task_count;
 	uint32_t    init_task_count;
 	qfv_initfuncset_t startup_funcs;

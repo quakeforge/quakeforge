@@ -130,10 +130,12 @@ QFV_UpdateViewportScissor (qfv_render_t *render, const qfv_output_t *output)
 }
 
 static void
-run_tasks (uint32_t task_count, qfv_taskinfo_t *tasks, qfv_taskctx_t *ctx)
+run_tasks (uint32_t task_count, qfv_taskinfo_t *tasks, qfv_time_t *times,
+		   qfv_taskctx_t *ctx)
 {
 	auto device = ctx->ctx->device;
 	for (uint32_t i = 0; i < task_count; i++) {
+		int64_t     start_time = Sys_LongTime ();
 		if (ctx->cmd) {
 			QFV_duCmdBeginLabel (device, ctx->cmd, tasks[i].name,
 								 {0.2, 0.8, 0.3, 1});
@@ -142,6 +144,7 @@ run_tasks (uint32_t task_count, qfv_taskinfo_t *tasks, qfv_taskctx_t *ctx)
 		if (ctx->cmd) {
 			QFV_duCmdEndLabel (device, ctx->cmd);
 		}
+		update_time (&times[i], start_time, Sys_LongTime ());
 	}
 }
 
@@ -159,7 +162,8 @@ run_pipeline (qfv_pipeline_t *pipeline, qfv_taskctx_t *taskctx)
 	dfunc->vkCmdSetScissor (cmd, 0, 1, &pipeline->scissor);
 
 	taskctx->pipeline = pipeline;
-	run_tasks (pipeline->task_count, pipeline->tasks, taskctx);
+	run_tasks (pipeline->task_count,
+			   pipeline->tasks, pipeline->task_times, taskctx);
 }
 
 // https://themaister.net/blog/2019/08/14/yet-another-blog-explaining-vulkan-synchronization/
@@ -335,7 +339,8 @@ run_compute_pipeline (qfv_pipeline_t *pipeline, VkCommandBuffer cmd,
 	tctx.cmd = cmd,
 	pipeline->pre_memory_barrier = false;
 	pipeline->post_memory_barrier = false;
-	run_tasks (pipeline->task_count, pipeline->tasks, &tctx);
+	run_tasks (pipeline->task_count,
+			   pipeline->tasks, pipeline->task_times, &tctx);
 
 	vec4u_t     d = pipeline->dispatch;
 	if (d[0] && d[1] && d[2]) {
@@ -405,7 +410,7 @@ run_process (qfv_step_t *step, qfv_taskctx_t *taskctx)
 	qfv_taskctx_t tctx = *taskctx;
 	tctx.step = step;
 	tctx.frame = frame;
-	run_tasks (proc->task_count, proc->tasks, &tctx);
+	run_tasks (proc->task_count, proc->tasks, proc->task_times, &tctx);
 }
 
 static void
@@ -1420,7 +1425,8 @@ QFV_Render_Run_Init (vulkan_ctx_t *ctx)
 			.ctx = ctx,
 		};
 		auto graph = rctx->graph;
-		run_tasks (graph->init_task_count, graph->init_tasks, &taskctx);
+		run_tasks (graph->init_task_count,
+				   graph->init_tasks, graph->init_times, &taskctx);
 	}
 }
 
@@ -1992,5 +1998,6 @@ QFV_Render_NewScene (struct scene_s *scene, vulkan_ctx_t *ctx)
 		.data = scene,
 	};
 
-	run_tasks (graph->newscene_task_count, graph->newscene_tasks, &taskctx);
+	run_tasks (graph->newscene_task_count,
+			   graph->newscene_tasks, graph->newscene_times, &taskctx);
 }
