@@ -181,7 +181,11 @@ QFV_CreateDevice (vulkan_ctx_t *ctx, const char **extensions)
 		VkPhysicalDeviceVulkan12Features features12 = {
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
 			.pNext = &features13,
+#ifndef __aarch64__
+			//FIXME pakvk doesn't support this yet. Used for bsp gpu-driven
+			//rendering. Its loss is inconvenient, but can be worked around
 			.drawIndirectCount = 1,
+#endif
 			.storageBuffer8BitAccess = 1,
 			.shaderFloat16 = 0,	//FIXME not supported on 1080
 			.shaderInt8 = 1,
@@ -199,7 +203,7 @@ QFV_CreateDevice (vulkan_ctx_t *ctx, const char **extensions)
 			.storagePushConstant16 = 1,
 			//.storageInputOutput16 = 1,
 			.multiview = 1,
-			.multiviewGeometryShader = 1,
+			//.multiviewGeometryShader = 1,
 		};
 		VkPhysicalDeviceFeatures2 features = {
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
@@ -207,12 +211,16 @@ QFV_CreateDevice (vulkan_ctx_t *ctx, const char **extensions)
 			.features = {
 				.imageCubeArray = 1,
 				.independentBlend = 1,
-				.geometryShader = 1,
-				.multiViewport = 1,
+				//.geometryShader = 1,
+				//.multiViewport = 1,
 				.samplerAnisotropy = 1,
 				.fragmentStoresAndAtomics = 1,
+#ifndef __aarch64__
+				//FIXME pakvk doesn't support this. Used for bsp polygon
+				//debug.
 				.fillModeNonSolid = 1,
-				.shaderFloat64 = 1,
+#endif
+				//.shaderFloat64 = 1,
 				.shaderInt64 = 1,
 				.shaderInt16 = 1,
 			},
