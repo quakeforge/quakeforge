@@ -244,7 +244,7 @@ readback_prefixsum (const exprval_t **params, exprval_t *result,
 	qfv_resource_t resource = {
 		.name = "readback",
 		.va_ctx = ctx->va_ctx,
-		.memory_properties = VK_MEMORY_PROPERTY_HOST_CACHED_BIT,
+		.memory_properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT,
 		.num_objects = 1,
 		.objects = &buffer_obj,
 	};
