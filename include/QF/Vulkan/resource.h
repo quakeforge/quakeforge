@@ -73,7 +73,10 @@ typedef struct qfv_resource_s {
 
 struct qfv_device_s;
 
-int QFV_CreateResource (struct qfv_device_s *device, qfv_resource_t *resource);
+// true for success, false for failure
+// size == 0 -> could not find suitable type
+// size != 0, memory == 0 -> could not allocate
+bool QFV_CreateResource (struct qfv_device_s *device, qfv_resource_t *resource);
 void QFV_DestroyResource (struct qfv_device_s *device,
 						  qfv_resource_t *resource);
 void QFV_PrintResource (qfv_resource_t *resource);

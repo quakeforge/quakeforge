@@ -76,7 +76,16 @@ QFV_CreateStagingBuffer (qfv_device_t *device, const char *name, size_t size,
 				   | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
 		},
 	};
-	QFV_CreateResource (device, resource);
+	if (!QFV_CreateResource (device, resource)) {
+		if (!resource->size) {
+			// No host-cached memory, so try coherent
+			resource->memory_properties = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+			QFV_CreateResource (device, resource);
+		}
+		if (!resource->memory) {
+			Sys_Error ("could not create %zd byte staging buffer", size);
+		}
+	}
 	qfv_stagebuf_t *stage = malloc (sizeof (qfv_stagebuf_t));
 	auto memory = resource->memory;
 	*stage = (qfv_stagebuf_t) {

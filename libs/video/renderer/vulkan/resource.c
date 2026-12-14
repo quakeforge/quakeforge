@@ -102,7 +102,7 @@ get_buffer_address (qfv_resobj_t *buffer_obj, qfv_device_t *device)
 	}
 }
 
-int
+bool
 QFV_CreateResource (qfv_device_t *device, qfv_resource_t *resource)
 {
 	qfv_devfuncs_t *dfunc = device->funcs;
@@ -191,8 +191,13 @@ QFV_CreateResource (qfv_device_t *device, qfv_resource_t *resource)
 	for (uint32_t type = 0; type < memprops->memoryTypeCount; type++) {
 		auto memType = &memprops->memoryTypes[type];
 		auto memHeap = &memprops->memoryHeaps[memType->heapIndex];
+		Sys_MaskPrintf (SYS_vulkan, "MTB: 0x%x, Index: %d, Flags: 0x%x,"
+						" Requested: 0x%x\n", memoryTypeBits, type,
+						memType->propertyFlags, properties);
 		if ((memoryTypeBits & (1 << type))
 			&& ((memType->propertyFlags & properties) == properties)) {
+			// flag that a suitable memory type was found
+			resource->size = size;
 			Sys_MaskPrintf (SYS_vulkan, "QFV_CreateResource: %s:mti:"
 							" %d %x"
 							" %d %zd %x\n",
@@ -215,7 +220,9 @@ QFV_CreateResource (qfv_device_t *device, qfv_resource_t *resource)
 			}
 		}
 	}
-	resource->size = size;
+	if (!resource->memory) {
+		return false;
+	}
 	QFV_duSetObjectName (device, VK_OBJECT_TYPE_DEVICE_MEMORY,
 						 resource->memory, vac (resource->va_ctx, "memory:%s",
 												resource->name));
@@ -308,7 +315,7 @@ QFV_CreateResource (qfv_device_t *device, qfv_resource_t *resource)
 				break;
 		}
 	}
-	return 0;
+	return true;
 }
 
 void

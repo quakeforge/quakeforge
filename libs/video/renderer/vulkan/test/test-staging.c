@@ -56,7 +56,20 @@ static void VKAPI_CALL
 vkGetBufferMemoryRequirements (VkDevice device, VkBuffer buffer,
 							   VkMemoryRequirements *requirements)
 {
-	memset (requirements, 0, sizeof (*requirements));
+	*requirements = (VkMemoryRequirements) {
+		.size = 1024,
+		.alignment = 16,
+		.memoryTypeBits = 0x7,
+	};
+}
+
+static VkResult VKAPI_CALL
+vkAllocateMemory (VkDevice device, const VkMemoryAllocateInfo *pAllocateInfo,
+				  const VkAllocationCallbacks *pAllocator,
+				  VkDeviceMemory *pMemory)
+{
+	*pMemory = malloc (pAllocateInfo->allocationSize);
+	return 0;
 }
 
 static VkResult VKAPI_CALL
@@ -153,6 +166,7 @@ vkQueueSubmit (VkQueue queue, uint32_t count, const VkSubmitInfo *submits,
 qfv_devfuncs_t dfuncs = {
 	.vkCreateBuffer = vkCreateBuffer,
 	.vkGetBufferMemoryRequirements = vkGetBufferMemoryRequirements,
+	.vkAllocateMemory = vkAllocateMemory,
 	.vkMapMemory = vkMapMemory,
 	.vkBindBufferMemory = vkBindBufferMemory,
 	.vkGetBufferDeviceAddress = vkGetBufferDeviceAddress,
@@ -173,6 +187,16 @@ qfv_physdev_t physDev = {
 			.limits = {
 				.nonCoherentAtomSize = 256,
 			},
+		},
+	},
+	.memory_properties = {
+		.memoryTypeCount = 1,
+		.memoryTypes = {
+			{ .propertyFlags = 0xf, .heapIndex = 0 },
+		},
+		.memoryHeapCount = 1,
+		.memoryHeaps = {
+			{.size = 1024*1024, .flags = 1 },
 		},
 	},
 };
