@@ -96,6 +96,7 @@ test_progs_dat=\
 	tools/qfcc/test/return-postop.dat \
 	tools/qfcc/test/sendv.dat \
 	tools/qfcc/test/sizeof.dat \
+	tools/qfcc/test/shortcircuit.dat \
 	tools/qfcc/test/split-kill.dat \
 	tools/qfcc/test/state.dat \
 	tools/qfcc/test/static-init.dat \
@@ -1139,6 +1140,16 @@ tools/qfcc/test/sizeof.run: $(qfcc_test_run_deps)
 	@$(top_srcdir)/tools/qfcc/test/build-run $@
 include $(sizeof_dep) # am--include-marker
 r_depfiles_remade += $(sizeof_dep)
+
+tools_qfcc_test_shortcircuit_dat_SOURCES=tools/qfcc/test/shortcircuit.r
+shortcircuit_obj=$(tools_qfcc_test_shortcircuit_dat_SOURCES:.r=.o)
+shortcircuit_dep=$(call qcautodep,$(tools_qfcc_test_shortcircuit_dat_SOURCES))
+tools/qfcc/test/shortcircuit.dat$(EXEEXT): $(shortcircuit_obj) $(QFCC_DEP)
+	$(V_QFCCLD)$(QLINK) -o $@ $(shortcircuit_obj)
+tools/qfcc/test/shortcircuit.run: $(qfcc_test_run_deps)
+	@$(top_srcdir)/tools/qfcc/test/build-run $@
+include $(shortcircuit_dep) # am--include-marker
+r_depfiles_remade += $(shortcircuit_dep)
 
 tools_qfcc_test_split_kill_dat_SOURCES=tools/qfcc/test/split-kill.r
 split_kill_obj=$(tools_qfcc_test_split_kill_dat_SOURCES:.r=.o)

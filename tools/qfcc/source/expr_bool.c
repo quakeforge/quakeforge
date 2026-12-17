@@ -252,7 +252,9 @@ make_bool (expr_t *if_block, const expr_t *e,
 			make_bool (if_block, tests[i], tl, fl);
 			append_expr (if_block, cont);
 		} else {
-			bool_block (if_block, tests[i], op, true_label, false_label);
+			auto tl = e->boolean.not ? false_label : true_label;
+			auto fl = e->boolean.not ? true_label : false_label;
+			bool_block (if_block, tests[i], op, tl, fl);
 		}
 	}
 	auto g = goto_expr (inv ? false_label : true_label);
