@@ -644,8 +644,6 @@ return_expr (function_t *f, const expr_t *e)
 			}
 		}
 		e = current_target.initialized_temp (t, e);
-	} else {
-		e = expr_optimize (e);
 	}
 
 	t = get_type (e);
