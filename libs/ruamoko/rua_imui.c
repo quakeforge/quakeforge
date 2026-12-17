@@ -697,6 +697,8 @@ bi (IMUI_IntLabel)
 		//unicode is expected to never go beyond 0x10ffff
 		text[i] = ustr[i] & 0x1fffff;
 		//enable background color
+		//1.6.6 usebg.bg.fg, but as only 11 bits were available after unicode,
+		//only 5 bits available for bg
 		attr[i] = (1 << 12) | (ustr[i] >> 21);
 	}
 	text[len] = 0;
