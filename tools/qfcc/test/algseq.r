@@ -1,5 +1,7 @@
 #include "test-harness.h"
 
+#pragma warn no-zero-mvec
+
 typedef @algebra(float(3,0,1)) PGA;
 typedef PGA.group_mask(0x0a) bivec_t;
 typedef PGA.group_mask(0x1e) motor_t;
