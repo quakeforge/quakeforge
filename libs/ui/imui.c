@@ -1425,10 +1425,12 @@ IMUI_Draw (imui_ctx_t *ctx)
 		auto view = View_FromEntity (ctx->vsys, win->entity);
 		layout_objects (ctx, view);
 		auto len = View_GetLen (view);
-		auto window = ctx->registered_windows.a[win->window];
 		win->len = len;
-		window->xlen = len.x;
-		window->ylen = len.y;
+		if (win->window) {
+			auto window = ctx->registered_windows.a[win->window];
+			window->xlen = len.x;
+			window->ylen = len.y;
+		}
 	}
 	ctx->hot = nullent;
 	bool was_focused = ctx->focused != nullent;
