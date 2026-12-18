@@ -7,6 +7,7 @@
 #include "ruamoko/qwaq/debugger/localsdata.h"
 
 @class Debugger;
+
 @protocol DebugFile
 -gotoLine:(int)line;
 -highlightLine;
@@ -15,7 +16,7 @@
 -setDebugger:(Debugger *)debugger;
 @end
 
-@protocol DebugGetFile <Object>
+@protocol DebugSession <Object>
 -(id<DebugFile>)showFile:(string)filename path:(string)filepath;
 -(id<Table>)showData:(string)name for:(Debugger*)debugger;
 @end
@@ -39,10 +40,10 @@
 
 	LocalsData *locals_data;
 	id<Table>   locals_view;
-	id<DebugGetFile> file_manager;
+	id<DebugSession> session_manager;
 }
 +(Debugger *)withTarget:(qdb_target_t)target
-			fileManager:(id<DebugGetFile>) fileManager;
+			sessionManager:(id<DebugSession>) sessionManager;
 -(qdb_target_t)target;
 -handleDebugEvent;
 

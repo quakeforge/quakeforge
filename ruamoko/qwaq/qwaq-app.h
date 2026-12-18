@@ -15,7 +15,7 @@
 
 extern int color_palette[64];
 
-@interface QwaqApplication: Object <DebugGetFile>
+@interface QwaqApplication: Object <DebugSession>
 {
 	qwaq_event_t event;
 	qwaq_command endState;

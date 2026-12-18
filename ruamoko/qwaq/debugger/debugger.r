@@ -10,22 +10,22 @@ void printf(string fmt, ...);
 
 @implementation Debugger
 -initWithTarget:(qdb_target_t) target
-	fileManager:(id<DebugGetFile>) fileManager
+	sessionManager:(id<DebugSession>) sessionManager
 {
 	if (!(self = [super init])) {
 		return nil;
 	}
 	self.target = target;
-	file_manager = [fileManager retain];
+	session_manager = [sessionManager retain];
 
 	return self;
 }
 
 +(Debugger *)withTarget:(qdb_target_t)target
-			fileManager:(id<DebugGetFile>) fileManager
+			sessionManager:(id<DebugSession>) sessionManager
 {
 	return [[[self alloc] initWithTarget:target
-							 fileManager:fileManager] autorelease];
+						  sessionManager:sessionManager] autorelease];
 }
 
 -(qdb_target_t)target
@@ -36,7 +36,7 @@ void printf(string fmt, ...);
 -(void)dealloc
 {
 	[locals_data release];
-	[file_manager release];
+	[session_manager release];
 	[super dealloc];
 }
 
@@ -46,7 +46,7 @@ void printf(string fmt, ...);
 
 	if (state.staddr != ~0) {
 		locals_data = [[LocalsData withTarget:target] retain];
-		locals_view = [file_manager showData:"Locals" for:self];
+		locals_view = [session_manager showData:"Locals" for:self];
 		[locals_view addColumn:[TableColumn named:"name" width:12]];
 		[locals_view addColumn:[[TableColumn named:"value" width:26]
 								setGrowMode:true]];
@@ -60,7 +60,7 @@ void printf(string fmt, ...);
 	string      filename = state.file;
 	if (filename) {
 		string      filepath = qdb_get_file_path (target, filename);
-		id<DebugFile> file = [file_manager showFile:filename path:filepath];
+		id<DebugFile> file = [session_manager showFile:filename path:filepath];
 		[file setDebugger:self];
 		if (state.line) {
 			[[file gotoLine:state.line - 1] highlightLine];
@@ -98,8 +98,7 @@ void printf(string fmt, ...);
 	}
 	string      filename = [file filename];
 	unsigned    line = [file cursor].y + 1;
-	unsigned    addr = qdb_get_source_line_addr (target,
-												 filename, line);
+	unsigned    addr = qdb_get_source_line_addr (target, filename, line);
 	int         set = -1;
 	if (addr) {
 		set = qdb_set_breakpoint (target, addr);

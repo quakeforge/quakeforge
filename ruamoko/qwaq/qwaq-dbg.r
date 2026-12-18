@@ -328,7 +328,7 @@ draw_locals (Locals *self)
 }
 @end
 
-@interface MainMenu : UI_Object<FileWindow, DebugGetFile>
+@interface MainMenu : UI_Object<FileWindow, DebugSession>
 {
 	imui_window_t *main_menu;
 	imui_window_t *file_menu;
@@ -483,7 +483,7 @@ event_handler (IE_event_t *event, void *data)
 			obj_error (main_menu, 1, "can't have more than one debugger yet");
 		}
 		if (!debugger) {
-			debugger = [[Debugger withTarget:target fileManager:main_menu]
+			debugger = [[Debugger withTarget:target sessionManager:main_menu]
 						retain];
 		}
 		[debugger handleDebugEvent];

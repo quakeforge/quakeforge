@@ -242,7 +242,7 @@ handleEvent (id self, qwaq_event_t *event, Debugger *debugger)
 			return debugger;
 		}
 	}
-	debugger = [Debugger withTarget: target fileManager:self];
+	debugger = [Debugger withTarget: target sessionManager:self];
 	[debuggers addObject: debugger];
 	return debugger;
 }
