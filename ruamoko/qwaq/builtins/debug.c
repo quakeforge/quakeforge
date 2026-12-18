@@ -406,6 +406,11 @@ qdb_load_progs (progs_t *pr, void *_res)
 
 	DARRAY_APPEND (&debug->target_threads, thread);
 	qwaq_progs_t *qp = malloc (sizeof (*qp));
+	// Have pre_debug_handler called on progs events until the target progs
+	// are loaded. This catches errors during loading. The target's load
+	// function (qwaq_target_load) hooks up the main event handler when
+	// it runs, which is arranged to be after all other load funcs via
+	// QWAQ_Debug_SetFuncs.
 	*qp = (qwaq_progs_t) {
 		.thread = thread,
 		.debug_handler = pre_debug_handler,
