@@ -636,28 +636,28 @@ bi(addcbuftxt)
 }
 
 #undef bi
-#define bi(x,n,np,params...) {#x, bi_##x, n, np, {params}}
+#define bi(x,np,params...) {#x, bi_##x, -1, np, {params}}
 #define p(type) PR_PARAM(type)
 static builtin_t builtins[] = {
-	bi(has_component, -1, 3, p(uint), p(uint)),
-	bi(get_component, -1, 3, p(uint), p(uint), p(ptr)),
-	bi(set_component, -1, 3, p(uint), p(uint), p(ptr)),
-	bi(set_update,    -1, 2, p(uint), p(func)),
-	bi(new_entity,    -1, 0),
-	bi(del_entity,    -1, 1, p(uint)),
-	bi(init_graphics, -1, 1, p(ptr)),
-	bi(load_resource, -1, 1, p(string)),
-	bi(find_resource, -1, 1, p(string)),
-	bi(res_is_cubemap,-1, 1, p(uint)),
-	bi(newscene,      -1, 1, p(long)),
-	bi(set_sky_id,    -1, 1, p(uint)),
-	bi(set_sky_rotation, -1, 1, p(quaternion)),
-	bi(refresh,       -1, 1, p(long)),
-	bi(refresh_2d,    -1, 1, p(func)),
-	bi(setpalette,    -1, 2, p(ptr), p(ptr)),
-	bi(setevents,     -1, 2, p(func), p(ptr)),
-	bi(setctxcbuf,    -1, 1, p(int)),
-	bi(addcbuftxt,    -1, 1, p(string)),
+	bi(has_component,    3, p(uint), p(uint)),
+	bi(get_component,    3, p(uint), p(uint), p(ptr)),
+	bi(set_component,    3, p(uint), p(uint), p(ptr)),
+	bi(set_update,       2, p(uint), p(func)),
+	bi(new_entity,       0),
+	bi(del_entity,       1, p(uint)),
+	bi(init_graphics,    1, p(ptr)),
+	bi(load_resource,    1, p(string)),
+	bi(find_resource,    1, p(string)),
+	bi(res_is_cubemap,   1, p(uint)),
+	bi(newscene,         1, p(long)),
+	bi(set_sky_id,       1, p(uint)),
+	bi(set_sky_rotation, 1, p(quaternion)),
+	bi(refresh,          1, p(long)),
+	bi(refresh_2d,       1, p(func)),
+	bi(setpalette,       2, p(ptr), p(ptr)),
+	bi(setevents,        2, p(func), p(ptr)),
+	bi(setctxcbuf,       1, p(int)),
+	bi(addcbuftxt,       1, p(string)),
 	{0}
 };
 
