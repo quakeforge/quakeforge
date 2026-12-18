@@ -357,7 +357,7 @@ static byte default_palette[] = {
 static const char *
 unique_name (wad_t *wad, const char *name)
 {
-	char        uname[MIPTEXNAME];
+	char        uname[MIPTEXNAME+1];
 	int         i = 0;
 	const char *tag;
 
@@ -365,7 +365,7 @@ unique_name (wad_t *wad, const char *name)
 		return name;
 	do {
 		strncpy (uname, name, MIPTEXNAME);
-		uname[(MIPTEXNAME - 1)] = 0;
+		uname[MIPTEXNAME] = 0;
 		tag = va ("~%x", i++);
 		if (strlen (uname) + strlen (tag) <= (MIPTEXNAME - 1))
 			strcat (uname, tag);

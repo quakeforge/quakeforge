@@ -47,8 +47,8 @@ GNU89INLINE inline vec2f_t vtrunc2f (vec2f_t v) __attribute__((const));
  */
 GNU89INLINE inline vec2f_t dot2f (vec2f_t a, vec2f_t b) __attribute__((const));
 GNU89INLINE inline vec2f_t cmulf (vec2f_t a, vec2f_t b) __attribute__((const));
-GNU89INLINE inline vec2f_t normal2f (vec2f_t v) __attribute__((pure));
-GNU89INLINE inline vec2f_t magnitude2f (vec2f_t v) __attribute__((pure));
+GNU89INLINE inline vec2f_t normal2f (vec2f_t v) __attribute__((const));
+GNU89INLINE inline vec2f_t magnitude2f (vec2f_t v) __attribute__((const));
 
 #ifndef IMPLEMENT_VEC2F_Funcs
 GNU89INLINE inline

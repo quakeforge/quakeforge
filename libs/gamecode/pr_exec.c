@@ -194,7 +194,7 @@ PR_PopFrame (progs_t *pr)
 	}
 }
 
-static __attribute__((pure)) long
+static __attribute__((const)) long
 align_offset (long offset, dparmsize_t paramsize)
 {
 	int         mask = (1 << paramsize.alignment) - 1;

@@ -101,11 +101,11 @@ GNU89INLINE inline vec4f_t qrotf (vec4f_t a, vec4f_t b) __attribute__((const));
 VEC4FINLINE vec4f_t qconjf (vec4f_t q) __attribute__((const));
 VEC4FINLINE vec4f_t qexpf (vec4f_t q) __attribute__((const));
 VEC4FINLINE vec4f_t loadvec3f (const float *v3) __attribute__((pure));
-VEC4FINLINE vec4f_t loadxyzf (vec4f_t v) __attribute__((pure));
+VEC4FINLINE vec4f_t loadxyzf (vec4f_t v) __attribute__((const));
 VEC4FINLINE void storevec3f (float *v3, vec4f_t v4);
-VEC4FINLINE vec4f_t normalf (vec4f_t v) __attribute__((pure));
-VEC4FINLINE vec4f_t magnitudef (vec4f_t v) __attribute__((pure));
-VEC4FINLINE vec4f_t magnitude3f (vec4f_t v) __attribute__((pure));
+VEC4FINLINE vec4f_t normalf (vec4f_t v) __attribute__((const));
+VEC4FINLINE vec4f_t magnitudef (vec4f_t v) __attribute__((const));
+VEC4FINLINE vec4f_t magnitude3f (vec4f_t v) __attribute__((const));
 VEC4FINLINE vec4f_t minv4f (vec4f_t a, vec4f_t b) __attribute__((const));
 VEC4FINLINE vec4f_t maxv4f (vec4f_t a, vec4f_t b) __attribute__((const));
 

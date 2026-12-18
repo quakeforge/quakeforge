@@ -137,6 +137,23 @@ if test "x$asan" = xyes -a "x$leave_cflags_alone" != "xyes"; then
 		CXXFLAGS="$CXXFLAGS -fsanitize=address"
 	])
 fi
+AC_ARG_ENABLE(tsan,
+	AS_HELP_STRING([--enable-tsan],
+		[compile with tsan (for development)]),
+	tsan=$enable_tsan,
+	tsan=no
+)
+if test "x$tsan" = xyes -a "x$leave_cflags_alone" != "xyes"; then
+	QF_CC_OPTION(-fsanitize=thread)
+	QF_CC_OPTION_TEST([-fsanitize=thread], [
+		CFLAGS="$CFLAGS -fsanitize=thread"
+		CXXFLAGS="$CXXFLAGS -fsanitize=thread"
+	])
+fi
+
+if test "x$tsan" = xyes -a "x$asan" = xyes; then
+	AC_MSG_ERROR(tsan and asan are mutually exclusive)
+fi
 
 AC_ARG_ENABLE(optimize,
 	AS_HELP_STRING([--disable-optimize],
@@ -208,7 +225,12 @@ if test "x$optimize" = xyes -a "x$leave_cflags_alone" != "xyes"; then
 		dnl 	QF_CC_OPTION(-finline-limit=32000 -Winline)
 		dnl fi
 		dnl heavy="-O2 -ffast-math -fno-unsafe-math-optimizations -funroll-loops -fomit-frame-pointer"
-		heavy="-O2 -fno-fast-math -ffp-contract=off -funroll-loops -fomit-frame-pointer "
+		heavy="-O2 -fno-fast-math -ffp-contract=off -funroll-loops"
+		if test "x$tsan" != "xyes"; then
+			heavy="$heavy -fomit-frame-pointer"
+		else
+			heavy="$heavy -fno-omit-frame-pointer"
+		fi
 		CFLAGS="$saved_cflags"
 		light="-O2"
 		AC_ARG_ENABLE(strict-aliasing,
