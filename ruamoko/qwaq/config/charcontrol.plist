@@ -37,6 +37,12 @@
 					targetState = { @ref = idle-walk-prep.L };
 					checkCondition = { @ref = cw_r };
 				},
+				{
+					@classname = FSMEvent;
+					@id = cj_i;
+					targetState = { @ref = idle-jump };
+					checkCondition = { @id = cw_r; selector = checkJump; target = { @ref = player } };
+				},
 				{ @ref = cr_el; },
 				{
 					@classname = FSMEvent;
@@ -393,6 +399,19 @@
 			//onUpdate = { @ref = sb };
 
 			@id = walk-idle-end.R;
+			events = (
+				{
+					@classname = FSMEvent;
+					targetState = { @ref = idle };
+					checkCondition = { @ref = checkEOA };
+				},
+			)
+		},
+		{
+			name = idle-jump;
+			@classname = AnimState;
+			clipname = "girl26:idle-jump";
+			@id = idle-jump;
 			events = (
 				{
 					@classname = FSMEvent;

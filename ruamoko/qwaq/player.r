@@ -83,6 +83,7 @@ static @overload quaternion exp (vector v)
 
 -(void) jump: (in_button_t *) button
 {
+	return;
 	if (button.state & inb_edge_down) {
 		if (onground) {
 			velocity.z += sqrt(10.0f);
@@ -458,6 +459,11 @@ Player_freecam (Player *self, float frametime)
 {
 	float wv2 = wish_vel • wish_vel;
 	return wv2 >= 0.015625 && wv2 < 0.5625;
+}
+
+-(bool)checkJump
+{
+	return move_jump.state & inb_down;
 }
 
 -(bool)checkIdleLeft

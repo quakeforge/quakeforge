@@ -8,6 +8,24 @@
 		idle.R = @auto;
 		walk-idle.L = @auto;
 		walk-idle.R = @auto;
+		idle-jump = @auto;
+		broad-jump = (
+			{ time = 1;  id = ; },	// start
+			{ time = 4;  id = 0; },
+			{ time = 4;  id = ; },	//sync run -> jump
+			{ time = 9;  id = ; },	//crounching
+			{ time = 9;  id = ; },	//deep
+			{ time = 17; id = ; },	//takeoff
+			{ time = 29; id = ; },  //flight
+			{ time = 29; id = ; },  //contact
+			{ time = 35; id = ; },	//breaking
+			{ time = 35; id = ; },	//deep
+			{ time = 44; id = ; },	//squat
+			{ time = 48; id = ; },	//stand
+			{ time = 48; id = ; },	//sync jump -> run
+			{ time = 51; id = 0; },
+			{ time = 51; id = 1; },	//end of clip
+		);
 		idle = (
 			{ time = 2.5; id = 12; }, // left stance
 			{ time = 5;   id = 13; }, // right stance
