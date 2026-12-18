@@ -227,6 +227,7 @@ draw_locals (Locals *self)
 							UI_Label ([cell format]);
 						}
 					}
+					UI_FlexibleSpace ();
 				}
 			}
 		}
