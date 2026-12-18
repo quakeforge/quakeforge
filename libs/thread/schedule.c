@@ -26,33 +26,34 @@ typedef struct worker_s {
 	pthread_t   thread_id;
 } worker_t;
 
-struct wssched_s {
+typedef struct wssched_s {
 	deque_t     *main_queue;
 	deque_t    **worker_queues;
 	worker_t    *workers;
 	waiter_t    *waiters;
 	notifier_t  *notifier;
 	int          worker_count;
-	bool         running;
+	_Atomic bool running;
 
 	pthread_mutex_t insert_mut;
 
 	_Atomic int  num_actives;
 	_Atomic int  num_thieves;
 	_Atomic int  next_index;
-} __attribute__((aligned(128)));
+} __attribute__((aligned(128))) wssched_t;
 
 #define atomic_inc(PTR) ({atomic_fetch_add (PTR, 1) + 1;})
 #define atomic_dec(PTR) ({atomic_fetch_sub (PTR, 1) - 1;})
 
 static void
-wssched_task_complete (worker_t *worker, task_t *task)
+wssched_task_complete (worker_t *worker, task_t *task,
+					   unsigned child_count, task_t **children)
 {
-	task_t     *ready_tasks[task->child_count + 1];
+	task_t     *ready_tasks[child_count + 1];
 	task_t    **ready = ready_tasks;
-	ready_tasks[task->child_count] = nullptr;
-	for (unsigned i = 0; i < task->child_count; i++) {
-		task_t     *t = task->children[i];
+	ready_tasks[child_count] = nullptr;
+	for (unsigned i = 0; i < child_count; i++) {
+		task_t     *t = children[i];
 		if (atomic_dec (&t->dependency_count) == 0) {
 			*ready++ = t;
 		}
@@ -94,8 +95,10 @@ wssched_exploit_task (wssched_t *sched, task_t *task, worker_t *worker)
 			notifier_notify_one (sched->notifier);
 		}
 		do {
+			unsigned    child_count = task->child_count;
+			task_t    **children = task->children;
 			task->execute (task, worker - sched->workers);
-			wssched_task_complete (worker, task);
+			wssched_task_complete (worker, task, child_count, children);
 			task = deque_popBottom (worker->queue);
 		} while (task);
 		atomic_dec (&sched->num_actives);
