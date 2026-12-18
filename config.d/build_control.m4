@@ -428,6 +428,11 @@ QF_PROCESS_NEED_TEST(libs,
 QF_PROCESS_NEED_TEST(render, [sw glsl gl vulkan])
 QF_PROCESS_NEED_TEST(tools, [bsp2img carne gsc pak qfbsp qfcc qflight qflmp qfmodelgen qfspritegen qfvis qwaq wad wav])
 
+QF_PROCESS_NEED_FUNC(libs,
+	[thread],
+	[[libs_]qfn_need[_tests]='$([libs_]qfn_need[_tests])']
+	[QF_SUBST([libs_]qfn_need[_tests])])
+
 QF_PROCESS_NEED_FUNC(ruamoko,
 	[cl_menu cl_menu_gui game gatest lib scheme qwaq],
 	[[ruamoko_]qfn_need='$([ruamoko_]qfn_need)']
