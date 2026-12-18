@@ -111,6 +111,7 @@ typedef struct graphics_resources_s {
 	double      old_conrealtime;
 
 	pr_func_t   qc2d;
+	pr_ptr_t    qc2d_data;
 	pr_func_t   qcevent;
 	pr_ptr_t    qcevent_data;
 	int         event_handler_id;
@@ -146,7 +147,15 @@ bi_2d (void *data)
 	qfZoneScoped (true);
 	graphics_resources_t *res = data;
 	if (res->qc2d) {
+		auto pr = res->pr;
+		PR_PushFrame (pr);
+		auto params = PR_SaveParams (pr);
+		PR_SetupParams (pr, 1, 0);
+		pr->pr_argc = 1;
+		P_POINTER (pr, 0) = res->qc2d_data;
 		PR_ExecuteProgram (res->pr, res->qc2d);
+		PR_RestoreParams (pr, params);
+		PR_PopFrame (pr);
 	}
 	Con_DrawConsole ();
 	Canvas_Draw (&canvas_sys);
@@ -605,6 +614,7 @@ bi(refresh_2d)
 	qfZoneScoped (true);
 	graphics_resources_t *res = _res;
 	res->qc2d = P_FUNCTION (pr, 0);
+	res->qc2d_data = P_POINTER (pr, 1);
 }
 
 bi(setpalette)
@@ -653,7 +663,7 @@ static builtin_t builtins[] = {
 	bi(set_sky_id,       1, p(uint)),
 	bi(set_sky_rotation, 1, p(quaternion)),
 	bi(refresh,          1, p(long)),
-	bi(refresh_2d,       1, p(func)),
+	bi(refresh_2d,       2, p(func), p(ptr)),
 	bi(setpalette,       2, p(ptr), p(ptr)),
 	bi(setevents,        2, p(func), p(ptr)),
 	bi(setctxcbuf,       1, p(int)),

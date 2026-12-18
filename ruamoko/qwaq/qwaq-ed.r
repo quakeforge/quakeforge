@@ -98,7 +98,7 @@ uint load_resource (string name) = #0;
 uint find_resource (string name) = #0;
 int res_is_cubemap (uint id) = #0;
 float refresh (scene_t scene) = #0;
-void refresh_2d (void (func)(void)) = #0;
+void refresh_2d (void (func)(void *data), void *data) = #0;
 void setpalette (void *palette, void *colormap) = #0;
 void newscene (scene_t scene) = #0;
 void set_sky_id (uint texid) = #0;
@@ -588,7 +588,7 @@ color_window (void)
 }
 
 void
-draw_2d (void)
+draw_2d (void *data)
 {
 	int         width = Draw_Width ();
 	int         height = Draw_Height ();
@@ -1276,7 +1276,7 @@ main (int argc, string *argv)
 	//nice fonts with all the desired symbols can be quite a chore.
 	imui_ctx = IMUI_NewContext ("FreeMono", 22);
 
-	refresh_2d (draw_2d);
+	refresh_2d (draw_2d, nil);
 	setevents (event_hander, nil);
 
 	int key_devid = IN_FindDeviceId ("core:keyboard");

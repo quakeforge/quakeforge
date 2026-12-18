@@ -32,7 +32,7 @@ typedef struct component_s component_t;
 void init_graphics (plitem_t config, int num_components,
 					component_t *components) = #0;
 float refresh (scene_t scene) = #0;
-void refresh_2d (void (func)(void)) = #0;
+void refresh_2d (void (func)(void *data), void *data) = #0;
 void setpalette (void *palette, void *colormap) = #0;
 void newscene (scene_t scene) = #0;
 void setevents (int (func)(struct IE_event_s *, void *), void *data) = #0;
@@ -64,8 +64,7 @@ imui_style_t current_style = {
 double realtime = double (1ul<<32);
 float frametime;
 
-@class MainMenu;
-MainMenu *main_menu;
+@class DebugApp;
 Debugger *debugger;
 
 static void
@@ -329,7 +328,7 @@ draw_locals (Locals *self)
 }
 @end
 
-@interface MainMenu : UI_Object<FileWindow, DebugSession>
+@interface DebugApp : UI_Object<FileWindow, DebugSession>
 {
 	imui_window_t *main_menu;
 	imui_window_t *file_menu;
@@ -339,11 +338,11 @@ draw_locals (Locals *self)
 	Locals *locals;
 }
 +(imui_window_t *)create_menu:(string)name;
-+(MainMenu *) menu:(imui_ctx_t)ctx;
++(DebugApp *) app:(imui_ctx_t)ctx;
 -draw;
 @end
 
-@implementation MainMenu
+@implementation DebugApp
 +(imui_window_t *)create_menu:(string)name
 {
 	auto menu = IMUI_NewWindow (name);
@@ -371,8 +370,8 @@ hs (imui_ctx_t ctx)
 	IMUI_Window_SetNoCollapse (main_menu, true);
 	IMUI_Window_SetAutoFit (main_menu, true);
 
-	file_menu = [MainMenu create_menu:"File"];
-	window_menu = [MainMenu create_menu:"Window"];
+	file_menu = [DebugApp create_menu:"File"];
+	window_menu = [DebugApp create_menu:"Window"];
 
 	debug_editors = [[Array array] retain];
 
@@ -381,9 +380,9 @@ hs (imui_ctx_t ctx)
 	return self;
 }
 
-+(MainMenu *) menu:(imui_ctx_t)ctx
++(DebugApp *) app:(imui_ctx_t)ctx
 {
-	return [[[MainMenu alloc] initWithContext:ctx] autorelease];
+	return [[[DebugApp alloc] initWithContext:ctx] autorelease];
 }
 
 -draw
@@ -454,7 +453,7 @@ hs (imui_ctx_t ctx)
 @end
 
 static void
-draw_2d (void)
+draw_2d (void *data)
 {
 	int         width = Draw_Width ();
 	int         height = Draw_Height ();
@@ -466,7 +465,8 @@ draw_2d (void)
 		IMUI_BeginFrame (imui_ctx);
 		IMUI_Style_Update (imui_ctx, &current_style);
 
-		[main_menu draw];
+		auto app = (DebugApp *) data;
+		[app draw];
 		[Window drawWindows];
 		//color_window ();
 		IMUI_Draw (imui_ctx);
@@ -476,15 +476,17 @@ draw_2d (void)
 static int
 event_handler (IE_event_t *event, void *data)
 {
+	auto app = (DebugApp *) data;
+
 	switch (event.type) {
 	case ie_message:
 		// for now, this is always a debugger message
 		auto target = (qdb_target_t) event.message.int_val;
 		if (debugger && [debugger target] != target) {
-			obj_error (main_menu, 1, "can't have more than one debugger yet");
+			obj_error (app, 1, "can't have more than one debugger yet");
 		}
 		if (!debugger) {
-			debugger = [[Debugger withTarget:target sessionManager:main_menu]
+			debugger = [[Debugger withTarget:target sessionManager:app]
 						retain];
 		}
 		[debugger handleDebugEvent];
@@ -526,13 +528,13 @@ main (int argc, string *argv)
 	//nice fonts with all the desired symbols can be quite a chore.
 	imui_ctx = IMUI_NewContext ("FreeMono", 22);
 
-	main_menu = [[MainMenu menu:imui_ctx] retain];
+	auto app = [[DebugApp app:imui_ctx] retain];
 
 	arp.end ();
 	arp.start ();
 
-	refresh_2d (draw_2d);
-	setevents (event_handler, nil);
+	refresh_2d (draw_2d, app);
+	setevents (event_handler, app);
 
 	while (!quit_editor) {
 		arp.end ();
@@ -546,7 +548,7 @@ main (int argc, string *argv)
 			}
 		}
 	}
-	[main_menu release];
+	[app release];
 	arp.end ();
 	return 0;
 }
