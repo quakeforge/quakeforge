@@ -220,7 +220,7 @@
 		&rb->buffer[(rb->tail + ahead) % RB_buffer_size (rb)];	\
 	})
 
-/** WRite a single item to the buffer without affecting buffer state.
+/** Write a single item to the buffer without affecting buffer state.
  *
  * \note Does NOT affect buffer state.
  *
