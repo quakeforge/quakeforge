@@ -33,6 +33,12 @@ void printf(string fmt, ...);
 	return target;
 }
 
+-setTarget:(qdb_target_t)target
+{
+	self.target = target;
+	return self;
+}
+
 -(void)dealloc
 {
 	[locals_data release];
@@ -76,7 +82,7 @@ void printf(string fmt, ...);
 	[locals_data fetchData];
 }
 
--run:(id<DebugFile>)file
+-run
 {
 	if (running) {
 		return self;
@@ -96,6 +102,7 @@ void printf(string fmt, ...);
 	if (running) {
 		return self;
 	}
+
 	string      filename = [file filename];
 	unsigned    line = [file cursor].y + 1;
 	unsigned    addr = qdb_get_source_line_addr (target, filename, line);
@@ -120,7 +127,7 @@ void printf(string fmt, ...);
 	return self;
 }
 
--traceInto:(id<DebugFile>)file
+-traceInto
 {
 	if (running) {
 		return self;
@@ -135,7 +142,7 @@ void printf(string fmt, ...);
 	return self;
 }
 
--stepOver:(id<DebugFile>)file
+-stepOver
 {
 	if (running) {
 		return self;
@@ -286,8 +293,10 @@ is_new_line (qdb_state_t last_state, qdb_state_t state)
 				[self stop:event.what];
 				break;
 			case prd_terminate:
-				printf("Program ended: %d\n", event.exit_code);
 				[self stop:event.what];
+				[session_manager terminate:event.exit_code];
+				qdb_delete_target (target);
+				target = nil;
 				break;
 			case prd_run_error:
 			case prd_error:

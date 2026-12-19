@@ -19,6 +19,7 @@
 @protocol DebugSession <Object>
 -(id<DebugFile>)showFile:(string)filename path:(string)filepath;
 -(id<Table>)showData:(string)name for:(Debugger*)debugger;
+-terminate:(int)exitCode;
 @end
 
 @interface Debugger : Object
@@ -45,12 +46,13 @@
 +(Debugger *)withTarget:(qdb_target_t)target
 			sessionManager:(id<DebugSession>) sessionManager;
 -(qdb_target_t)target;
+-setTarget:(qdb_target_t)target;
 -handleDebugEvent;
 
--run:(id<DebugFile>)file;
+-run;
 -gotoCursor:(id<DebugFile>)file;
--traceInto:(id<DebugFile>)file;
--stepOver:(id<DebugFile>)file;
+-traceInto;
+-stepOver;
 @end
 
 #endif//__qwaq_debugger_debugger_h

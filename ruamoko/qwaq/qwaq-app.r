@@ -40,11 +40,11 @@ handleEvent (id self, qwaq_event_t *event, Debugger *debugger)
 	if (event.what == qe_key) {
 		switch (event.key.code) {
 			case QFK_F7:
-				[debugger traceInto:self];
+				[debugger traceInto];
 				event.what = qe_none;
 				break;
 			case QFK_F8:
-				[debugger stepOver:self];
+				[debugger stepOver];
 				event.what = qe_none;
 				break;
 			case QFK_F4:
@@ -336,6 +336,11 @@ handleEvent (id self, qwaq_event_t *event, Debugger *debugger)
 		return locals;
 	}
 	return nil;
+}
+
+-terminate:(int)exitCode
+{
+	return self;
 }
 
 @end

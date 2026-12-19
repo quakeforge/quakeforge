@@ -351,7 +351,9 @@ run_progs (void *data)
 									   thread->pr->debug_data);
 		}
 	} else {
-		printf ("well, that went well\n");
+		if (thread->return_code < 0) {
+			printf ("well, that went well: %d\n", thread->return_code);
+		}
 	}
 	PR_Shutdown (thread->pr);
 	free (thread->pr);

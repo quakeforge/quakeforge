@@ -239,7 +239,7 @@ qwaq_debug_handler (prdebug_t debug_event, void *param, void *data)
 	pthread_mutex_unlock (&target->run_cond.mut);
 	if (cmd == qdbc_quit
 		|| debug_event == prd_run_error || debug_event == prd_error) {
-		target->thread->return_code = -1 - cmd != qdbc_quit;
+		target->thread->return_code = -1 - (cmd != qdbc_quit);
 		// return directly to run_progs
 		Sys_longjmp (target->thread->jmpbuf);
 	}
@@ -311,6 +311,7 @@ qwaq_target_load (progs_t *pr)
 	target->run_command = qdbc_none;
 
 	pr->debug_handler = qwaq_debug_handler;
+	//NOTE debug_data is qp from qdb_load_progs
 	free (pr->debug_data);
 	pr->debug_data = target;
 
@@ -411,6 +412,7 @@ qdb_load_progs (progs_t *pr, void *_res)
 	// function (qwaq_target_load) hooks up the main event handler when
 	// it runs, which is arranged to be after all other load funcs via
 	// QWAQ_Debug_SetFuncs.
+	// NOTE: qwaq_target_load free's qp
 	*qp = (qwaq_progs_t) {
 		.thread = thread,
 		.debug_handler = pre_debug_handler,

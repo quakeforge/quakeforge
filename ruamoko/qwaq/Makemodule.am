@@ -185,6 +185,7 @@ qwaq_ed_dat_src= \
 	ruamoko/qwaq/qwaq-ed.r
 
 qwaq_dbg_dat_src= \
+	ruamoko/qwaq/debugapp.r \
 	ruamoko/qwaq/qwaq-dbg.r
 
 ruamoko/qwaq/qwaq-ed.o: \
