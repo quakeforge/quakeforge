@@ -136,6 +136,8 @@
  * \note Does NOT check that the space is available. It is the caller's
  * responsitiblity to do so using RB_SPACE_AVAILABLE().
  *
+ * \note needs external locking
+ *
  * \param ring_buffer	The ring buffer to which the data will be written.
  * \param count			unsigned int. The number of objects to copy from
  *						\a data.
@@ -224,6 +226,8 @@
  *
  * \note Does NOT check that the data is available. It is the caller's
  * responsitiblity to do so using RB_DATA_AVAILABLE().
+ *
+ * \note needs external locking
  *
  * \param ring_buffer	The ring buffer from which to read the object.
  * \param ahead			The tail-relative index of the buffer object to write.
