@@ -319,6 +319,7 @@ PR_LoadProgsFile (progs_t *pr, QFile *file, int size)
 		pr->pr_statements[i].c = LittleShort (pr->pr_statements[i].c);
 	}
 
+	pr->pr_max_params = PR_MAX_PARAMS;//minimum
 	for (i = 0; i < pr->progs->functions.count; i++) {
 		pr->pr_functions[i].first_statement =
 			LittleLong (pr->pr_functions[i].first_statement);
@@ -329,9 +330,15 @@ PR_LoadProgsFile (progs_t *pr, QFile *file, int size)
 		pr->pr_functions[i].numparams =
 			LittleLong (pr->pr_functions[i].numparams);
 		pr->pr_functions[i].locals = LittleLong (pr->pr_functions[i].locals);
-		if (pr->pr_functions[i].name)
+		if (pr->pr_functions[i].name) {
 			Hash_Add (pr->function_hash, &pr->pr_functions[i]);
+		}
+		if (pr->pr_max_params < pr->pr_functions[i].numparams) {
+			pr->pr_max_params = pr->pr_functions[i].numparams;
+		}
 	}
+	int params_size = sizeof (pr_type_t*[pr->pr_max_params]);
+	pr->pr_params = pr->allocate_progs_mem (pr, params_size);
 
 	if (pr->pr_globaldefs) {
 		free (pr->pr_globaldefs);

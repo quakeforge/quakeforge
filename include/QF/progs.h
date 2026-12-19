@@ -101,10 +101,10 @@ void PR_RunError (progs_t *pr, const char *error, ...) __attribute__((format(PRI
 */
 ///@{
 typedef struct pr_stashed_params_s {
-	pr_type_t  *param_ptrs[PR_MAX_PARAMS];
+	pr_type_t **param_ptrs;
 	pr_type_t  *return_ptr;
 	int         argc;
-	pr_type_t   params[1];
+	pr_type_t  *params;
 } pr_stashed_params_t;
 
 /** Save the current parameters to the provided stash.
@@ -117,11 +117,19 @@ typedef struct pr_stashed_params_s {
 					stash that has the current parameters saved to it.
 	\hideinitializer
 */
-#define PR_SaveParams(pr) \
-	_PR_SaveParams((pr), \
-				   alloca (offsetof (pr_stashed_params_t, \
-									 params[(pr)->pr_argc \
-											* (pr)->pr_param_size])))
+#define PR_SaveParams(pr) ({\
+		size_t size = sizeof (pr_stashed_params_t) \
+					+ sizeof (pr_type_t *[(pr)->pr_max_params]) \
+					+ sizeof (pr_type_t[(pr)->pr_argc * (pr)->pr_param_size]); \
+		pr_stashed_params_t *stash = alloca (size); \
+		auto param_ptrs = (pr_type_t **) &stash[1]; \
+		auto params = (pr_type_t *) &param_ptrs[(pr)->pr_max_params]; \
+		*stash = (pr_stashed_params_t) { \
+			.param_ptrs = param_ptrs, \
+			.params = params, \
+		}; \
+		_PR_SaveParams((pr), stash); \
+	})
 
 /** [INTERNAL] Save the current parameters to the provided stash.
 
@@ -2136,8 +2144,8 @@ struct progs_s {
 	/// \name parameter block
 	///@{
 	pr_type_t  *pr_return;
-	pr_type_t  *pr_params[PR_MAX_PARAMS];
-	pr_type_t  *pr_real_params[PR_MAX_PARAMS];
+	pr_type_t **pr_params;
+	int         pr_max_params;		///< max real parameter count
 	int         pr_param_size;		///< covers both params and return
 	int         pr_param_alignment;	///< covers both params and return
 	pr_type_t  *pr_return_buffer;	///< for discarded return values

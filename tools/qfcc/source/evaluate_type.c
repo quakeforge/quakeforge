@@ -340,6 +340,7 @@ static defspace_t type_defspace = {
 	.max_size = num_globals - stack_size,
 	.grow = 0,
 };
+pr_type_t *type_param_ptrs[PR_MAX_PARAMS];
 
 static dprograms_t type_progs = {
 	.version = PROG_VERSION,
@@ -358,6 +359,8 @@ static progs_t type_pr = {
 	.stack_bottom = num_globals - stack_size + 4,
 	.pr_return_buffer = type_globals + num_globals,
 	.pr_return = type_globals + num_globals,
+	.pr_params = type_param_ptrs,
+	.pr_max_params = PR_MAX_PARAMS,
 	.globals = {
 		.stack = (pr_ptr_t *) (type_globals + num_globals - stack_size),
 	}

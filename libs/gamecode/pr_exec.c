@@ -104,16 +104,13 @@ _PR_SaveParams (progs_t *pr, pr_stashed_params_t *params)
 	int         i;
 	int         size = pr->pr_param_size * sizeof (pr_type_t);
 
-	memcpy (params->param_ptrs, pr->pr_params, sizeof (pr->pr_params));
 	params->return_ptr = pr->pr_return;
-
-	pr->pr_params[0] = pr->pr_real_params[0];
-	pr->pr_params[1] = pr->pr_real_params[1];
 	pr->pr_return = pr->pr_return_buffer;
 
+	memcpy (params->param_ptrs, pr->pr_params,
+			sizeof (pr_type_t*[pr->pr_max_params]));
 	for (i = 0; i < pr->pr_argc; i++) {
-		memcpy (params->params + i * pr->pr_param_size,
-				pr->pr_real_params[i], size);
+		memcpy (params->params + i * pr->pr_param_size, pr->pr_params[i], size);
 	}
 	params->argc = pr->pr_argc;
 
@@ -126,13 +123,13 @@ PR_RestoreParams (progs_t *pr, pr_stashed_params_t *params)
 	int         i;
 	int         size = pr->pr_param_size * sizeof (pr_type_t);
 
-	memcpy (pr->pr_params, params->param_ptrs, sizeof (pr->pr_params));
 	pr->pr_return = params->return_ptr;
 
+	memcpy (pr->pr_params, params->param_ptrs,
+			sizeof (pr_type_t*[pr->pr_max_params]));
 	pr->pr_argc = params->argc;
 	for (i = 0; i < pr->pr_argc; i++) {
-		memcpy (pr->pr_real_params[i],
-				params->params + i * pr->pr_param_size, size);
+		memcpy (pr->pr_params[i], params->params + i * pr->pr_param_size, size);
 	}
 }
 
@@ -248,11 +245,6 @@ PR_EnterFunction (progs_t *pr, bfunction_t *f)
 			paramofs = align_offset (paramofs, f->param_size[i]);
 			dstParams[i] = pr->pr_globals + paramofs;
 			paramofs += f->param_size[i].size;
-			if (pr->pr_params[i] != pr->pr_real_params[i]) {
-				copy_param (pr->pr_real_params[i], pr->pr_params[i],
-							f->param_size[i].size);
-				pr->pr_params[i] = pr->pr_real_params[i];
-			}
 		}
 	} else if (f->numparams < 0) {
 		paramofs = f->params_start + 2;	// argc and argv
@@ -260,23 +252,11 @@ PR_EnterFunction (progs_t *pr, bfunction_t *f)
 			paramofs = align_offset (paramofs, f->param_size[i]);
 			dstParams[i] = pr->pr_globals + paramofs;
 			paramofs += f->param_size[i].size;
-			if (pr->pr_params[i] != pr->pr_real_params[i]) {
-				copy_param (pr->pr_real_params[i], pr->pr_params[i],
-							f->param_size[i].size);
-				pr->pr_params[i] = pr->pr_real_params[i];
-			}
 		}
 		dparmsize_t paramsize = { pr->pr_param_size, pr->pr_param_alignment };
 		paramofs = align_offset (paramofs, paramsize );
 		if (i < PR_MAX_PARAMS) {
 			dstParams[i] = pr->pr_globals + paramofs;
-		}
-		for (; i < pr->pr_argc; i++) {
-			if (pr->pr_params[i] != pr->pr_real_params[i]) {
-				copy_param (pr->pr_real_params[i], pr->pr_params[i],
-							paramsize.size);
-				pr->pr_params[i] = pr->pr_real_params[i];
-			}
 		}
 	}
 
@@ -427,6 +407,17 @@ error_handler (void *data)
 	fflush (stdout);
 }
 
+static void
+pr_set_params (progs_t *pr, int num_params)
+{
+	pr_ptr_t    stack = *pr->globals.stack;
+	pr->pr_params[0] = pr->pr_globals + stack;
+	num_params = max (num_params, PR_MAX_PARAMS);
+	for (int i = 1; i < num_params; i++) {
+		pr->pr_params[i] = pr->pr_params[0] + i * 4;
+	}
+}
+
 VISIBLE int
 PR_CallFunction (progs_t *pr, pr_func_t fnum, pr_type_t *return_ptr)
 {
@@ -441,7 +432,14 @@ PR_CallFunction (progs_t *pr, pr_func_t fnum, pr_type_t *return_ptr)
 	if (f->first_statement < 0) {
 		// negative statements are built in functions
 		if (pr->progs->version == PROG_VERSION) {
-			PR_SetupParams (pr, 0, 0);
+			// numparams comes from the dat file for ruamoko progs
+			// numparams < 0 is ones complement of the negative real parameter
+			// count, but the hidden args parameter replaces the ... but it
+			// is needed when setting up the parameters, so instead of -1
+			// meaning 0 parameters it now means 1 (but hidden)
+			// FIXME wording
+			int         count = abs (f->numparams);
+			pr_set_params (pr, count);
 		}
 		if (pr->debug_handler) {
 			pr->debug_handler (prd_func_enter, &fnum, pr->debug_data);
@@ -492,10 +490,8 @@ PR_SetupParams (progs_t *pr, int num_params, int min_alignment)
 			PR_Error (pr, "attempt to settup more than %d params",
 					  PR_MAX_PARAMS);
 		}
-		pr->pr_params[0] = pr->pr_real_params[0];
-		pr->pr_params[1] = pr->pr_real_params[1];
 		pr->pr_argc = num_params;
-		return pr->pr_real_params[0];
+		return pr->pr_params[0];
 	}
 	int         offset = num_params * 4;
 	if (min_alignment < 4) {
@@ -507,11 +503,7 @@ PR_SetupParams (progs_t *pr, int num_params, int min_alignment)
 		check_stack_pointer (pr, stack, 0);
 	}
 	*pr->globals.stack = stack;
-	pr->pr_params[0] = pr->pr_globals + stack;
-	num_params = max (num_params, PR_MAX_PARAMS);
-	for (int i = 1; i < num_params; i++) {
-		pr->pr_params[i] = pr->pr_params[0] + i * 4;
-	}
+	pr_set_params (pr, num_params);
 	return pr->pr_params[0];
 }
 
@@ -787,8 +779,6 @@ pr_exec_quakec (progs_t *pr, int exitdepth)
 			case OP_CALL6_v6:
 			case OP_CALL7_v6:
 			case OP_CALL8_v6:
-				pr->pr_params[0] = pr->pr_real_params[0];
-				pr->pr_params[1] = pr->pr_real_params[1];
 				pr->pr_argc = st->op - OP_CALL0_v6;
 				pr->pr_xfunction->profile += profile - startprofile;
 				startprofile = profile;

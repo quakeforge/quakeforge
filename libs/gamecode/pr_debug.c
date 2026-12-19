@@ -2065,8 +2065,7 @@ PR_PrintStatement (progs_t *pr, dstatement_t *s, int contents)
 						break;
 					case 'x':
 						if (mode == 'P') {
-							opval = pr->pr_real_params[param_ind]
-									- pr->pr_globals;
+							opval = pr->pr_params[param_ind] - pr->pr_globals;
 							break;
 						}
 						goto err;
