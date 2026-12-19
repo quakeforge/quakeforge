@@ -408,10 +408,10 @@ struct progs_s;
 /**	Add the Key builtins to the specified progs instance.
 */
 void RUA_Key_Init (struct progs_s *pr);
-#endif
 
 //FIXME location
 void GIB_Key_Init (void);
+#endif
 
 ///@}
 
