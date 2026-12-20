@@ -1,5 +1,5 @@
-#LyX 2.4 created this file. For more info see https://www.lyx.org/
-\lyxformat 620
+#LyX 2.5 created this file. For more info see https://www.lyx.org/
+\lyxformat 643
 \begin_document
 \begin_header
 \save_transient_properties true
@@ -63,11 +63,19 @@ logicalmkup
 \use_indices false
 \paperorientation portrait
 \suppress_date false
-\justification true
-\use_refstyle 0
+\justification default
+\crossref_package prettyref
 \use_formatted_ref 0
 \use_minted 0
 \use_lineno 0
+\backgroundcolor none
+\fontcolor none
+\notefontcolor lightgray
+\boxbgcolor red
+\table_border_color default
+\table_odd_row_color default
+\table_even_row_color default
+\table_alt_row_colors_start 1
 \index Index
 \shortcut idx
 \color #008000
@@ -97,6 +105,7 @@ logicalmkup
 \html_be_strict false
 \docbook_table_output 0
 \docbook_mathml_prefix 1
+\docbook_mathml_version 0
 \end_header
 
 \begin_body
@@ -405,7 +414,6 @@ height "1pt"
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 vspace{-1
@@ -909,7 +917,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 vspace{-1
 \backslash
@@ -1074,7 +1081,6 @@ height "1pt"
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 vspace{-1
@@ -3042,7 +3048,6 @@ status open
 
 \begin_layout Plain Layout
 
-
 \backslash
 footref{fn:PGA-agnostic}
 \end_layout
@@ -4095,7 +4100,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 vspace{-1
 \backslash
@@ -4584,7 +4588,6 @@ status open
 
 \begin_layout Plain Layout
 
-
 \backslash
 footref{fn:vector-works-but}
 \end_layout
@@ -4716,7 +4719,6 @@ vec4
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 footref{fn:quaternion-works-but}
@@ -5699,7 +5701,6 @@ status collapsed
 status open
 
 \begin_layout Plain Layout
-
 https://en.wikipedia.org/wiki/Pl%C3%BCcker_coordinates
 \end_layout
 
@@ -6185,7 +6186,6 @@ height "1pt"
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 vspace{-1
@@ -7861,28 +7861,205 @@ Complex global variables
 \end_layout
 
 \begin_layout Standard
-Global array variables can be initialized using 
-\family typewriter
-= {
-\family default
- 
-\family typewriter
-\emph on
-element-list
-\family default
-\emph default
- 
-\family typewriter
-};
-\family default
+Compound variables (arrays,
+ structs,
+ unions,
+ matrices,
+ vectors,
+ multi-vectors) can be initialized using 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+= { element-list };
+\end_layout
+
+\end_inset
+
 .
  Element lists may be nested using 
 \family typewriter
 {}
 \family default
 .
- Structures cannot currently be initialized,
- but this is a FIXME :)
+ This can be used for compound literals for assignments,
+ return values and function arguments too.
+ If the type can be inferred from the target (value on the left of 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+=
+\end_layout
+
+\end_inset
+
+,
+ function return type,
+ parameter type),
+ then specifying the type of the compound is optional,
+ but when necessary can be specified using a cast-like syntax:
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+(type) { element-list }
+\end_layout
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Subsection
+Designated Initializers
+\end_layout
+
+\begin_layout Standard
+For both self-documentation and reduction of errors,
+ the exact element to initialize can be specified.
+ For struct-like types (struct,
+ union,
+ all vector types),
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+.field_name = value
+\end_layout
+
+\end_inset
+
+ (eg,
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+.y = val
+\end_layout
+
+\end_inset
+
+ for vectors (full GLSL compatibility:
+ geometry:
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+x y z w
+\end_layout
+
+\end_inset
+
+,
+ color:
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+r g b a
+\end_layout
+
+\end_inset
+
+,
+ texture:
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+s t p q
+\end_layout
+
+\end_inset
+
+,
+ up to the size of the vector)) specifies the element,
+ and can even be chained for nested types:
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+.foo.bar.baz = val
+\end_layout
+
+\end_inset
+
+.
+ For array-like types (arrays,
+ vectors,
+ matrices),
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+[indexing] = value
+\end_layout
+
+\end_inset
+
+ specifies the element.
+ Subsequent initializer elements without a designator initialize the following elements of the variable.
+\end_layout
+
+\begin_layout Standard
+For array-like designators,
+ the following forms are supported:
+\end_layout
+
+\begin_layout Description
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+[index]
+\end_layout
+
+\end_inset
+
+ Initialize a single element
+\end_layout
+
+\begin_layout Description
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+[begin ...
+ end]
+\end_layout
+
+\end_inset
+
+ Initialize a range of elements from begin to end inclusive (so 3 ...
+ 3 will initialize only index 3).
+ If end is smaller than begin,
+ a warning is issued and the initializer is ignored.
+\end_layout
+
+\begin_layout Description
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+[a,
+ b,
+ c]
+\end_layout
+
+\end_inset
+
+ Initialize a list of elements (any number).
+ The indices can be in any order.
+ Subsequent undesignated initializers follow from the last index in the list.
 \end_layout
 
 \begin_layout Section
