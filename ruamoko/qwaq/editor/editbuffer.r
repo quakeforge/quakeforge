@@ -11,6 +11,7 @@
 	return [[[self alloc] initWithFile:filename] autorelease];
 }
 
++(void)initialize = #0;
 - init = #0;
 - initWithFile: (string) filename = #0;
 - (void) dealloc = #0;
@@ -42,6 +43,7 @@
 - (int) getChar: (unsigned) charPtr = #0;
 - (void) putChar: (int) char at:(unsigned) charPtr = #0;
 - (void) insertChar: (int) char at:(unsigned) charPtr = #0;
+- (void) insertAttrsAt:(unsigned) charPtr len:(unsigned)count = #0;
 - (unsigned) insertMsgBuf: (msgbuf_t) char at:(unsigned) charPtr = #0;
 - (void) deleteText: (eb_sel_t) selection = #0;
 
@@ -56,10 +58,9 @@
 				   from: (unsigned) xpos
 				   into: (int *) buf
 				  width: (unsigned) length
-			  highlight: (eb_sel_t) selection
-				 colors: (eb_color_t) colors = #0;
-
+			  highlight: (eb_sel_t) selection = #0;
 - (BOOL) modified = #0;
 - (unsigned) textSize = #0;
 - (int) saveFile: (string) fileName = #0;
+- (void) highlight: (EditBuffer *)attrs = #0;
 @end

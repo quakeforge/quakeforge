@@ -19,6 +19,7 @@
 	bvec2       override_scroll;
 
 	EditBuffer *buffer;
+	EditBuffer *syntax;
 	uint        line_count;
 	string      filename;
 	string      filepath;

@@ -36,6 +36,8 @@ trackCursor (Editor *self)
 		self.filepath = filename;
 	}
 	buffer = [[EditBuffer withFile:filepath] retain];
+	buffer.colors = {color_palette[047], color_palette[007]};
+
 	line_count = [buffer countLines: {0, [buffer textSize]}];
 	linebuffer = [[DrawBuffer buffer: { xlen, 1 }] retain];
 	growMode = gfGrowHi;
@@ -133,8 +135,7 @@ done:
 	int *lbuf = [linebuffer buffer];
 	for (int y = 0; y < ylen; y++) {
 		lind = [buffer formatLine:lind from:base.x into:lbuf width:xlen
-				highlight:selection colors: {color_palette[047],
-											 color_palette[007]}];
+				highlight:selection];
 		[textContext blitFromBuffer: linebuffer to: {xpos, ypos + y}
 							from: [linebuffer rect]];
 	}

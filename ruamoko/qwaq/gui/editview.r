@@ -8,10 +8,41 @@
 #include <msgbuf.h>
 #include <string.h>
 #include "editview.h"
+#include "ruamoko/qwaq/builtins/syntax.h"
 
 void printf(string, ...);
 
+uint syntax_colors[256]={
+//defaults from my ancient dos/djgpp editor, but its tokens were incompatible
+	//0x1e,	0x1c,	0x1f,	0x1f,	0x1f,	0x1f,	0x1f,	0x1f,
+	//0x1f,	0x1f,	0x17,	0x1f,	0x1e,	0x1f,	0x1b,	0x1b,
+	//0x1b,	0x1b,	0x1c,	0x1a,	0x1f,	0x1f,	0x1a,	0x1f,
+	//0x40,	0x13,
+	[0 ... 255] = 0x3e,
+
+	//overrides
+	[rua_id, rua_space, rua_ignore] = 0x1e,
+	[rua_keyword, rua_op, rua_asx, rua_incop, rua_ellipsis, rua_at] = 0x1f,
+	[rua_type] = 0x1f,
+	[rua_string, rua_char, pre_qstring, pre_hstring] = 0x1b,
+	[rua_number, rua_vector] = 0x1a,
+	[rua_comment] = 0x17,
+	[pre_id, pre_idp, pre_defined, pre_eod, pre_concat, pre_stringif] = 0x13,
+	[rua_grab, pre_text] = 0x1c,
+	[rua_error] = 0x40,
+};
+
 @implementation EditView
+
++(void)initialize
+{
+	for (uint i = 0; i < countof(syntax_colors); i++) {
+		uint c = syntax_colors[i];
+		uint f = (c & 0xf) << 21;
+		uint b = ((~c & 0xf0) >> 4) << 27;
+		syntax_colors[i] = b | f;
+	}
+}
 
 static uint
 center (uint v, uint len)
@@ -28,7 +59,14 @@ center (uint v, uint len)
 	self.filepath = str_hold (filepath);
 
 	buffer = [[EditBuffer withFile:filepath] retain];
+	buffer.colors = { 0o3375 << 21, 0o0000 << 21 };
 	line_count = [buffer countLines: {0, [buffer textSize]}];
+
+	syntax = [[EditBuffer buffer] retain];
+	buffer.attrs = syntax;
+	buffer.attr_map = syntax_colors;
+
+	[syntax insertAttrsAt:0 len:[buffer textSize]];
 	return self;
 }
 
@@ -400,6 +438,7 @@ center (uint v, uint len)
 	if (false) {//typeover
 	} else {
 		[buffer insertChar:chr at:char_index];
+		[syntax insertAttrsAt:char_index len:1];
 		if (chr == '\n') {
 			cursor.y++;
 			line_count++;
@@ -422,6 +461,7 @@ center (uint v, uint len)
 		printf ("too short\n");
 		return self;
 	}
+	[syntax insertAttrsAt:char_index len:len];
 	uint lines = [buffer insertMsgBuf:buf at:char_index];
 	cursor.y += lines;
 	line_count += lines;
@@ -448,6 +488,7 @@ center (uint v, uint len)
 		count = 1;
 	}
 	[buffer deleteText:{char_index, count}];
+	[syntax deleteText:{char_index, count}];
 	return self;
 }
 
@@ -499,6 +540,7 @@ center (uint v, uint len)
 		line_count -= lines;
 		override_scroll.y = lines;
 		[buffer deleteText:{char_index, len}];
+		[syntax deleteText:{char_index, len}];
 	}
 	return self;
 }
@@ -648,8 +690,7 @@ center (uint v, uint len)
 	for (uint i = base.y; len.y-- > 0 && i < count; i++) {
 		int buf[1024];
 		lind = [buffer formatLine:lind from:base.x into:buf width:width
-						highlight:{sel.x, sel.y - sel.x}
-						   colors:{ 0o3375 << 21, 0o0000 << 21 }];
+						highlight:{sel.x, sel.y - sel.x}];
 		IMUI_IntLabel (IMUI_context, buf, width);
 		IMUI_SetActive (IMUI_context, false);
 	}
@@ -675,6 +716,7 @@ center (uint v, uint len)
 
 -draw
 {
+	[buffer highlight:syntax];
 	//FIXME assumes fixed-width
 	X_size = IMUI_TextSize (IMUI_context, "X");
 

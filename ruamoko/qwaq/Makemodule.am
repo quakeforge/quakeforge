@@ -210,9 +210,16 @@ ruamoko_qwaq_qwaq_curses_SOURCES= \
 	ruamoko/qwaq/builtins/debug.c \
 	ruamoko/qwaq/builtins/editbuffer.c \
 	ruamoko/qwaq/builtins/qwaq-curses.c \
+	ruamoko/qwaq/builtins/syntax.l \
 	ruamoko/qwaq/builtins/term-input.c \
 	ruamoko/qwaq/builtins/threading.c \
 	$(tracy_src)
+
+BUILT_SOURCES += \
+	ruamoko/qwaq/builtins/syntax.c
+
+ruamoko/qwaq/builtins/syntax.c: ruamoko/qwaq/builtins/syntax.l
+	$(AM_V_LEX)$(LEXCOMPILE) -o$@ $<
 
 ruamoko_qwaq_qwaq_curses_LDADD= $(qwaq_curses_libs) $(QWAQ_LIBS) \
 				$(PANEL_LIBS) $(NCURSES_LIBS) $(PTHREAD_LDFLAGS) $(DL_LIBS)
@@ -258,6 +265,7 @@ qwaq_client_sources= \
 	ruamoko/qwaq/builtins/graphics.c \
 	ruamoko/qwaq/builtins/main.c \
 	ruamoko/qwaq/builtins/qwaq-graphics.c \
+	ruamoko/qwaq/builtins/syntax.l \
 	ruamoko/qwaq/builtins/threading.c \
 	$(tracy_src) $(tracyvk_src)
 

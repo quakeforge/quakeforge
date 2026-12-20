@@ -45,6 +45,7 @@
 #include "rua_internal.h"
 
 #include "ruamoko/qwaq/qwaq.h"
+#include "ruamoko/qwaq/builtins/syntax.h"
 #include "ruamoko/qwaq/editor/editbuffer.h"
 
 #define always_inline inline __attribute__((__always_inline__))
@@ -60,12 +61,14 @@ typedef struct editbuffer_s {
 	txtbuffer_t *txtbuffer;
 	int         modified;
 	int         tabSize;
+	synstate_t  synstate;
 } editbuffer_t;
 
 typedef struct qwaq_ebresources_s {
 	progs_t    *pr;
 	PR_RESMAP (editbuffer_t) buffers;
 	editbuffer_t *buffer_list;
+	uint32_t    default_attr_map[256];
 } qwaq_ebresources_t;
 
 static editbuffer_t *
@@ -588,6 +591,86 @@ loadFile (txtbuffer_t *buffer, const char *filename)
 }
 
 static unsigned
+formatLineAttr (txtbuffer_t *buffer, unsigned linePtr, unsigned xpos,
+				int *dst, unsigned length, eb_sel_t *selection,
+				eb_color_t *colors, int tabSize,
+				txtbuffer_t *attrs, uint32_t *attr_map)
+{
+	qfZoneScoped (true);
+	unsigned    pos = 0;
+	unsigned    ptr = linePtr;
+	unsigned    sels = selection->start;
+	unsigned    sele = selection->start + selection->length;
+	int         coln = (colors->normal & ~0x1fffff);
+	int         cols = (colors->selected & ~0x1fffff);
+	int         col;
+	int         c = 0;
+	int         count;
+	int        *startdst = dst;
+	int         startlen = length;
+
+	//skip hidden text at the begining of the line
+	while (pos < xpos && ptr < buffer->textSize) {
+		// pick up the attribute in case the char is a tab that spans the edge
+		coln = attr_map[(byte) attrs->text[spanGap (attrs, ptr)]];
+		auto up = getChar (buffer, ptr);
+		if (up.unicode == '\n') {
+			break;
+		}
+		if (up.unicode == '\t') {
+			pos += tabSize - (pos % tabSize) - 1;	// -1 for ++
+		}
+		pos++;
+		ptr += up.count;
+	}
+	//blast out any remaining space from a tab
+	col = ptr >= sels && ptr < sele ? cols : coln;
+	while (xpos < pos && length > 0) {
+		*dst++ = col | ' ';
+		length--;
+		xpos++;
+	}
+	while (length > 0 && ptr < buffer->textSize) {
+		// only the first attribute of multi-byte chars matters
+		coln = attr_map[(byte) attrs->text[spanGap (attrs, ptr)]];
+		col = ptr >= sels && ptr < sele ? cols : coln;
+		auto up = getChar (buffer, ptr);
+		ptr += up.count;
+		c = up.unicode;
+		if (c == '\n') {
+			break;
+		}
+		count = 1;
+		if (c == '\t') {
+			c = ' ';
+			count = tabSize - (pos % tabSize);
+		}
+		// loop for expanding tabs, otherwise just once
+		while (length > 0 && count-- > 0) {
+			*dst++ = col | c;
+			pos++;
+			length--;
+		}
+	}
+	// advance to the next line for sequential format calls
+	while (c != '\n' && ptr < buffer->textSize) {
+		auto up = getChar (buffer, ptr);
+		ptr += up.count;
+		c = up.unicode;
+	}
+	// fill end of line with space
+	coln = (colors->normal & ~0x1fffff);
+	while (length-- > 0) {
+		*dst++ = col | ' ';
+	}
+	if (dst - startdst > startlen) {
+		Sys_Error ("formatLineAttr wrote too much: %zd %u %d",
+				   dst - startdst, startlen, length);
+	}
+	return ptr;
+}
+
+static unsigned
 formatLine (txtbuffer_t *buffer, unsigned linePtr, unsigned xpos,
 			int *dst, unsigned length, eb_sel_t *selection, eb_color_t *colors,
 			int tabSize)
@@ -605,6 +688,7 @@ formatLine (txtbuffer_t *buffer, unsigned linePtr, unsigned xpos,
 	int        *startdst = dst;
 	int         startlen = length;
 
+	//skip hidden text at the begining of the line
 	while (pos < xpos && ptr < buffer->textSize) {
 		auto up = getChar (buffer, ptr);
 		if (up.unicode == '\n') {
@@ -616,6 +700,7 @@ formatLine (txtbuffer_t *buffer, unsigned linePtr, unsigned xpos,
 		pos++;
 		ptr += up.count;
 	}
+	//blast out any remaining space from a tab
 	col = ptr >= sels && ptr < sele ? cols : coln;
 	while (xpos < pos && length > 0) {
 		*dst++ = col | ' ';
@@ -635,17 +720,20 @@ formatLine (txtbuffer_t *buffer, unsigned linePtr, unsigned xpos,
 			c = ' ';
 			count = tabSize - (pos % tabSize);
 		}
+		// loop for expanding tabs, otherwise just once
 		while (length > 0 && count-- > 0) {
 			*dst++ = col | c;
 			pos++;
 			length--;
 		}
 	}
+	// advance to the next line for sequential format calls
 	while (c != '\n' && ptr < buffer->textSize) {
 		auto up = getChar (buffer, ptr);
 		ptr += up.count;
 		c = up.unicode;
 	}
+	// fill end of line with space
 	while (length-- > 0) {
 		*dst++ = col | ' ';
 	}
@@ -658,6 +746,15 @@ formatLine (txtbuffer_t *buffer, unsigned linePtr, unsigned xpos,
 
 //===
 #define bi(x) static void bi_##x (progs_t *pr, void *_res)
+
+bi(_c_EditBuffer__initialize)
+{
+	qwaq_ebresources_t *res = _res;
+	qfZoneScoped (true);
+	for (uint32_t i = 0; i < countof (res->default_attr_map); i++) {
+		res->default_attr_map[i] = i << 21;
+	}
+}
 
 bi(_i_EditBuffer__init)
 {
@@ -1000,6 +1097,25 @@ bi(_i_EditBuffer__insertChar_at_)
 	buffer->modified = 1;
 }
 
+bi(_i_EditBuffer__insertAttrsAt_len_)
+{
+	qfZoneScoped (true);
+	qwaq_ebresources_t *res = _res;
+	int         buffer_id = P_STRUCT (pr, qwaq_editbuffer_t, 0).buffer;
+	editbuffer_t *buffer = get_editbuffer (res, __FUNCTION__, buffer_id);
+	unsigned    ptr = P_UINT (pr, 2);
+	unsigned    count = P_UINT (pr, 3);
+
+	if (ptr > buffer->txtbuffer->textSize) {
+		PR_RunError (pr, "EditBuffer: character index out of bounds\n");
+	}
+	while (count-- > 0) {
+		char        ch = 0;
+		TextBuffer_InsertAt (buffer->txtbuffer, ptr++, &ch, 1);
+	}
+	buffer->modified = 1;
+}
+
 bi(_i_EditBuffer__insertMsgBuf_at_)
 {
 	qfZoneScoped (true);
@@ -1075,23 +1191,40 @@ bi(_i_EditBuffer__isearch_for_direction_)
 			strncasecmp);
 }
 
-bi(_i_EditBuffer__formatLine_from_into_width_highlight_colors_)
+bi(_i_EditBuffer__formatLine_from_into_width_highlight_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
-	int         buffer_id = P_STRUCT (pr, qwaq_editbuffer_t, 0).buffer;
-	editbuffer_t *buffer = get_editbuffer (res, __FUNCTION__, buffer_id);
+	auto        eb = &P_STRUCT (pr, qwaq_editbuffer_t, 0);
+	auto        buffer = get_editbuffer (res, __FUNCTION__, eb->buffer);
 	unsigned    linePtr = P_UINT (pr, 2);
 	unsigned    xpos = P_UINT (pr, 3);
-	int        *dst = (int *) P_GPOINTER (pr, 4);
+	auto        dst = (int *) P_GPOINTER (pr, 4);
 	unsigned    length = P_UINT (pr, 5);
-	__auto_type selection = &P_PACKED (pr, eb_sel_t, 6);
-	__auto_type colors = &P_PACKED (pr, eb_color_t, 7);
+	auto        selection = &P_PACKED (pr, eb_sel_t, 6);
+	auto        colors = &eb->colors;
+
 	int         tabSize = buffer->tabSize;
 	unsigned    ptr;
 
-	ptr = formatLine (buffer->txtbuffer, linePtr, xpos, dst, length, selection,
-					  colors, tabSize);
+	editbuffer_t *attrs = nullptr;
+	if (eb->attrs) {
+		auto ab = &G_STRUCT (pr, qwaq_editbuffer_t, eb->attrs);
+		attrs = get_editbuffer (res, __FUNCTION__, ab->buffer);
+	}
+	auto        attr_map = (uint32_t *) PR_GetPointer (pr, eb->attr_map);
+	if (!attr_map) {
+		attr_map = res->default_attr_map;
+	}
+
+	if (attrs) {
+		ptr = formatLineAttr (buffer->txtbuffer, linePtr, xpos, dst, length,
+							  selection, colors, tabSize,
+							  attrs->txtbuffer, attr_map);
+	} else {
+		ptr = formatLine (buffer->txtbuffer, linePtr, xpos, dst, length,
+						  selection, colors, tabSize);
+	}
 	R_INT (pr) = ptr;
 }
 
@@ -1126,6 +1259,25 @@ bi(_i_EditBuffer__saveFile_)
 	}
 }
 
+bi(_i_EditBuffer__highlight_)
+{
+	qfZoneScoped (true);
+	qwaq_ebresources_t *res = _res;
+	int         buffer_id = P_STRUCT (pr, qwaq_editbuffer_t, 0).buffer;
+	editbuffer_t *buffer = get_editbuffer (res, __FUNCTION__, buffer_id);
+	int         attrs_id = P_STRUCT (pr, qwaq_editbuffer_t, 2).buffer;
+	editbuffer_t *attrs = get_editbuffer (res, __FUNCTION__, attrs_id);
+
+	if (attrs->txtbuffer->bufferSize != buffer->txtbuffer->bufferSize) {
+		Sys_Error ("attrs and buffer desynced");
+	}
+	TextBuffer_OpenGap (attrs->txtbuffer, buffer->txtbuffer->gapOffset,
+						buffer->txtbuffer->gapSize);
+	buffer->synstate.text = buffer->txtbuffer;
+	buffer->synstate.attrs = attrs->txtbuffer;
+	qwaq_parse (&buffer->synstate);
+}
+
 static void
 qwaq_ebresources_clear (progs_t *pr, void *_res)
 {
@@ -1152,6 +1304,7 @@ qwaq_ebresources_destroy (progs_t *pr, void *_res)
 #define p(type) PR_PARAM(type)
 #define P(a, s) { .size = (s), .alignment = BITOP_LOG2 (a), }
 static builtin_t builtins[] = {
+	bi(_c_EditBuffer__initialize,     2, p(ptr), p(ptr)),
 	bi(_i_EditBuffer__init,           2, p(ptr), p(ptr)),
 	bi(_i_EditBuffer__initWithFile_,  3, p(ptr), p(ptr), p(string)),
 	bi(_i_EditBuffer__dealloc,        2, p(ptr), p(ptr)),
@@ -1178,6 +1331,7 @@ static builtin_t builtins[] = {
 	bi(_i_EditBuffer__getChar_,       3, p(ptr), p(ptr), p(uint)),
 	bi(_i_EditBuffer__putChar_at_,    4, p(ptr), p(ptr), p(int), p(uint)),
 	bi(_i_EditBuffer__insertChar_at_, 4, p(ptr), p(ptr), p(int), p(uint)),
+	bi(_i_EditBuffer__insertAttrsAt_len_, 4, p(ptr), p(ptr), p(uint), p(uint)),
 	bi(_i_EditBuffer__insertMsgBuf_at_, 4, p(ptr), p(ptr), p(int), p(uint)),
 	bi(_i_EditBuffer__deleteText_,    3, p(ptr), p(ptr), P(1, 2)),
 	bi(_i_EditBuffer__countLines_,    3, p(ptr), p(ptr), P(1, 2)),
@@ -1185,12 +1339,13 @@ static builtin_t builtins[] = {
 						5, p(ptr), p(ptr), P(1, 2), p(string), p(int)),
 	bi(_i_EditBuffer__isearch_for_direction_,
 						5, p(ptr), p(ptr), P(1, 2), p(string), p(int)),
-	bi(_i_EditBuffer__formatLine_from_into_width_highlight_colors_,
-						8, p(ptr), p(ptr),
-						p(uint), p(uint), p(ptr), p(uint), P(1, 2), P(1, 2)),
+	bi(_i_EditBuffer__formatLine_from_into_width_highlight_,
+						7, p(ptr), p(ptr),
+						p(uint), p(uint), p(ptr), p(uint), P(1, 2)),
 	bi(_i_EditBuffer__modified,       2, p(ptr), p(ptr)),
 	bi(_i_EditBuffer__textSize,       2, p(ptr), p(ptr)),
 	bi(_i_EditBuffer__saveFile_,      3, p(ptr), p(ptr), p(string)),
+	bi(_i_EditBuffer__highlight_,     3, p(ptr), p(ptr), p(ptr)),
 	{}
 };
 
