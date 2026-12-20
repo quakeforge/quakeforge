@@ -222,6 +222,13 @@ get_designated_offset (const type_t *type, const designator_t *des)
 			count = pair.count;
 		}
 		id++;
+	} else if (is_matrix (type)) {
+		int         array_count = type->columns;
+		ele_type = column_type (type);
+		auto pair = designator_index (des, type_size (ele_type), array_count);
+		offset = pair.offset;
+		count = pair.count;
+		id++;
 	} else {
 		error (0, "invalid initializer");
 	}
