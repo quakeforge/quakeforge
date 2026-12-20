@@ -657,9 +657,9 @@ formatLine (txtbuffer_t *buffer, unsigned linePtr, unsigned xpos,
 }
 
 //===
+#define bi(x) static void bi_##x (progs_t *pr, void *_res)
 
-static void
-bi__i_EditBuffer__init (progs_t *pr, void *_res)
+bi(_i_EditBuffer__init)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -676,8 +676,7 @@ bi__i_EditBuffer__init (progs_t *pr, void *_res)
 	R_INT (pr) = PR_SetPointer (pr, self);
 }
 
-static void
-bi__i_EditBuffer__initWithFile_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__initWithFile_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -698,8 +697,7 @@ bi__i_EditBuffer__initWithFile_ (progs_t *pr, void *_res)
 	R_INT (pr) = PR_SetPointer (pr, self);
 }
 
-static void
-bi__i_EditBuffer__dealloc (progs_t *pr, void *_res)
+bi(_i_EditBuffer__dealloc)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -711,8 +709,7 @@ bi__i_EditBuffer__dealloc (progs_t *pr, void *_res)
 	editbuffer_free (res, buffer);
 }
 
-static void
-bi__i_EditBuffer__nextChar_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__nextChar_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -723,8 +720,7 @@ bi__i_EditBuffer__nextChar_ (progs_t *pr, void *_res)
 	R_INT (pr) = nextChar (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__prevChar_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__prevChar_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -735,8 +731,7 @@ bi__i_EditBuffer__prevChar_ (progs_t *pr, void *_res)
 	R_INT (pr) = prevChar (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__nextNonSpace_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__nextNonSpace_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -747,8 +742,7 @@ bi__i_EditBuffer__nextNonSpace_ (progs_t *pr, void *_res)
 	R_INT (pr) = nextNonSpace (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__prevNonSpace_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__prevNonSpace_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -759,8 +753,7 @@ bi__i_EditBuffer__prevNonSpace_ (progs_t *pr, void *_res)
 	R_INT (pr) = prevNonSpace (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__isWord_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__isWord_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -771,8 +764,7 @@ bi__i_EditBuffer__isWord_ (progs_t *pr, void *_res)
 	R_INT (pr) = isword (getChar (buffer->txtbuffer, ptr).unicode);
 }
 
-static void
-bi__i_EditBuffer__nextWord_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__nextWord_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -783,8 +775,7 @@ bi__i_EditBuffer__nextWord_ (progs_t *pr, void *_res)
 	R_INT (pr) = nextWord (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__prevWord_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__prevWord_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -795,8 +786,7 @@ bi__i_EditBuffer__prevWord_ (progs_t *pr, void *_res)
 	R_INT (pr) = prevWord (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__nextLine_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__nextLine_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -807,8 +797,7 @@ bi__i_EditBuffer__nextLine_ (progs_t *pr, void *_res)
 	R_INT (pr) = nextLine (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__prevLine_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__prevLine_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -819,8 +808,7 @@ bi__i_EditBuffer__prevLine_ (progs_t *pr, void *_res)
 	R_INT (pr) = prevLine (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__nextLine__ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__nextLine__)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -841,8 +829,7 @@ bi__i_EditBuffer__nextLine__ (progs_t *pr, void *_res)
 	R_INT (pr) = ptr;
 }
 
-static void
-bi__i_EditBuffer__prevLine__ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__prevLine__)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -857,8 +844,7 @@ bi__i_EditBuffer__prevLine__ (progs_t *pr, void *_res)
 	R_INT (pr) = ptr;
 }
 
-static void
-bi__i_EditBuffer__charPos_at_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__charPos_at_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -871,8 +857,7 @@ bi__i_EditBuffer__charPos_at_ (progs_t *pr, void *_res)
 	R_INT (pr) = charPos (buffer->txtbuffer, ptr, target, tabSize);
 }
 
-static void
-bi__i_EditBuffer__charPtr_at_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__charPtr_at_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -885,8 +870,7 @@ bi__i_EditBuffer__charPtr_at_ (progs_t *pr, void *_res)
 	R_INT (pr) = charPtr (buffer->txtbuffer, ptr, target, tabSize);
 }
 
-static void
-bi__i_EditBuffer__getWord_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__getWord_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -900,8 +884,7 @@ bi__i_EditBuffer__getWord_ (progs_t *pr, void *_res)
 	R_PACKED (pr, eb_sel_t).length = e - s;
 }
 
-static void
-bi__i_EditBuffer__getLine_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__getLine_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -915,8 +898,7 @@ bi__i_EditBuffer__getLine_ (progs_t *pr, void *_res)
 	R_PACKED (pr, eb_sel_t).length = e - s;
 }
 
-static void
-bi__i_EditBuffer__getBOL_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__getBOL_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -927,8 +909,7 @@ bi__i_EditBuffer__getBOL_ (progs_t *pr, void *_res)
 	R_INT (pr) = getBOL (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__getEOL_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__getEOL_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -939,8 +920,7 @@ bi__i_EditBuffer__getEOL_ (progs_t *pr, void *_res)
 	R_INT (pr) = getEOL (buffer->txtbuffer, ptr);
 }
 
-static void
-bi__i_EditBuffer__getBOT (progs_t *pr, void *_res)
+bi(_i_EditBuffer__getBOT)
 {
 	qfZoneScoped (true);
 	//qwaq_ebresources_t *res = _res;
@@ -950,8 +930,7 @@ bi__i_EditBuffer__getBOT (progs_t *pr, void *_res)
 	R_INT (pr) = 0;
 }
 
-static void
-bi__i_EditBuffer__getEOT (progs_t *pr, void *_res)
+bi(_i_EditBuffer__getEOT)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -961,8 +940,7 @@ bi__i_EditBuffer__getEOT (progs_t *pr, void *_res)
 	R_INT (pr) = buffer->txtbuffer->textSize;
 }
 
-static void
-bi__i_EditBuffer__readString_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__readString_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -977,8 +955,7 @@ bi__i_EditBuffer__readString_ (progs_t *pr, void *_res)
 	RETURN_STRING (pr, str);
 }
 
-static void
-bi__i_EditBuffer__getChar_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__getChar_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -992,8 +969,7 @@ bi__i_EditBuffer__getChar_ (progs_t *pr, void *_res)
 	R_INT (pr) = getChar (buffer->txtbuffer, ptr).unicode;
 }
 
-static void
-bi__i_EditBuffer__putChar_at_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__putChar_at_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1008,8 +984,7 @@ bi__i_EditBuffer__putChar_at_ (progs_t *pr, void *_res)
 	buffer->txtbuffer->text[spanGap (buffer->txtbuffer, ptr)] = chr;
 }
 
-static void
-bi__i_EditBuffer__insertChar_at_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__insertChar_at_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1025,8 +1000,7 @@ bi__i_EditBuffer__insertChar_at_ (progs_t *pr, void *_res)
 	buffer->modified = 1;
 }
 
-static void
-bi__i_EditBuffer__insertMsgBuf_at_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__insertMsgBuf_at_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1046,8 +1020,7 @@ bi__i_EditBuffer__insertMsgBuf_at_ (progs_t *pr, void *_res)
 	R_UINT (pr) = countLines (buffer->txtbuffer, ptr, len);
 }
 
-static void
-bi__i_EditBuffer__deleteText_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__deleteText_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1062,8 +1035,7 @@ bi__i_EditBuffer__deleteText_ (progs_t *pr, void *_res)
 	buffer->modified = 1;
 }
 
-static void
-bi__i_EditBuffer__countLines_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__countLines_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1075,8 +1047,7 @@ bi__i_EditBuffer__countLines_ (progs_t *pr, void *_res)
 							 selection->start, selection->length);
 }
 
-static void
-bi__i_EditBuffer__search_for_direction_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__search_for_direction_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1090,8 +1061,7 @@ bi__i_EditBuffer__search_for_direction_ (progs_t *pr, void *_res)
 			strncmp);
 }
 
-static void
-bi__i_EditBuffer__isearch_for_direction_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__isearch_for_direction_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1105,8 +1075,7 @@ bi__i_EditBuffer__isearch_for_direction_ (progs_t *pr, void *_res)
 			strncasecmp);
 }
 
-static void
-bi__i_EditBuffer__formatLine_from_into_width_highlight_colors_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__formatLine_from_into_width_highlight_colors_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1126,8 +1095,7 @@ bi__i_EditBuffer__formatLine_from_into_width_highlight_colors_ (progs_t *pr, voi
 	R_INT (pr) = ptr;
 }
 
-static void
-bi__i_EditBuffer__modified (progs_t *pr, void *_res)
+bi(_i_EditBuffer__modified)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1136,8 +1104,7 @@ bi__i_EditBuffer__modified (progs_t *pr, void *_res)
 	R_INT (pr) = buffer->modified;
 }
 
-static void
-bi__i_EditBuffer__textSize (progs_t *pr, void *_res)
+bi(_i_EditBuffer__textSize)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1146,8 +1113,7 @@ bi__i_EditBuffer__textSize (progs_t *pr, void *_res)
 	R_INT (pr) = buffer->txtbuffer->textSize;
 }
 
-static void
-bi__i_EditBuffer__saveFile_ (progs_t *pr, void *_res)
+bi(_i_EditBuffer__saveFile_)
 {
 	qfZoneScoped (true);
 	qwaq_ebresources_t *res = _res;
@@ -1181,49 +1147,50 @@ qwaq_ebresources_destroy (progs_t *pr, void *_res)
 	free (_res);
 }
 
-#define bi(x,n,np,params...) {#x, bi_##x, n, np, {params}}
+#undef bi
+#define bi(x,np,params...) {#x, bi_##x, -1, np, {params}}
 #define p(type) PR_PARAM(type)
 #define P(a, s) { .size = (s), .alignment = BITOP_LOG2 (a), }
 static builtin_t builtins[] = {
-	bi(_i_EditBuffer__init,           -1, 2, p(ptr), p(ptr)),
-	bi(_i_EditBuffer__initWithFile_,  -1, 3, p(ptr), p(ptr), p(string)),
-	bi(_i_EditBuffer__dealloc,        -1, 2, p(ptr), p(ptr)),
-	bi(_i_EditBuffer__nextChar_,      -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__prevChar_,      -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__nextNonSpace_,  -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__prevNonSpace_,  -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__isWord_,        -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__nextWord_,      -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__prevWord_,      -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__nextLine_,      -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__prevLine_,      -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__nextLine__,     -1, 4, p(ptr), p(ptr), p(uint), p(uint)),
-	bi(_i_EditBuffer__prevLine__,     -1, 4, p(ptr), p(ptr), p(uint), p(uint)),
-	bi(_i_EditBuffer__charPos_at_,    -1, 4, p(ptr), p(ptr), p(uint), p(uint)),
-	bi(_i_EditBuffer__charPtr_at_,    -1, 4, p(ptr), p(ptr), p(uint), p(uint)),
-	bi(_i_EditBuffer__getWord_,       -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__getLine_,       -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__getBOL_,        -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__getEOL_,        -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__getBOT,         -1, 2, p(ptr), p(ptr)),
-	bi(_i_EditBuffer__getEOT,         -1, 2, p(ptr), p(ptr)),
-	bi(_i_EditBuffer__readString_,    -1, 3, p(ptr), p(ptr), P(1, 2)),
-	bi(_i_EditBuffer__getChar_,       -1, 3, p(ptr), p(ptr), p(uint)),
-	bi(_i_EditBuffer__putChar_at_,    -1, 4, p(ptr), p(ptr), p(int), p(uint)),
-	bi(_i_EditBuffer__insertChar_at_, -1, 4, p(ptr), p(ptr), p(int), p(uint)),
-	bi(_i_EditBuffer__insertMsgBuf_at_, -1, 4, p(ptr), p(ptr), p(int), p(uint)),
-	bi(_i_EditBuffer__deleteText_,    -1, 3, p(ptr), p(ptr), P(1, 2)),
-	bi(_i_EditBuffer__countLines_,    -1, 3, p(ptr), p(ptr), P(1, 2)),
-	bi(_i_EditBuffer__search_for_direction_,	-1,
+	bi(_i_EditBuffer__init,           2, p(ptr), p(ptr)),
+	bi(_i_EditBuffer__initWithFile_,  3, p(ptr), p(ptr), p(string)),
+	bi(_i_EditBuffer__dealloc,        2, p(ptr), p(ptr)),
+	bi(_i_EditBuffer__nextChar_,      3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__prevChar_,      3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__nextNonSpace_,  3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__prevNonSpace_,  3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__isWord_,        3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__nextWord_,      3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__prevWord_,      3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__nextLine_,      3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__prevLine_,      3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__nextLine__,     4, p(ptr), p(ptr), p(uint), p(uint)),
+	bi(_i_EditBuffer__prevLine__,     4, p(ptr), p(ptr), p(uint), p(uint)),
+	bi(_i_EditBuffer__charPos_at_,    4, p(ptr), p(ptr), p(uint), p(uint)),
+	bi(_i_EditBuffer__charPtr_at_,    4, p(ptr), p(ptr), p(uint), p(uint)),
+	bi(_i_EditBuffer__getWord_,       3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__getLine_,       3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__getBOL_,        3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__getEOL_,        3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__getBOT,         2, p(ptr), p(ptr)),
+	bi(_i_EditBuffer__getEOT,         2, p(ptr), p(ptr)),
+	bi(_i_EditBuffer__readString_,    3, p(ptr), p(ptr), P(1, 2)),
+	bi(_i_EditBuffer__getChar_,       3, p(ptr), p(ptr), p(uint)),
+	bi(_i_EditBuffer__putChar_at_,    4, p(ptr), p(ptr), p(int), p(uint)),
+	bi(_i_EditBuffer__insertChar_at_, 4, p(ptr), p(ptr), p(int), p(uint)),
+	bi(_i_EditBuffer__insertMsgBuf_at_, 4, p(ptr), p(ptr), p(int), p(uint)),
+	bi(_i_EditBuffer__deleteText_,    3, p(ptr), p(ptr), P(1, 2)),
+	bi(_i_EditBuffer__countLines_,    3, p(ptr), p(ptr), P(1, 2)),
+	bi(_i_EditBuffer__search_for_direction_,
 						5, p(ptr), p(ptr), P(1, 2), p(string), p(int)),
-	bi(_i_EditBuffer__isearch_for_direction_,-1,
+	bi(_i_EditBuffer__isearch_for_direction_,
 						5, p(ptr), p(ptr), P(1, 2), p(string), p(int)),
-	bi(_i_EditBuffer__formatLine_from_into_width_highlight_colors_, -1,
+	bi(_i_EditBuffer__formatLine_from_into_width_highlight_colors_,
 						8, p(ptr), p(ptr),
 						p(uint), p(uint), p(ptr), p(uint), P(1, 2), P(1, 2)),
-	bi(_i_EditBuffer__modified,       -1, 2, p(ptr), p(ptr)),
-	bi(_i_EditBuffer__textSize,       -1, 2, p(ptr), p(ptr)),
-	bi(_i_EditBuffer__saveFile_,      -1, 3, p(ptr), p(ptr), p(string)),
+	bi(_i_EditBuffer__modified,       2, p(ptr), p(ptr)),
+	bi(_i_EditBuffer__textSize,       2, p(ptr), p(ptr)),
+	bi(_i_EditBuffer__saveFile_,      3, p(ptr), p(ptr), p(string)),
 	{}
 };
 
