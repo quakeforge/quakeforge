@@ -593,12 +593,34 @@ proc_compound (const expr_t *expr, rua_ctx_t *ctx)
 		comp->compound.type = proc_decl_type (expr->compound.type_expr, ctx);
 	}
 	for (auto ele = expr->compound.head; ele; ele = ele->next) {
-		auto src = expr_process (ele->expr, ctx);
+		auto src = ele->expr;
+		const expr_t *vector = nullptr;
+		if (!ele->designator && src && src->type == ex_assign
+			&& src->assign.dst->type == ex_vector) {
+			vector = src->assign.dst;
+			src = src->assign.src;
+		}
+		src = expr_process (src, ctx);
 		auto type = src ? get_type (src) : nullptr;
 		if (type && is_reference (type)) {
 			src = pointer_deref (src);
 		}
-		append_element (comp, new_element (src, ele->designator));
+		if (vector) {
+			bool error = false;
+			for (auto i = vector->vector.list.head; i; i = i->next) {
+				auto e = expr_process (i->expr, ctx);
+				error |= is_error (e);
+				if (!error) {
+					auto des = new_designator (nullptr, e);
+					append_element (comp, new_element (src, des));
+				}
+			}
+			if (error) {
+				return new_expr ();
+			}
+		} else {
+			append_element (comp, new_element (src, ele->designator));
+		}
 	}
 	if (comp->compound.type) {
 		auto type = comp->compound.type;

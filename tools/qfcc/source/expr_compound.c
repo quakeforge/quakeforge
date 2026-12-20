@@ -123,25 +123,53 @@ designator_field (const designator_t *des, const type_t *type)
 	return field;
 }
 
-static int
+typedef struct index_pair_s {
+	int         offset;
+	int         count;
+} index_pair_t;
+
+static bool
+check_index (const expr_t *ind, int array_count)
+{
+	if (!is_constant (ind)) {
+		error (ind, "non-constant designator index");
+		return false;
+	}
+	if (!is_integral (get_type (ind))) {
+		error (ind, "invalid designator index type");
+		return false;
+	}
+	int         index = expr_integral (ind);
+	if (index < 0 || index >= array_count) {
+		error (ind, "designator index out of bounds");
+		return false;
+	}
+	return true;
+}
+
+static index_pair_t
 designator_index (const designator_t *des, int ele_size, int array_count)
 {
+	const expr_t *beg = des->index;
+	const expr_t *end = nullptr;
 	if (des->field) {
 		error (des->field, "field designator in array initializer");
-		return -1;
-	} else if (!is_constant (des->index)) {
-		error (des->index, "non-constant designator index");
-		return -1;
-	} else if (!is_integral (get_type (des->index))) {
-		error (des->index, "invalid designator index type");
-		return -1;
+		return (index_pair_t) { -1, 1 };
+	} else if (des->index->type == ex_range) {
+		beg = des->index->range.beg;
+		end = des->index->range.end;
 	}
-	int         index = expr_integral (des->index);
-	if (index < 0 || index >= array_count) {
-		error (des->index, "designator index out of bounds");
-		return -1;
+	if (!check_index (beg, array_count)
+		|| (end && !check_index (end, array_count))) {
+		return (index_pair_t) { -1, 1 };
 	}
-	return index * ele_size;
+	int         index = expr_integral (beg);
+	int         count = end ? expr_integral (end) - index + 1 : 1;
+	if (count < 1) {
+		warning (end, "empty range specified");
+		count = 0;
+	}
+	return (index_pair_t) { index * ele_size, count };
 }
 
 static initstate_t
@@ -149,6 +177,7 @@ get_designated_offset (const type_t *type, const designator_t *des)
 {
 	int         offset = -1;
 	int         id = -1;
+	int         count = 1;
 	const type_t *ele_type = nullptr;
 	symbol_t   *field = 0;
 
@@ -167,7 +196,9 @@ get_designated_offset (const type_t *type, const designator_t *des)
 	} else if (is_array (type)) {
 		int         array_count = type->array.count;
 		ele_type = dereference_type (type);
-		offset = designator_index (des, type_size (ele_type), array_count);
+		auto pair = designator_index (des, type_size (ele_type), array_count);
+		offset = pair.offset;
+		count = pair.count;
 		id++;
 	} else if (is_algebra (type)) {
 		field = designator_field (des, type);
@@ -186,7 +217,9 @@ get_designated_offset (const type_t *type, const designator_t *des)
 			}
 		} else {
 			int         vec_width = type_width (type);
-			offset = designator_index (des, type_size (ele_type), vec_width);
+			auto pair = designator_index (des, type_size (ele_type), vec_width);
+			offset = pair.offset;
+			count = pair.count;
 		}
 		id++;
 	} else {
@@ -202,6 +235,7 @@ get_designated_offset (const type_t *type, const designator_t *des)
 		.type = ele_type,
 		.field = field,
 		.offset = offset,
+		.count = count,
 		.id = id,
 	};
 }
@@ -305,6 +339,9 @@ build_element_chain (element_chain_t *element_chain, const type_t *type,
 			// The element's type and offset were set internally
 			state.type = ele->type;
 			state.offset = ele->offset;
+			state.count = 1;
+		} else {
+			state.count = 1;
 		}
 		if (!state.type) {
 			break;
@@ -317,32 +354,33 @@ build_element_chain (element_chain_t *element_chain, const type_t *type,
 			break;
 		}
 
-		if (ele->expr && ele->expr->type == ex_compound) {
-			auto ec = element_chain;
-			expr_t *nested = nullptr;
-			if (ec->nested) {
-				nested = new_compound_init ();
-				nested->compound.nested = true;
-				nested->compound.type = state.type;
-				ec = &nested->compound;
-			}
-			build_element_chain (ec, state.type, ele->expr,
-								 base_offset + state.offset);
-			if (nested) {
-				add_element (element_chain, base_offset, state, nested);
-			}
-			state = next_field (state);
-		} else {
-			if (state.field && state.field->sy_type == sy_convert) {
-				auto init_element = state.field->convert.init_element;
-				state = init_element (element_chain, state, base_offset,
-									  ele->expr);
-			} else {
-				add_element (element_chain, base_offset, state, ele->expr);
+		while (state.count-- > 0) {
+			if (ele->expr && ele->expr->type == ex_compound) {
+				auto ec = element_chain;
+				expr_t *nested = nullptr;
+				if (ec->nested) {
+					nested = new_compound_init ();
+					nested->compound.nested = true;
+					nested->compound.type = state.type;
+					ec = &nested->compound;
+				}
+				build_element_chain (ec, state.type, ele->expr,
+									 base_offset + state.offset);
+				if (nested) {
+					add_element (element_chain, base_offset, state, nested);
+				}
 				state = next_field (state);
+			} else {
+				if (state.field && state.field->sy_type == sy_convert) {
+					auto init_element = state.field->convert.init_element;
+					state = init_element (element_chain, state, base_offset,
+										  ele->expr);
+				} else {
+					add_element (element_chain, base_offset, state, ele->expr);
+					state = next_field (state);
+				}
 			}
 		}
-
 
 		ele = ele->next;
 	}

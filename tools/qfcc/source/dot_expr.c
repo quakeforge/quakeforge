@@ -583,6 +583,22 @@ print_ptroffset (dstring_t *dstr, const expr_t *e, int level, set_t *printed,
 }
 
 static void
+print_range (dstring_t *dstr, const expr_t *e, int level, set_t *printed,
+			 const expr_t *next)
+{
+	int         indent = level * 2 + 2;
+
+	_print_expr (dstr, e->range.beg, level, printed, next);
+	_print_expr (dstr, e->range.end, level, printed, next);
+	dasprintf (dstr, "%*se_%p -> \"e_%p\"[label=\"b\"];\n", indent, "", e,
+			   e->range.beg);
+	dasprintf (dstr, "%*se_%p -> \"e_%p\"[label=\"e\"];\n", indent, "", e,
+			   e->range.end);
+	dasprintf (dstr, "%*se_%p [label=\"%s\\n%d\"];\n", indent, "", e,
+			   "...", e->loc.line);
+}
+
+static void
 print_subexpr (dstring_t *dstr, const expr_t *e, int level, set_t *printed,
 			   const expr_t *next)
 {
@@ -1139,6 +1155,7 @@ _print_expr (dstring_t *dstr, const expr_t *e, int level, set_t *printed,
 		[ex_process] = print_process,
 		[ex_bitfield] = print_bitfield,
 		[ex_ptroffset] = print_ptroffset,
+		[ex_range] = print_range,
 	};
 	int         indent = level * 2 + 2;
 

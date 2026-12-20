@@ -160,6 +160,7 @@ is_lvalue (const expr_t *expr)
 		case ex_process:
 		case ex_bitfield:
 		case ex_ptroffset:
+		case ex_range:
 			break;
 		case ex_cond:
 			return (is_lvalue (expr->cond.true_expr)

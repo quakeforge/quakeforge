@@ -95,6 +95,7 @@ typedef struct {
 	const type_t *type;
 	symbol_t   *field;
 	int         offset;
+	int         count;
 	int         id;
 } initstate_t;
 
@@ -468,6 +469,11 @@ typedef struct {
 	const type_t *type;
 } ex_ptroffset_t;
 
+typedef struct {
+	const expr_t *beg;
+	const expr_t *end;
+} ex_range_t;
+
 typedef struct expr_s {
 	expr_t     *next;
 	rua_loc_t   loc;			///< source location of expression
@@ -526,6 +532,7 @@ typedef struct expr_s {
 		ex_process_t process;			///< expression than needs processing
 		ex_bitfield_t bitfield;			///< bitfield insert/extract expression
 		ex_ptroffset_t ptroffset;		///< pointer offset expression
+		ex_range_t range;				///< expr ... expr expressions
 	};
 } expr_t;
 
@@ -690,6 +697,8 @@ bool build_element_chain (element_chain_t *element_chain, const type_t *type,
 						  const expr_t *eles, int base_offset);
 void free_element_chain (element_chain_t *element_chain);
 int num_elements (const expr_t *e) __attribute__((pure));
+
+const expr_t *new_range_expr (const expr_t *beg, const expr_t *end);
 
 /**	Create a new binary expression node.
 

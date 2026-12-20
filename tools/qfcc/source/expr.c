@@ -206,6 +206,8 @@ get_type (const expr_t *e)
 		case ex_ptroffset:
 			type = e->ptroffset.type;
 			break;
+		case ex_range:
+			return nullptr;
 		case ex_count:
 			internal_error (e, "invalid expression");
 	}
@@ -2227,6 +2229,9 @@ has_function_call (const expr_t *e)
 		case ex_ptroffset:
 			return (has_function_call (e->ptroffset.ptr)
 					|| has_function_call (e->ptroffset.offset));
+		case ex_range:
+			return (has_function_call (e->range.beg)
+					|| has_function_call (e->range.end));
 		case ex_count:
 			break;
 	}
@@ -2582,6 +2587,18 @@ new_visibility_expr (ex_vis_t visibility)
 	auto expr = new_expr ();
 	expr->type = ex_visibility;
 	expr->visibility = visibility;
+	return expr;
+}
+
+const expr_t *
+new_range_expr (const expr_t *beg, const expr_t *end)
+{
+	auto expr = new_expr ();
+	expr->type = ex_range;
+	expr->range = (ex_range_t) {
+		.beg = beg,
+		.end = end,
+	};
 	return expr;
 }
 
@@ -3088,6 +3105,9 @@ can_inline (const expr_t *expr, symbol_t *fsym)
 		case ex_ptroffset:
 			return (can_inline (expr->ptroffset.ptr, fsym)
 					&& can_inline (expr->ptroffset.offset, fsym));
+		case ex_range:
+			return (can_inline (expr->range.beg, fsym)
+					&& can_inline (expr->range.end, fsym));
 		case ex_def:
 		case ex_temp:
 		case ex_nil:

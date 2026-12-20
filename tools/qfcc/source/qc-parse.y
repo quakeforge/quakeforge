@@ -2328,6 +2328,11 @@ designator_spec
 	| '.' TYPE_NAME %prec LOW	{ $$ = new_designator ($2.sym, 0); }
 	| '.' NAME					{ $$ = new_designator ($2, 0); }
 	| index_expr				{ $$ = new_designator (0, $1); }
+	| '[' expr[beg] ELLIPSIS expr[end] ']'
+		{
+			auto range = new_range_expr ($beg, $end);
+			$$ = new_designator (nullptr, range);
+		}
 	;
 
 optional_comma
