@@ -325,7 +325,7 @@ glsl_R_DrawMesh (entity_t ent)
 						 strlen (model_name), model_name);
 	uint32_t c_animstate = ent.base + scene_animstate;
 	if (Ent_HasComponent (ent.id, c_animstate, ent.reg)) {
-		uint32_t num_joints = min (model->joints.count, 80);
+		uint32_t num_joints = min (model->joints.count, 80u);
 		auto anim = *(animstate_t **) Ent_GetComponent (ent.id, c_animstate,
 														ent.reg);
 		auto mp = qfa_matrix_palette (anim);

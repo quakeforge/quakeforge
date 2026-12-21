@@ -296,7 +296,7 @@ R_BuildLightMap_1 (const vec4f_t *transform, mod_brush_t *brush,
 	bl = blocklights;
 	dest = (byte *) blocklights;
 	for (i = 0; i < tmax * smax; i++) {
-		*dest++ = min (*bl >> lmshift, 255);
+		*dest++ = min (*bl >> lmshift, 255u);
 		bl++;
 	}
 
@@ -359,11 +359,11 @@ R_BuildLightMap_3 (const vec4f_t *transform, mod_brush_t *brush,
 	bl = blocklights;
 	dest = (byte *) blocklights;
 	for (i = 0; i < tmax * smax; i++) {
-		*dest++ = min (*bl >> lmshift, 255);
+		*dest++ = min (*bl >> lmshift, 255u);
 		bl++;
-		*dest++ = min (*bl >> lmshift, 255);
+		*dest++ = min (*bl >> lmshift, 255u);
 		bl++;
-		*dest++ = min (*bl >> lmshift, 255);
+		*dest++ = min (*bl >> lmshift, 255u);
 		bl++;
 	}
 
@@ -426,11 +426,11 @@ R_BuildLightMap_4 (const vec4f_t *transform, mod_brush_t *brush,
 	bl = blocklights;
 	dest = (byte *) blocklights;
 	for (i = 0; i < tmax * smax; i++) {
-		*dest++ = min (*bl >> lmshift, 255);
+		*dest++ = min (*bl >> lmshift, 255u);
 		bl++;
-		*dest++ = min (*bl >> lmshift, 255);
+		*dest++ = min (*bl >> lmshift, 255u);
 		bl++;
-		*dest++ = min (*bl >> lmshift, 255);
+		*dest++ = min (*bl >> lmshift, 255u);
 		bl++;
 		*dest++ = 255;
 	}

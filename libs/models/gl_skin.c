@@ -178,8 +178,8 @@ gl_Skin_Get (const tex_t *tex, const colormap_t *colormap,
 	// allow users to crunch sizes down even more if they want
 	swidth >>= gl_playermip;
 	sheight >>= gl_playermip;
-	swidth = max (swidth, 1);
-	sheight = max (sheight, 1);
+	swidth = max (swidth, 1u);
+	sheight = max (sheight, 1u);
 
 	tex_t wtex = *tex;
 	if (wtex.relative) {

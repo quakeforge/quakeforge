@@ -235,8 +235,8 @@ snd_paint_mono (int offs, channel_t *ch, float *sfx, unsigned count)
 	leftvol = ch->leftvol * VOLSCALE;
 	rightvol = ch->rightvol * VOLSCALE;
 
-	max_overpaint = max (abs (ch->phase),
-						 max (abs (ch->oldphase), max_overpaint));
+	max_overpaint = max ((unsigned) abs (ch->phase),
+						 max ((unsigned) abs (ch->oldphase), max_overpaint));
 
 	pair = snd_paintbuffer + offs;
 

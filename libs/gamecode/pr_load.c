@@ -250,7 +250,7 @@ PR_LoadProgsFile (progs_t *pr, QFile *file, int size)
 	pr->stack_size = align_size (pr->stack_size, 64);
 
 	// size of edict asked for by progs, but at least 1
-	pr->pr_edict_size = max (1, progs.entityfields);
+	pr->pr_edict_size = max (1u, progs.entityfields);
 	pr->pr_edict_size = align_size (pr->pr_edict_size, edict_alignment);
 	pr->pr_edict_area_size = pr->max_edicts * pr->pr_edict_size;
 	pr->pr_edict_area_size = align_size (pr->pr_edict_area_size, 64);

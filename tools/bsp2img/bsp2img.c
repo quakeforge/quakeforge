@@ -160,7 +160,7 @@ plotpoint (image_t *image, long xco, long yco, unsigned int color)
 
 	bigcol += color;
 
-	bigcol = min (bigcol, 255);
+	bigcol = min (bigcol, 255u);
 
 	image->image[yco * image->width + xco] = (eightbit) bigcol;
 

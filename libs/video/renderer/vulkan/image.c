@@ -239,8 +239,8 @@ QFV_GenerateMipMaps (qfv_device_t *device, VkCommandBuffer cmd,
 		},
 		.dstOffsets = {
 			[1] = {
-				.x = max (width >> 1, 1),
-				.y = max (height >> 1, 1),
+				.x = max (width >> 1, 1u),
+				.y = max (height >> 1, 1u),
 				.z = 1},
 		},
 	};

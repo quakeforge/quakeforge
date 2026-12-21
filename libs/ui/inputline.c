@@ -188,7 +188,6 @@ Con_ProcessInputLine (inputline_t *il, int ch)
 			il->scroll = i - (il->width - 2);
 		else
 			il->scroll = 0;
-		il->scroll = max (il->scroll, 0);
 	}
 	if (il->draw)
 		il->draw (il);

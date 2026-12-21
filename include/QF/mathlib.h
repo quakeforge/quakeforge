@@ -37,10 +37,20 @@
 #include "QF/qtypes.h"
 
 #ifndef max
-# define max(a,b) ((a) > (b) ? (a) : (b))
+# define max(a,b) ({ \
+		auto _a = a; \
+		auto _b = b; \
+		auto _c = (_a) > (_b) ? (_a) : (_b); \
+		_c; \
+	})
 #endif
 #ifndef min
-# define min(a,b) ((a) < (b) ? (a) : (b))
+# define min(a,b) ({ \
+		auto _a = a; \
+		auto _b = b; \
+		auto _c = (_a) < (_b) ? (_a) : (_b); \
+		_c; \
+	})
 #endif
 #ifndef bound
 # define bound(a,b,c) (max(a, min(b, c)))

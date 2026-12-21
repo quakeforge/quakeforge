@@ -1733,7 +1733,7 @@ Sbar_DrawCenterString (view_t view, unsigned remaining)
 	while (line_count-- > 0 && remaining > 0) {
 		line++;
 		const char *text = center_passage.text + line->text;
-		unsigned    count = min (40, line->size);
+		unsigned    count = min (40u, line->size);
 		x = abs.x + (len.x - count * 8) / 2;
 		count = min (count, remaining);
 		remaining -= count;

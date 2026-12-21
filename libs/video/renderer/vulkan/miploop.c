@@ -271,8 +271,8 @@ miploop_draw (const exprval_t **params, exprval_t *result, exprctx_t *ectx)
 		renderpass->label.name = name;
 		QFV_RunRenderPass (&tctx, renderpass, size.v[0], size.v[1]);
 
-		size.v[0] = max (size.v[0] >> 1, 1);
-		size.v[1] = max (size.v[1] >> 1, 1);
+		size.v[0] = max (size.v[0] >> 1, 1u);
+		size.v[1] = max (size.v[1] >> 1, 1u);
 	}
 	renderpass->beginInfo.framebuffer = 0;
 	for (int i = 0; i < count; i++) {

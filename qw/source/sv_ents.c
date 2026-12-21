@@ -791,7 +791,7 @@ SV_WriteEntitiesToClient (delta_t *delta, sizebuf_t *msg)
 
 	numnails = 0;
 
-	num_edicts = min (sv.num_edicts, 512);	//FIXME stupid protocol limit
+	num_edicts = min (sv.num_edicts, 512u);	//FIXME stupid protocol limit
 
 	for (e = MAX_CLIENTS + 1, ent = EDICT_NUM (&sv_pr_state, e);
 		 e < num_edicts; e++, ent = NEXT_EDICT (&sv_pr_state, ent)) {

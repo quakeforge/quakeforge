@@ -119,8 +119,8 @@ GLSL_Mipmap8BitTexture (const byte *src, unsigned width, unsigned height,
 	unsigned    mh = height >> 1;
 	unsigned    i, j;
 
-	mw = max (mw, 1);
-	mh = max (mh, 1);
+	mw = max (mw, 1u);
+	mh = max (mh, 1u);
 
 	for (j = 0; j < mh; j++) {
 		for (i = 0; i < mw; i++) {
@@ -162,14 +162,14 @@ GLSL_LoadQuakeMipTex (const texture_t *tex)
 		// the loop
 		swidth >>= 1;
 		sheight >>= 1;
-		swidth = max (swidth, 1);
-		sheight = max (sheight, 1);
+		swidth = max (swidth, 1u);
+		sheight = max (sheight, 1u);
 		if (buffer) {
 			unsigned    w = tex->width;
 			unsigned    h = tex->height;
 
-			w = max (w >> lod, 1);
-			h = max (h >> lod, 1);
+			w = max (w >> lod, 1u);
+			h = max (h >> lod, 1u);
 			GLSL_Resample8BitTexture (data + tex->offsets[lod], w, h,
 									buffer, swidth, sheight);
 			scaled = buffer;
@@ -188,8 +188,8 @@ GLSL_LoadQuakeMipTex (const texture_t *tex)
 			GLSL_Mipmap8BitTexture (scaled, swidth, sheight, mip);
 			swidth >>= 1;
 			sheight >>= 1;
-			swidth = max (swidth, 1);
-			sheight = max (sheight, 1);
+			swidth = max (swidth, 1u);
+			sheight = max (sheight, 1u);
 			qfeglTexImage2D (GL_TEXTURE_2D, lod, GL_LUMINANCE, swidth, sheight,
 							 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, mip);
 			scaled = mip;

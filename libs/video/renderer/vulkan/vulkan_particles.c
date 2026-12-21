@@ -61,7 +61,7 @@
 #include "vid_vulkan.h"
 
 //FIXME make dynamic
-#define MaxParticles 2048
+#define MaxParticles 2048u
 
 static void
 create_buffers (vulkan_ctx_t *ctx)

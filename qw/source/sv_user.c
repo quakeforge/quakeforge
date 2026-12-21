@@ -2256,6 +2256,6 @@ OutofBandPrintf (netadr_t where, const char *fmt, ...)
 	davsprintf (send, fmt, argptr);
 	va_end (argptr);
 
-	len = min (send->size, 1024);
+	len = min (send->size, 1024u);
 	Netchan_SendPacket (len, send->str, where);
 }

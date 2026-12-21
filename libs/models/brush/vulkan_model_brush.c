@@ -248,8 +248,8 @@ transfer_texture (texture_t *tx, VkImage image, qfv_packet_t *packet,
 	dfunc->vkCmdPipelineBarrier2 (packet->cmd, &dep);
 	if (levelCount < mip) {
 		mip -= levelCount;
-		width = max (width >> levelCount, 1);
-		height = max (height >> levelCount, 1);
+		width = max (width >> levelCount, 1u);
+		height = max (height >> levelCount, 1u);
 		QFV_GenerateMipMaps (device, packet->cmd, image, levelCount, mip,
 							 width, height, layers);
 	}
