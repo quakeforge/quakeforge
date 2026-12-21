@@ -342,7 +342,9 @@ extern byte crosshair_data[];
 
 //NOTE: This is packed 8x8 bitmap data, one byte per scanline, 8 scanlines
 ////per character. Also, it is NOT the quake font, but the IBM charset.
-extern byte font8x8_data[];
+extern const byte font8x8_data[];
+// cp437 is the IBM charset
+extern const uint32_t cp437_to_unicode[256];
 
 struct qpic_s *Draw_CrosshairPic (void);
 struct qpic_s *Draw_Font8x8Pic (void);

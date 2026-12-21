@@ -1388,7 +1388,7 @@ create_notexture (vulkan_ctx_t *ctx, qfv_packet_t *packet, qfv_resobj_t *res)
 	int         x = 4;
 	int         y = 4;
 	for (const char *c = missing; *c; c++) {
-		byte       *bitmap = font8x8_data + *c * 8;
+		const byte *bitmap = font8x8_data + *c * 8;
 		for (int l = 0; l < 8; l++) {
 			byte        d = *bitmap++;
 			for (int b = 0; b < 8; b++) {
