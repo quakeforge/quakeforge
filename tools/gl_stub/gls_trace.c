@@ -517,7 +517,19 @@ trace_glUniform1i (GLint location, GLint x)
 }
 
 void
+trace_glUniform1ui (GLint location, GLuint x)
+{
+	TRACE;
+}
+
+void
 trace_glUniform1iv (GLint location, GLsizei count, const GLint* v)
+{
+	TRACE;
+}
+
+void
+trace_glUniform1uiv (GLint location, GLsizei count, const GLuint* v)
 {
 	TRACE;
 }
@@ -607,6 +619,12 @@ trace_glUniformMatrix3fv (GLint location, GLsizei count, GLboolean transpose, co
 }
 
 void
+trace_glUniformMatrix3x4fv (GLint location, GLsizei count, GLboolean transpose, const GLfloat* value)
+{
+	TRACE;
+}
+
+void
 trace_glUniformMatrix4fv (GLint location, GLsizei count, GLboolean transpose, const GLfloat* value)
 {
 	TRACE;
@@ -674,6 +692,12 @@ trace_glVertexAttrib4fv (GLuint indx, const GLfloat* values)
 
 void
 trace_glVertexAttribPointer (GLuint indx, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const GLvoid* ptr)
+{
+	TRACE;
+}
+
+void
+trace_glVertexAttribIPointer (GLuint indx, GLint size, GLenum type, GLsizei stride, const GLvoid* ptr)
 {
 	TRACE;
 }

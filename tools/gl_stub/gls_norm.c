@@ -448,7 +448,17 @@ norm_glUniform1i (GLint location, GLint x)
 }
 
 void
+norm_glUniform1ui (GLint location, GLuint x)
+{
+}
+
+void
 norm_glUniform1iv (GLint location, GLsizei count, const GLint* v)
+{
+}
+
+void
+norm_glUniform1uiv (GLint location, GLsizei count, const GLuint* v)
 {
 }
 
@@ -523,6 +533,11 @@ norm_glUniformMatrix3fv (GLint location, GLsizei count, GLboolean transpose, con
 }
 
 void
+norm_glUniformMatrix3x4fv (GLint location, GLsizei count, GLboolean transpose, const GLfloat* value)
+{
+}
+
+void
 norm_glUniformMatrix4fv (GLint location, GLsizei count, GLboolean transpose, const GLfloat* value)
 {
 }
@@ -579,6 +594,11 @@ norm_glVertexAttrib4fv (GLuint indx, const GLfloat* values)
 
 void
 norm_glVertexAttribPointer (GLuint indx, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const GLvoid* ptr)
+{
+}
+
+void
+norm_glVertexAttribIPointer (GLuint indx, GLint size, GLenum type, GLsizei stride, const GLvoid* ptr)
 {
 }
 
