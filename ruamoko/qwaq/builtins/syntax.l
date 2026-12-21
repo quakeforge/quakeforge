@@ -57,7 +57,9 @@
 
 #define YYSTYPE int
 #define YYLTYPE qwaq_loc_t
+#define YY_EXTRA_TYPE void *
 
+YY_EXTRA_TYPE yyget_extra  (yyscan_t yyscanner) __attribute__((pure));
 int yyget_lineno (yyscan_t yyscanner) __attribute__((pure));
 int yyget_column (yyscan_t yyscanner) __attribute__((pure));
 YYSTYPE *yyget_lval (yyscan_t yyscanner) __attribute__((pure));
