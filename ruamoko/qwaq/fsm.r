@@ -112,7 +112,6 @@ string PR_FunctionName (uint);//hiding in PropertyList.r
 - (bool)evaluate
 {
 	return [checkCondition test];
-	return false;
 }
 @end
 
