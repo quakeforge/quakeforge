@@ -87,6 +87,7 @@ static cvar_t r_particles_nearclip_cvar = {
 static void
 R_MaxParticlesCheck (void)
 {
+	qfZoneScoped (true);
 	psystem_t  *ps = &r_psystem;//FIXME
 	unsigned    maxparticles = 0;
 
@@ -115,24 +116,28 @@ R_MaxParticlesCheck (void)
 static void
 r_particles_nearclip_f (void *data, const cvar_t *cvar)
 {
+	qfZoneScoped (true);
 	r_particles_nearclip = bound (r_nearclip, r_particles_nearclip, r_farclip);
 }
 
 static void
 r_particles_f (void *data, const cvar_t *cvar)
 {
+	qfZoneScoped (true);
 	R_MaxParticlesCheck ();
 }
 
 static void
 r_particles_max_f (void *data, const cvar_t *cvar)
 {
+	qfZoneScoped (true);
 	R_MaxParticlesCheck ();
 }
 
 void
 R_Particles_Init_Cvars (void)
 {
+	qfZoneScoped (true);
 	Cvar_Register (&r_particles_cvar, r_particles_f, 0);
 	Cvar_Register (&r_particles_max_cvar, r_particles_max_f, 0);
 	Cvar_Register (&r_particles_nearclip_cvar, r_particles_nearclip_f, 0);
@@ -141,6 +146,7 @@ R_Particles_Init_Cvars (void)
 void
 R_Particles_Init (ecs_registry_t *reg)
 {
+	qfZoneScoped (true);
 	pemitter_sys = (ecs_system_t) {
 		.reg = reg,
 		.base = ECS_RegisterComponents (reg, pemitter_components,
@@ -152,6 +158,7 @@ R_Particles_Init (ecs_registry_t *reg)
 void
 R_Particles_NewScene (scene_t *scene)
 {
+	qfZoneScoped (true);
 	if (scene) {
 		scene_sys = (ecs_system_t) {
 			.reg = scene->reg,
@@ -166,6 +173,7 @@ R_Particles_NewScene (scene_t *scene)
 void
 R_ClearParticles (void)
 {
+	qfZoneScoped (true);
 	psystem_t  *ps = &r_psystem;//FIXME
 	ps->numparticles = 0;
 }
@@ -173,6 +181,7 @@ R_ClearParticles (void)
 static void
 psystem_run (psystem_t *ps, float dT)
 {
+	qfZoneScoped (true);
 	vec4f_t     center = ps->center;
 	float       gravity = ps->gravity;
 	float       min_dist = ps->min_dist * ps->min_dist;
@@ -215,6 +224,7 @@ psystem_run (psystem_t *ps, float dT)
 
 static inline int psystem_new (psystem_t *ps)
 {
+	qfZoneScoped (true);
 	if (ps->numparticles >= ps->maxparticles) {
 		return -1;
 	}
@@ -224,6 +234,7 @@ static inline int psystem_new (psystem_t *ps)
 static inline bool
 pemitter_update (pemitter_t *emitter, float dT)
 {
+	qfZoneScoped (true);
 	if (emitter->rate <= 0) {
 		return false;
 	}
@@ -233,6 +244,7 @@ pemitter_update (pemitter_t *emitter, float dT)
 static inline uint32_t
 pemitter_count (pemitter_t *emitter, float dT)
 {
+	qfZoneScoped (true);
 	if (emitter->rate <= 0) {
 		return -emitter->rate;
 	}
@@ -249,6 +261,7 @@ static inline particle_t *
 spawn_particle (psystem_t *ps, peparticle_t *particle,
 				int ramp_base, int ramp_range)
 {
+	qfZoneScoped (true);
 	int pind = psystem_new (ps);
 	if (pind < 0) {
 		return nullptr;
@@ -279,6 +292,7 @@ spawn_particle (psystem_t *ps, peparticle_t *particle,
 static vec4f_t
 part_vel (vec3_t vel_scale)
 {
+	qfZoneScoped (true);
 	vec4f_t vel = {};
 	for (int i = 0; i < 3; i++) {
 		if (vel_scale[i]) {
@@ -291,6 +305,7 @@ part_vel (vec3_t vel_scale)
 static bool
 pemit_plane (ecs_system_t *sys, ecs_pool_t *pool, uint32_t ind, float dT)
 {
+	qfZoneScoped (true);
 	auto plane = &((pe_plane_t *) pool->data) [ind];
 	psystem_t  *ps = &r_psystem;//FIXME
 	uint32_t count = pemitter_count (&plane->base, dT);
@@ -347,6 +362,7 @@ pemit_plane (ecs_system_t *sys, ecs_pool_t *pool, uint32_t ind, float dT)
 void
 R_Particles_RunEmitters (float dT)
 {
+	qfZoneScoped (true);
 	static pemitter_func_f emit_func[pemitter_comp_count] = {
 		[pemitter_plane] = pemit_plane,
 	};
@@ -366,6 +382,7 @@ R_Particles_RunEmitters (float dT)
 void
 R_RunParticles (float dT)
 {
+	qfZoneScoped (true);
 	psystem_t  *ps = &r_psystem;//FIXME
 	psystem_run (ps, dT);
 }

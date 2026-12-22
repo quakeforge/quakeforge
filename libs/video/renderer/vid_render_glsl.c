@@ -270,6 +270,7 @@ glsl_begin_frame (void)
 static void
 glsl_render_view (void)
 {
+	qfZoneScoped (true);
 	qfeglClear (GL_DEPTH_BUFFER_BIT);
 	glsl_R_RenderView ();
 	glsl_R_RenderEntities (r_ent_queue);

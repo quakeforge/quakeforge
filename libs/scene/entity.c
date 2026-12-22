@@ -65,6 +65,7 @@ EntQueue_Delete (entqueue_t *queue)
 void
 EntQueue_Clear (entqueue_t *queue)
 {
+	qfZoneScoped (true);
 	for (int i = 0; i < queue->num_queues; i++) {
 		queue->ent_queues[i].size = 0;
 	}

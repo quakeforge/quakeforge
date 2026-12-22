@@ -56,6 +56,7 @@ static int r_dlightframecount;
 int
 R_FindNearLights (vec4f_t pos, int count, dlight_t **lights)
 {
+	qfZoneScoped (true);
 	float      *scores = alloca (count * sizeof (float));
 	float       score;
 	int         num = 0;
@@ -109,6 +110,7 @@ R_FindNearLights (vec4f_t pos, int count, dlight_t **lights)
 void
 R_AnimateLight (void)
 {
+	qfZoneScoped (true);
 	int         i, j, k;
 
 	if (!r_data->lightstyle) {
@@ -139,6 +141,7 @@ static inline void
 real_mark_surfaces (float dist, msurface_t *surf, vec4f_t lightorigin,
 					dlight_t *light, unsigned lightnum)
 {
+	qfZoneScoped (true);
 	float      dist2, is, it;
 	float      maxdist = light->radius * light->radius;
 	vec3_t     impact;
@@ -177,6 +180,7 @@ static inline void
 mark_surfaces (msurface_t *surf, vec4f_t lightorigin, dlight_t *light,
 			   int lightnum)
 {
+	qfZoneScoped (true);
 	float      dist;
 
 	dist = PlaneDiff(lightorigin, surf->plane);
@@ -195,6 +199,7 @@ void
 R_RecursiveMarkLights (const mod_brush_t *brush, vec4f_t lightorigin,
 					   dlight_t *light, int lightnum, int node_id)
 {
+	qfZoneScoped (true);
 	unsigned    i;
 	float       ndist, maxdist;
 	msurface_t *surf;
@@ -247,6 +252,7 @@ static void
 R_MarkLights (vec4f_t lightorigin, dlight_t *light, int lightnum,
 			  const visstate_t *visstate)
 {
+	qfZoneScoped (true);
 	const auto leaf_visframes = visstate->leaf_visframes;
 	const auto face_visframes = visstate->face_visframes;
 	const auto vis_frame = visstate->vis_frame;
@@ -303,6 +309,7 @@ R_MarkLights (vec4f_t lightorigin, dlight_t *light, int lightnum,
 void
 R_PushDlights (const vec3_t entorigin, const visstate_t *visstate)
 {
+	qfZoneScoped (true);
 	r_dlightframecount = r_framecount;
 
 	if (!r_dlight_lightmap || !visstate)
@@ -326,6 +333,7 @@ vec3_t      lightspot;
 static int
 calc_lighting_1 (msurface_t  *surf, int ds, int dt)
 {
+	qfZoneScoped (true);
 	int         se_s = ((surf->extents[0] >> 4) + 1);
 	int         se_t = ((surf->extents[0] >> 4) + 1);
 	int         se_size = se_s * se_t;
@@ -358,6 +366,7 @@ calc_lighting_1 (msurface_t  *surf, int ds, int dt)
 static int
 calc_lighting_3 (msurface_t  *surf, int ds, int dt)
 {
+	qfZoneScoped (true);
 	int         se_s = ((surf->extents[0] >> 4) + 1);
 	int         se_t = ((surf->extents[0] >> 4) + 1);
 	int         se_size = se_s * se_t * 3;
@@ -390,6 +399,7 @@ static int
 RecursiveLightPoint (mod_brush_t *brush, int node_id, vec4f_t start,
 					 vec4f_t end)
 {
+	qfZoneScoped (true);
 	unsigned    i;
 	int         r, s, t, ds, dt, side;
 	float       front, back, frac;
@@ -461,6 +471,7 @@ loop:
 int
 R_LightPoint (mod_brush_t *brush, vec4f_t p)
 {
+	qfZoneScoped (true);
 	if (!brush->lightdata) {
 		// allow dlights to have some effect, so don't go /quite/ fullbright
 		ambientcolor[2] = ambientcolor[1] = ambientcolor[0] = 200;
@@ -479,6 +490,7 @@ R_LightPoint (mod_brush_t *brush, vec4f_t p)
 void
 R_Setup_Lighting (entity_t ent, alight_t *lighting)
 {
+	qfZoneScoped (true);
 	float       minlight = 0;
 	int         j;
 	// FIXME: remove and do real lighting

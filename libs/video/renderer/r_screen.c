@@ -116,6 +116,7 @@ static mat4f_t box_rotations[] = {
 static void
 set_vrect (const vrect_t *vrectin, vrect_t *vrect, int lineadj)
 {
+	qfZoneScoped (true);
 	float       size;
 	int         h;
 
@@ -148,6 +149,7 @@ set_vrect (const vrect_t *vrectin, vrect_t *vrect, int lineadj)
 void//FIXME remove when sw warp is cleaned up
 R_SetVrect (const vrect_t *vrectin, vrect_t *vrect, int lineadj)
 {
+	qfZoneScoped (true);
 	set_vrect (vrectin, vrect, lineadj);
 	SCR_SetFOV (scr_fov);
 }
@@ -155,6 +157,7 @@ R_SetVrect (const vrect_t *vrectin, vrect_t *vrect, int lineadj)
 void
 SCR_SetFOV (float fov)
 {
+	qfZoneScoped (true);
 
 	refdef_t   *refdef = r_data->refdef;
 
@@ -174,6 +177,7 @@ SCR_SetFOV (float fov)
 static void
 SCR_CalcRefdef (void)
 {
+	qfZoneScoped (true);
 	r_data->vid->recalc_refdef = 0;
 
 	// force a background redraw
@@ -186,6 +190,7 @@ SCR_CalcRefdef (void)
 static void
 render_scene (void)
 {
+	qfZoneScoped (true);
 	EntQueue_Clear (r_ent_queue);
 	r_funcs->render_view ();
 	r_funcs->draw_particles (&r_psystem);
@@ -198,6 +203,7 @@ render_scene (void)
 static void
 swizzle_camera (refdef_t *refdef)
 {
+	qfZoneScoped (true);
 	// FIXME pre-rotate the camera 90 degrees about the z axis such that the
 	// camera forward vector (camera Y) points along the world +X axis and the
 	// camera right vector (camera X) points along the world -Y axis. This
@@ -214,6 +220,7 @@ swizzle_camera (refdef_t *refdef)
 static void
 render_side (int side)
 {
+	qfZoneScoped (true);
 	mat4f_t     camera;
 	mat4f_t     camera_inverse;
 	mat4f_t     rotinv;
@@ -238,6 +245,7 @@ render_side (int side)
 void
 SCR_UpdateScreen_legacy (SCR_Func *scr_funcs, void *scrf_data)
 {
+	qfZoneScoped (true);
 	R_RunParticles (r_data->frametime);
 	if (scr_fisheye && !fisheye_cube_map) {
 		fisheye_cube_map = r_funcs->create_cube_map (r_data->vid->height);
@@ -356,6 +364,7 @@ SCR_UpdateScreen (transform_t camera, double realtime, SCR_Func *scr_funcs,
 static void
 update_vrect (void)
 {
+	qfZoneScoped (true);
 	r_data->vid->recalc_refdef = 1;
 
 	vrect_t     vrect;
@@ -373,6 +382,7 @@ update_vrect (void)
 void
 SCR_SetFullscreen (bool fullscreen)
 {
+	qfZoneScoped (true);
 	if (r_data->force_fullscreen == fullscreen) {
 		return;
 	}
@@ -384,6 +394,7 @@ SCR_SetFullscreen (bool fullscreen)
 void
 SCR_SetBottomMargin (int lines)
 {
+	qfZoneScoped (true);
 	r_data->lineadj = lines;
 	update_vrect ();
 }
@@ -396,6 +407,7 @@ typedef struct scr_capture_s {
 static void
 scr_write_caputre (tex_t *tex, void *data)
 {
+	qfZoneScoped (true);
 	scr_capture_t *cap = data;
 
 	if (tex) {
@@ -413,6 +425,7 @@ scr_write_caputre (tex_t *tex, void *data)
 static void
 ScreenShot_f (void)
 {
+	qfZoneScoped (true);
 	dstring_t  *name = dstring_new ();
 	QFile      *file;
 
@@ -438,6 +451,7 @@ ScreenShot_f (void)
 static void
 SCR_SizeUp_f (void)
 {
+	qfZoneScoped (true);
 	if (scr_viewsize < 120) {
 		scr_viewsize = scr_viewsize + 10;
 		r_data->vid->recalc_refdef = 1;
@@ -452,6 +466,7 @@ SCR_SizeUp_f (void)
 static void
 SCR_SizeDown_f (void)
 {
+	qfZoneScoped (true);
 	scr_viewsize = scr_viewsize - 10;
 	r_data->vid->recalc_refdef = 1;
 }
@@ -459,12 +474,14 @@ SCR_SizeDown_f (void)
 static void
 viewsize_listener (void *data, const cvar_t *cvar)
 {
+	qfZoneScoped (true);
 	update_vrect ();
 }
 
 static void
 vidsize_listener (void *data, const viddef_t *vdef)
 {
+	qfZoneScoped (true);
 	update_vrect ();
 	if (fisheye_cube_map) {
 		r_funcs->destroy_frame_buffer (fisheye_cube_map);
@@ -480,6 +497,7 @@ vidsize_listener (void *data, const viddef_t *vdef)
 void
 SCR_Init (memhunk_t *hunk)
 {
+	qfZoneScoped (true);
 	//r_data->scr_view->xlen = r_data->vid->width;
 	//r_data->scr_view->ylen = r_data->vid->height;
 
@@ -502,6 +520,7 @@ SCR_Init (memhunk_t *hunk)
 void
 SCR_Shutdown (void)
 {
+	qfZoneScoped (true);
 	EntQueue_Delete (r_ent_queue);
 }
 

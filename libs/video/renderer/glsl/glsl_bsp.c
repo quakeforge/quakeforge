@@ -262,6 +262,7 @@ typedef struct glslbspctx_s {
 static inline type *												\
 get_##name (void)													\
 {																	\
+	qfZoneScoped (true);											\
 	type       *ele;												\
 	if (!free_##name##s) {											\
 		int         i;												\
@@ -279,6 +280,7 @@ get_##name (void)													\
 static inline void													\
 release_##name##s (void)											\
 {																	\
+	qfZoneScoped (true);											\
 	if (name##s) {													\
 		*name##s_tail = free_##name##s;								\
 		free_##name##s = name##s;									\
@@ -295,6 +297,7 @@ GET_RELEASE (instsurf_t, instsurf)
 static void
 glsl_R_AddTexture (texture_t *tx)
 {
+	qfZoneScoped (true);
 	int         i;
 	if (r_num_texture_chains == max_texture_chains) {
 		max_texture_chains += 64;
@@ -314,6 +317,7 @@ glsl_R_AddTexture (texture_t *tx)
 static void
 glsl_R_InitSurfaceChains (mod_brush_t *brush)
 {
+	qfZoneScoped (true);
 	release_static_instsurfs ();
 	release_instsurfs ();
 
@@ -326,6 +330,7 @@ glsl_R_InitSurfaceChains (mod_brush_t *brush)
 static inline void
 clear_tex_chain (glsltex_t *tex)
 {
+	qfZoneScoped (true);
 	tex->tex_chain = 0;
 	tex->tex_chain_tail = &tex->tex_chain;
 	tex->elechain = 0;
@@ -335,6 +340,7 @@ clear_tex_chain (glsltex_t *tex)
 static void
 clear_texture_chains (void)
 {
+	qfZoneScoped (true);
 	int			i;
 
 	for (i = 0; i < r_num_texture_chains; i++) {
@@ -351,6 +357,7 @@ clear_texture_chains (void)
 void
 glsl_R_ClearElements (void)
 {
+	qfZoneScoped (true);
 	release_elechains ();
 	release_elementss ();
 }
@@ -358,6 +365,7 @@ glsl_R_ClearElements (void)
 static void
 update_lightmap (glslbspctx_t *bctx, msurface_t *surf)
 {
+	qfZoneScoped (true);
 	int         maps;
 
 	for (maps = 0; maps < MAXLIGHTMAPS && surf->styles[maps] != 255; maps++)
@@ -374,6 +382,7 @@ dynamic:
 static inline void
 chain_surface (glslbspctx_t *bctx, msurface_t *surf)
 {
+	qfZoneScoped (true);
 	instsurf_t *is;
 
 	if (surf->flags & (SURF_DRAWSKY | SURF_DRAWBACKGROUND)) {
@@ -401,6 +410,7 @@ chain_surface (glslbspctx_t *bctx, msurface_t *surf)
 static void
 register_textures (mod_brush_t *brush)
 {
+	qfZoneScoped (true);
 	texture_t  *tex;
 
 	for (unsigned i = 0; i < brush->numtextures; i++) {
@@ -414,6 +424,7 @@ register_textures (mod_brush_t *brush)
 static void
 glsl_R_ClearTextures (void)
 {
+	qfZoneScoped (true);
 	r_num_texture_chains = 0;
 }
 
@@ -448,6 +459,7 @@ glsl_R_RegisterTextures (model_t **models, int num_models)
 static elechain_t *
 add_elechain (glsltex_t *tex, int model_index)
 {
+	qfZoneScoped (true);
 	elechain_t *ec;
 
 	ec = get_elechain ();
@@ -464,6 +476,7 @@ static void
 build_surf_displist (model_t **models, msurface_t *surf, int base,
 					 dstring_t *vert_list)
 {
+	qfZoneScoped (true);
 	mod_brush_t *brush;
 	if (surf->model_index < 0) {
 		brush = models[-surf->model_index - 1]->brush;
@@ -656,6 +669,7 @@ glsl_R_BuildDisplayLists (model_t **models, int num_models)
 static void
 R_DrawBrushModel (entity_t e)
 {
+	qfZoneScoped (true);
 	float       dot, radius;
 	auto renderer = Entity_GetRenderer (e);
 	model_t    *model = renderer->model;
@@ -729,6 +743,7 @@ R_DrawBrushModel (entity_t e)
 static inline void
 visit_leaf (uint32_t leafnum)
 {
+	qfZoneScoped (true);
 	// deal with model fragments in this leaf
 	R_StoreEfrags (r_refdef.scene, leafnum);
 }
@@ -737,6 +752,7 @@ visit_leaf (uint32_t leafnum)
 static inline int
 get_side (mnode_t *node)
 {
+	qfZoneScoped (true);
 	// find the node side on which we are
 	vec4f_t     org = r_refdef.frame.position;
 
@@ -746,6 +762,7 @@ get_side (mnode_t *node)
 static inline void
 visit_node (glslbspctx_t *bctx, mnode_t *node, int side)
 {
+	qfZoneScoped (true);
 	int         c;
 	msurface_t *surf;
 
@@ -776,6 +793,7 @@ visit_node (glslbspctx_t *bctx, mnode_t *node, int side)
 static inline int
 test_node (glslbspctx_t *bctx, int node_id)
 {
+	qfZoneScoped (true);
 	if (node_id < 0)
 		return 0;
 	auto visstate = bctx->brush->visstate;
@@ -790,6 +808,7 @@ test_node (glslbspctx_t *bctx, int node_id)
 static void
 R_VisitWorldNodes (glslbspctx_t *bctx)
 {
+	qfZoneScoped (true);
 	typedef struct {
 		int         node_id;
 		int         side;
@@ -850,6 +869,7 @@ static void
 draw_elechain (elechain_t *ec, int matloc, int vertloc, int tlstloc,
 			   int colloc)
 {
+	qfZoneScoped (true);
 	mat4f_t     mat;
 	elements_t *el;
 	int         count;
@@ -890,6 +910,7 @@ draw_elechain (elechain_t *ec, int matloc, int vertloc, int tlstloc,
 static void
 bsp_begin (void)
 {
+	qfZoneScoped (true);
 	quat_t      fog;
 
 	default_color[3] = 1;
@@ -930,6 +951,7 @@ bsp_begin (void)
 static void
 bsp_end (void)
 {
+	qfZoneScoped (true);
 	qfeglDisableVertexAttribArray (quake_bsp.vertex.location);
 	qfeglDisableVertexAttribArray (quake_bsp.tlst.location);
 
@@ -946,6 +968,7 @@ bsp_end (void)
 static void
 turb_begin (void)
 {
+	qfZoneScoped (true);
 	quat_t      fog;
 
 	default_color[3] = bound (0, r_wateralpha, 1);
@@ -983,6 +1006,7 @@ turb_begin (void)
 static void
 turb_end (void)
 {
+	qfZoneScoped (true);
 	qfeglDisableVertexAttribArray (quake_turb.vertex.location);
 	qfeglDisableVertexAttribArray (quake_turb.tlst.location);
 
@@ -997,6 +1021,7 @@ turb_end (void)
 static void
 spin (mat4_t mat)
 {
+	qfZoneScoped (true);
 	quat_t      q;
 	mat4_t      m;
 	float       blend;
@@ -1019,6 +1044,7 @@ spin (mat4_t mat)
 static void
 sky_set_control (bool is_background)
 {
+	qfZoneScoped (true);
 	uint32_t control = 0;
 	if (sky_loaded) {
 		control |= sky_is_box ? 2 : 4;
@@ -1032,6 +1058,7 @@ sky_set_control (bool is_background)
 static void
 sky_begin (void)
 {
+	qfZoneScoped (true);
 	mat4_t      mat;
 	quat_t      fog;
 
@@ -1091,6 +1118,7 @@ sky_begin (void)
 static void
 sky_end (void)
 {
+	qfZoneScoped (true);
 	qfeglDisableVertexAttribArray (quake_sky.vertex.location);
 
 	qfeglActiveTexture (GL_TEXTURE0 + 0);
@@ -1108,6 +1136,7 @@ static inline void
 add_surf_elements (glsltex_t *tex, instsurf_t *is,
 				   elechain_t **ec, elements_t **el)
 {
+	qfZoneScoped (true);
 	msurface_t *surf = is->surface;
 	glslpoly_t *poly = (glslpoly_t *) surf->polys;
 
@@ -1146,6 +1175,7 @@ add_surf_elements (glsltex_t *tex, instsurf_t *is,
 static void
 build_tex_elechain (glsltex_t *tex)
 {
+	qfZoneScoped (true);
 	instsurf_t *is;
 	elechain_t *ec = 0;
 	elements_t *el = 0;
@@ -1158,6 +1188,7 @@ build_tex_elechain (glsltex_t *tex)
 void
 glsl_R_DrawWorld (void)
 {
+	qfZoneScoped (true);
 	animation_t animation = {};
 	glslbspctx_t bctx = { };
 	int         i;
@@ -1211,6 +1242,7 @@ glsl_R_DrawWorld (void)
 void
 glsl_R_DrawWaterSurfaces (void)
 {
+	qfZoneScoped (true);
 	instsurf_t *is;
 	msurface_t *surf;
 	glsltex_t  *tex = 0;
@@ -1257,6 +1289,7 @@ glsl_R_DrawWaterSurfaces (void)
 void
 glsl_R_DrawSky (void)
 {
+	qfZoneScoped (true);
 	instsurf_t *is;
 	msurface_t *surf;
 	glsltex_t  *tex = 0;
@@ -1331,6 +1364,7 @@ glsl_R_DrawSky (void)
 void
 glsl_R_InitBsp (void)
 {
+	qfZoneScoped (true);
 	shader_t   *vert_shader, *frag_shader;
 	int         vert;
 	int         frag;
@@ -1392,6 +1426,7 @@ glsl_R_InitBsp (void)
 void
 glsl_R_ShutdownBsp (void)
 {
+	qfZoneScoped (true);
 	free (r_texture_chains);
 	r_texture_chains = 0;
 }
@@ -1399,6 +1434,7 @@ glsl_R_ShutdownBsp (void)
 static inline __attribute__((const)) int
 is_pow2 (unsigned x)
 {
+	qfZoneScoped (true);
 	int         count;
 
 	for (count = 0; x; x >>= 1)
@@ -1416,6 +1452,7 @@ is_pow2 (unsigned x)
 static void
 copy_sub_tex (tex_t *src, int x, int y, tex_t *dst)
 {
+	qfZoneScoped (true);
 	int         dstbytes;
 	int         srcbytes;
 	int         i;
@@ -1432,6 +1469,7 @@ copy_sub_tex (tex_t *src, int x, int y, tex_t *dst)
 void
 glsl_R_LoadSkys (const char *sky)
 {
+	qfZoneScoped (true);
 	const char *name;
 	int         i;
 	tex_t      *tex;

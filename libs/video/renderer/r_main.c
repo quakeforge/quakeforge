@@ -74,6 +74,7 @@ byte        color_black[4] = { 0, 0, 0, 0 };		// alpha will be explicitly set
 static inline int
 SignbitsForPlane (plane_t *out)
 {
+	qfZoneScoped (true);
 	int		bits, j;
 
 	// for fast box on planeside test
@@ -90,6 +91,7 @@ void
 R_SetFrustum (plane_t *frustum, const refframe_t *frame,
 			  float fov_x, float fov_y)
 {
+	qfZoneScoped (true);
 	int         i;
 	vec4f_t     right = frame->right;
 	vec4f_t     fwd = frame->forward;

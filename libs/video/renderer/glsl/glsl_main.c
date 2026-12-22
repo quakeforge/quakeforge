@@ -91,6 +91,7 @@ static exprtype_t glsl_entqueue_type = {
 static void
 glsl_LoadEntqueueInfo (plitem_t *item, plitem_t *messages)
 {
+	qfZoneScoped (true);
 	static const char *modtype_names[] = {
 		"mod_brush",
 		"mod_sprite",
@@ -153,6 +154,7 @@ glsl_LoadEntqueueInfo (plitem_t *item, plitem_t *messages)
 static void
 R_SetupView (void)
 {
+	qfZoneScoped (true);
 	static mat4f_t z_up = {
 		{ 0, 0,  1, 0},
 		{-1, 0,  0, 0},
@@ -176,6 +178,7 @@ R_SetupView (void)
 void
 glsl_R_RenderEntities (entqueue_t *queue)
 {
+	qfZoneScoped (true);
 	int         begun;
 
 	if (!r_drawentities)
@@ -207,6 +210,7 @@ glsl_R_RenderEntities (entqueue_t *queue)
 static void
 R_DrawViewModel (void)
 {
+	qfZoneScoped (true);
 	entity_t    ent = vr_data.view_model;
 	if (!Entity_Valid (ent)) {
 		return;
@@ -229,6 +233,7 @@ R_DrawViewModel (void)
 void
 glsl_R_RenderView (void)
 {
+	qfZoneScoped (true);
 	if (!r_refdef.worldmodel) {
 		return;
 	}
@@ -247,6 +252,7 @@ glsl_R_RenderView (void)
 static void
 glsl_R_TimeRefresh_f (void)
 {
+	qfZoneScoped (true);
 /* FIXME update for simd
 	double      start, stop, time;
 	int         i;
@@ -269,6 +275,7 @@ glsl_R_TimeRefresh_f (void)
 void
 glsl_R_Init (memhunk_t *hunk, plitem_t *config)
 {
+	qfZoneScoped (true);
 	if (config) {
 		auto entqueues = PL_ObjectForKey (config, "entqueues");
 		if (entqueues) {
@@ -309,6 +316,7 @@ glsl_R_Init (memhunk_t *hunk, plitem_t *config)
 void
 glsl_R_Shutdown (void)
 {
+	qfZoneScoped (true);
 	glsl_R_ShutdownParticles ();
 	glsl_Lightmap_Shutdown ();
 	glsl_R_ShutdownBsp ();
@@ -342,6 +350,7 @@ glsl_R_NewScene (scene_t *scene)
 void
 glsl_R_ClearState (void)
 {
+	qfZoneScoped (true);
 	r_refdef.worldmodel = 0;
 	R_ClearParticles ();
 }
