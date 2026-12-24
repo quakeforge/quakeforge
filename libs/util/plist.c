@@ -1407,7 +1407,7 @@ to_hex (byte b)
 {
 	char        c = (b & 0xf) + '0';
 	if (c > '9')
-		c = c - '0' + 'A';
+		c = c - 10 - '0' + 'A';
 	return c;
 }
 
