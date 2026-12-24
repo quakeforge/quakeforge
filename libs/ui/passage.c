@@ -119,8 +119,7 @@ Passage_ParseText (passage_t *passage, const char *text)
 	psg_text_t  root_text = {};
 	int         parsing_space = Passage_IsSpace (text);
 	for (const char *c = text; *c; c++) {
-		int         size;
-		if ((size = Passage_IsSpace (c))) {
+		if (int size = Passage_IsSpace (c)) {
 			if (!parsing_space) {
 				num_text_objects++;
 			}
@@ -137,7 +136,8 @@ Passage_ParseText (passage_t *passage, const char *text)
 			}
 			parsing_space = 0;
 		}
-		root_text.size = c - text;
+		// + 1 so the final c++ is included
+		root_text.size = c + 1 - text;
 	}
 	passage->hierarchy = Hierarchy_New (passage->reg,
 										passage->comp_base + passage_href,
@@ -164,8 +164,7 @@ Passage_ParseText (passage_t *passage, const char *text)
 
 	parsing_space = Passage_IsSpace (text);
 	for (const char *c = text; *c; c++) {
-		int         size;
-		if ((size = Passage_IsSpace (c))) {
+		if (int size = Passage_IsSpace (c)) {
 			if (!parsing_space) {
 				add_entity (passage->hierarchy, par_obj - passage_obj, reg);
 				text_obj->size = c - text - text_obj->text;
@@ -192,7 +191,6 @@ Passage_ParseText (passage_t *passage, const char *text)
 			if (!c[1]) {
 				text_obj->size = c + 1 - text - text_obj->text;
 				par_obj->size = c + 1 - text - par_obj->text;
-				passage_obj->size = c + 1 - text - passage_obj->text;
 			}
 		}
 	}
