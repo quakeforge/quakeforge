@@ -15,7 +15,7 @@
 		return nil;
 	}
 	imui_ctx = ctx;
-	IMUI_Window_SetSize (window, {400, 300});
+	IMUI_Window_SetSize (window, {400 << 6, 300 << 6});
 	columns = [[Array array] retain];
 	self.debugger = debugger;
 	return self;
@@ -199,7 +199,7 @@ draw_locals (Locals *self, imui_ctx_t imui_ctx)
 static void
 hs (imui_ctx_t ctx)
 {
-	IMUI_Spacer (ctx, imui_size_pixels, 10, imui_size_expand, 100);
+	IMUI_Spacer (ctx, imui_size_pixels, 10 << 6, imui_size_expand, 100);
 }
 
 -initWithContext:(imui_ctx_t)ctx
