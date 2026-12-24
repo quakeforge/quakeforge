@@ -657,10 +657,16 @@ event_hander (struct IE_event_s *event, void *data)
 			}
 			break;
 		default:
-			if (event.type == ie_key && event.key.code == QFK_ESCAPE
-				&& (event.key.shift & ies_control)) {
-				addcbuftxt ("toggleconsole\n");
-				return 1;
+			if (event.type == ie_key) {
+				if (event.key.code == QFK_ESCAPE
+					&& (event.key.shift & ies_control)) {
+					addcbuftxt ("toggleconsole\n");
+					return 1;
+				}
+				if (event.key.code == 'x' && event.key.shift & ies_alt) {
+					quit_editor = true;
+					return 1;
+				}
 			}
 			if (!IMUI_ProcessEvent (imui_ctx, event)) {
 				return IN_Binding_HandleEvent (event);

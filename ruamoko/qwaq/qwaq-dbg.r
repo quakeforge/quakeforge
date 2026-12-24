@@ -161,7 +161,7 @@ event_handler (IE_event_t *event, void *data)
 		return IMUI_ProcessEvent (imui_ctx, event);
 	default:
 		if (event.type == ie_key
-			&& event.key.code == 120 && event.key.shift & ies_alt) {
+			&& event.key.code == 'x' && (event.key.shift & ies_alt)) {
 			quit_editor = true;
 			return 1;
 		} else if (!IMUI_ProcessEvent (imui_ctx, event)) {
