@@ -1860,9 +1860,9 @@ IMUI_Label32Attr (imui_ctx_t *ctx, const uint32_t *str, const uint32_t *attr,
 		if (i < num_counts - 1) {
 			fill = View_New (ctx->vsys, view);
 
-			auto tctrl = View_Control (text);
+			auto tctrl = *View_Control (text);
 			text = View_New (ctx->vsys, fill);
-			*View_Control (text) = *tctrl;
+			*View_Control (text) = tctrl;
 		}
 	}
 }
