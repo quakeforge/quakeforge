@@ -20,7 +20,7 @@
 static void
 hs (imui_ctx_t ctx)
 {
-	IMUI_Spacer (ctx, imui_size_pixels, 10, imui_size_expand, 100);
+	IMUI_Spacer (ctx, imui_size_pixels, 10 << 6, imui_size_expand, 100);
 }
 
 -initWithContext:(imui_ctx_t)ctx

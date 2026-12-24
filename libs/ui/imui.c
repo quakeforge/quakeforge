@@ -585,7 +585,8 @@ void
 IMUI_SetSize (imui_ctx_t *ctx, int xlen, int ylen)
 {
 	qfZoneScoped (true);
-	Canvas_SetLen (ctx->csys, ctx->canvas, (view_pos_t) { xlen, ylen });
+	Canvas_SetLen (ctx->csys, ctx->canvas,
+				   (view_pos_t) { xlen << 6, ylen << 6 });
 }
 
 static bool
@@ -614,7 +615,7 @@ IMUI_ProcessEvent (imui_ctx_t *ctx, const IE_event_t *ie_event)
 	bool handled = false;
 	if (ie_event->type == ie_mouse) {
 		auto m = &ie_event->mouse;
-		ctx->mouse_position = (view_pos_t) { m->x, m->y };
+		ctx->mouse_position = (view_pos_t) { m->x << 6, m->y << 6 };
 
 		if (ie_event->mouse.type == ie_mousedown
 			|| ie_event->mouse.type == ie_mouseup) {
@@ -917,7 +918,7 @@ fraction (uint32_t ent, int len, uint32_t fcomp, ecs_registry_t *reg)
 	auto f = *(imui_frac_t *) Ent_GetComponent (ent, fcomp, reg);
 	int val = len;
 	if (f.den > 0) {
-		val = (len * f.num) / f.den;
+		val = ((int64_t) len * f.num) / f.den;
 		if (val > len) {
 			val = len;
 		}
@@ -1100,7 +1101,7 @@ calc_expansions (imui_ctx_t *ctx, hierref_t href)
 				}
 				if (cont[child].semantic_y == imui_size_expand) {
 					int *p = Ent_GetComponent (ent[child], c_weight_y, reg);
-					int delta = *p * space / elen.y;
+					int delta = (int64_t) *p * space / elen.y;
 					len[child].y += max (delta, 0);
 					filled += max (delta, 0);
 				}
@@ -1122,7 +1123,7 @@ calc_expansions (imui_ctx_t *ctx, hierref_t href)
 				uint32_t child = h->childIndex[i] + j;
 				if (cont[child].semantic_x == imui_size_expand) {
 					int *p = Ent_GetComponent (ent[child], c_weight_x, reg);
-					int delta = *p * space / elen.x;
+					int delta = (int64_t) *p * space / elen.x;
 					len[child].x += max (delta, 0);
 					filled += max (delta, 0);
 				}
@@ -1614,8 +1615,8 @@ setup_text (imui_ctx_t *ctx, view_t text)
 {
 	qfZoneScoped (true);
 	auto reg = ctx->csys->reg;
-	int ascender = ctx->font->face->size->metrics.ascender / 64;
-	int descender = ctx->font->face->size->metrics.descender / 64;
+	int ascender = ctx->font->face->size->metrics.ascender;
+	int descender = ctx->font->face->size->metrics.descender;
 	auto len = View_GetLen (text);
 	// text is positioned such that 0 is the baseline, and +y offset moves
 	// the text down. The font's global ascender is used to find the baseline
@@ -1727,9 +1728,8 @@ view_pos_t
 IMUI_TextSize (imui_ctx_t *ctx, const char *str)
 {
 	qfZoneScoped (true);
-	auto size = Text_Size (ctx->font, ctx->ptsize, str, strlen (str),
-						   nullptr, nullptr, ctx->shaper);
-	return VP_div (size, (view_pos_t) {64, 64});
+	return Text_Size (ctx->font, ctx->ptsize, str, strlen (str),
+					  nullptr, nullptr, ctx->shaper);
 }
 
 void
@@ -1914,13 +1914,13 @@ IMUI_Checkbox (imui_ctx_t *ctx, bool *flag, const char *label)
 
 	auto checkbox = View_New (ctx->vsys, view);
 	set_control (ctx, checkbox, false);
-	View_SetLen (checkbox, 20, 20);
+	View_SetLen (checkbox, 20 << 6, 20 << 6);
 	set_fill (ctx, checkbox, ctx->style.foreground.color[mode]);
 	if (!*flag) {
 		auto punch = View_New (ctx->vsys, checkbox);
 		set_control (ctx, punch, false);
 		View_SetGravity (punch, grav_center);
-		View_SetLen (punch, 14, 14);
+		View_SetLen (punch, 14 << 6, 14 << 6);
 		set_fill (ctx, punch, ctx->style.background.color[mode]);
 	}
 
@@ -1952,13 +1952,13 @@ IMUI_Radio (imui_ctx_t *ctx, int *curvalue, int value, const char *label)
 
 	auto checkbox = View_New (ctx->vsys, view);
 	set_control (ctx, checkbox, false);
-	View_SetLen (checkbox, 20, 20);
+	View_SetLen (checkbox, 20 << 6, 20 << 6);
 	set_fill (ctx, checkbox, ctx->style.foreground.color[mode]);
 	if (*curvalue != value) {
 		auto punch = View_New (ctx->vsys, checkbox);
 		set_control (ctx, punch, false);
 		View_SetGravity (punch, grav_center);
-		View_SetLen (punch, 14, 14);
+		View_SetLen (punch, 14 << 6, 14 << 6);
 		set_fill (ctx, punch, ctx->style.background.color[mode]);
 	}
 
@@ -2233,29 +2233,30 @@ IMUI_StartPanel (imui_ctx_t *ctx, imui_window_t *panel)
 		if (!panel->auto_fit) {
 			IMUI_Layout_SetYSize (ctx, imui_size_expand, 100);
 			UI_Horizontal {
-				drag (tl,t, imui_size_pixels, 12,
-							imui_size_pixels, 4, panel_name, panel);
+				drag (tl,t, imui_size_pixels, 12 << 6,
+							imui_size_pixels, 4 << 6, panel_name, panel);
 				drag (tc, , imui_size_expand, 100,
-							imui_size_pixels, 4, panel_name, panel);
-				drag (tr,t, imui_size_pixels, 12,
-							imui_size_pixels, 4, panel_name, panel);
+							imui_size_pixels, 4 << 6, panel_name, panel);
+				drag (tr,t, imui_size_pixels, 12 << 6,
+							imui_size_pixels, 4 << 6, panel_name, panel);
 			}
 		} else {
-			IMUI_Spacer (ctx, imui_size_expand, 100, imui_size_pixels, 2);
+			IMUI_Spacer (ctx, imui_size_expand, 100, imui_size_pixels, 2 << 6);
 		}
 		UI_Horizontal {
 			if (!panel->auto_fit) {
 				IMUI_Layout_SetYSize (ctx, imui_size_expand, 100);
 				UI_Vertical {
-					drag (tl,s, imui_size_pixels, 4,
-								imui_size_pixels, 8, panel_name, panel);
-					drag (cl, , imui_size_pixels, 4,
+					drag (tl,s, imui_size_pixels, 4 << 6,
+								imui_size_pixels, 8 << 6, panel_name, panel);
+					drag (cl, , imui_size_pixels, 4 << 6,
 								imui_size_expand, 100, panel_name, panel);
-					drag (bl,s, imui_size_pixels, 4,
-								imui_size_pixels, 8, panel_name, panel);
+					drag (bl,s, imui_size_pixels, 4 << 6,
+								imui_size_pixels, 8 << 6, panel_name, panel);
 				}
 			} else {
-				IMUI_Spacer (ctx, imui_size_pixels, 2, imui_size_expand, 100);
+				IMUI_Spacer (ctx, imui_size_pixels, 2 << 6,
+								  imui_size_expand, 100);
 			}
 			UI_Vertical {
 				IMUI_Layout_SetXSize (ctx, imui_size_expand, 100);
@@ -2263,28 +2264,29 @@ IMUI_StartPanel (imui_ctx_t *ctx, imui_window_t *panel)
 			}
 			if (!panel->auto_fit) {
 				UI_Vertical {
-					drag (tr,s, imui_size_pixels, 4,
-								imui_size_pixels, 8, panel_name, panel);
-					drag (cr, , imui_size_pixels, 4,
+					drag (tr,s, imui_size_pixels, 4 << 6,
+								imui_size_pixels, 8 << 6, panel_name, panel);
+					drag (cr, , imui_size_pixels, 4 << 6,
 								imui_size_expand, 100, panel_name, panel);
-					drag (br,s, imui_size_pixels, 4,
-								imui_size_pixels, 8, panel_name, panel);
+					drag (br,s, imui_size_pixels, 4 << 6,
+								imui_size_pixels, 8 << 6, panel_name, panel);
 				}
 			} else {
-				IMUI_Spacer (ctx, imui_size_pixels, 2, imui_size_expand, 100);
+				IMUI_Spacer (ctx, imui_size_pixels, 2 << 6,
+								  imui_size_expand, 100);
 			}
 		}
 		if (!panel->auto_fit) {
 			UI_Horizontal {
-				drag (bl,b, imui_size_pixels, 12,
-							imui_size_pixels, 4, panel_name, panel);
+				drag (bl,b, imui_size_pixels, 12 << 6,
+							imui_size_pixels, 4 << 6, panel_name, panel);
 				drag (bc, , imui_size_expand, 100,
-							imui_size_pixels, 4, panel_name, panel);
-				drag (br,b, imui_size_pixels, 12,
-							imui_size_pixels, 4, panel_name, panel);
+							imui_size_pixels, 4 << 6, panel_name, panel);
+				drag (br,b, imui_size_pixels, 12 << 6,
+							imui_size_pixels, 4 << 6, panel_name, panel);
 			}
 		} else {
-			IMUI_Spacer (ctx, imui_size_expand, 100, imui_size_pixels, 2);
+			IMUI_Spacer (ctx, imui_size_expand, 100, imui_size_pixels, 2 << 6);
 		}
 	}
 	state->pos = (view_pos_t) {
@@ -2420,7 +2422,7 @@ IMUI_TitleBar (imui_ctx_t *ctx, imui_window_t *window)
 	const char *name = window->name;
 	int len = strlen (name);
 	auto title = add_text_str_len (ctx, title_bar, name, len, window->mode);
-	View_Control (title)->gravity = grav_center;
+	View_Control (title)->gravity = grav_north;
 }
 
 void
@@ -2576,9 +2578,9 @@ IMUI_ScrollBar (imui_ctx_t *ctx, const char *name)
 	IMUI_PushLayout (ctx, vertical);
 	auto sb_view = ctx->current_parent;
 	if (vertical) {
-		IMUI_Layout_SetXSize (ctx, imui_size_pixels, 12);
+		IMUI_Layout_SetXSize (ctx, imui_size_pixels, 12 << 6);
 	} else {
-		IMUI_Layout_SetYSize (ctx, imui_size_pixels, 12);
+		IMUI_Layout_SetYSize (ctx, imui_size_pixels, 12 << 6);
 	}
 	View_Control (sb_view)->active = true;
 
@@ -2611,11 +2613,11 @@ IMUI_ScrollBar (imui_ctx_t *ctx, const char *name)
 			auto clen = content->len;
 			if (vertical && slen.y && clen.y > slen.y) {
 				int max = clen.y - slen.y;
-				content->pos.y += delta.y * max / slen.y;
+				content->pos.y += (int64_t) delta.y * max / slen.y;
 				content->pos.y = bound (0, content->pos.y, max);
 			} else if (slen.x && clen.x > slen.x) {
 				int max = clen.x - slen.x;
-				content->pos.x += delta.x * max / slen.x;
+				content->pos.x += (int64_t) delta.x * max / slen.x;
 				content->pos.x = bound (0, content->pos.x, max);
 			}
 			auto cpos = content->pos;
@@ -2623,11 +2625,11 @@ IMUI_ScrollBar (imui_ctx_t *ctx, const char *name)
 			tt_state->pos = (view_pos_t) {0, 0};
 			if (vertical) {
 				if (clen.y) {
-					tt_state->pos.y = cpos.y * slen.y / clen.y;
+					tt_state->pos.y = (int64_t) cpos.y * slen.y / clen.y;
 				}
 			} else {
 				if (clen.x) {
-					tt_state->pos.x = cpos.x * slen.x / clen.x;
+					tt_state->pos.x = (int64_t) cpos.x * slen.x / clen.x;
 				}
 			}
 		}

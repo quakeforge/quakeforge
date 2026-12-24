@@ -191,22 +191,22 @@ static imui_window_t renderer_menu = {
 
 static imui_window_t system_info_window = {
 	.name = "System Info##window",
-	.xpos = 50,
-	.ypos = 50,
+	.xpos = 50 << 6,
+	.ypos = 50 << 6,
 	.auto_fit = true,
 };
 
 static imui_window_t cam_window = {
 	.name = "Debug Camera",
-	.xpos = 50,
-	.ypos = 50,
+	.xpos = 50 << 6,
+	.ypos = 50 << 6,
 	.auto_fit = true,
 };
 
 static imui_window_t inp_window = {
 	.name = "Debug Input",
-	.xpos = 50,
-	.ypos = 50,
+	.xpos = 50 << 6,
+	.ypos = 50 << 6,
 	.auto_fit = true,
 };
 
@@ -564,7 +564,7 @@ camera_window (void)
 		}
 		UI_Horizontal {
 			UI_Radio (&cam_state, 0, "Game##camera");
-			IMUI_Spacer (debug_imui, imui_size_pixels, 10,
+			IMUI_Spacer (debug_imui, imui_size_pixels, 10 << 6,
 						 imui_size_expand, 100);
 			UI_Radio (&cam_state, 1, "Debug##camera");
 			UI_FlexibleSpace ();
@@ -572,7 +572,7 @@ camera_window (void)
 		if (cam_state) {
 			UI_Horizontal {
 				UI_Radio (&cam_mode, 0, "First Person##camera");
-				IMUI_Spacer (debug_imui, imui_size_pixels, 10,
+				IMUI_Spacer (debug_imui, imui_size_pixels, 10 << 6,
 							 imui_size_expand, 100);
 				UI_Radio (&cam_mode, 1, "Trackball##camera");
 //				IMUI_Spacer (debug_imui, imui_size_pixels, 10,
@@ -662,7 +662,7 @@ system_info (void)
 				if (UI_Button ("Close Debug")) {
 					close_debug_pressed = true;
 				}
-				IMUI_Spacer (debug_imui, imui_size_pixels, 10,
+				IMUI_Spacer (debug_imui, imui_size_pixels, 10 << 6,
 							 imui_size_expand, 100);
 				if (UI_Button ("Screenshot")) {
 					Cbuf_AddText (con_data.cbuf, "screenshot\n");

@@ -165,7 +165,6 @@ static dstring_t *c_print_buffer;
 static dstring_t *dlbar;
 static dstring_t *old_gamedir = 0;
 
-
 typedef struct {
 	const char *prompt;
 	inputline_t *input_line;
@@ -228,6 +227,42 @@ static int notify_head;
 static int notify_tail;
 
 static bool con_initialized;
+
+static inline view_pos_t
+from_dot6 (view_pos_t pos)
+{
+	return (view_pos_t) { .x = pos.x >> 6, .y = pos.y >> 6 };
+}
+
+static inline view_pos_t
+con_getpos (view_t view)
+{
+	return from_dot6 (View_GetPos (view));
+}
+
+static inline view_pos_t
+con_getabs (view_t view)
+{
+	return from_dot6 (View_GetAbs (view));
+}
+
+static inline view_pos_t
+con_getlen (view_t view)
+{
+	return from_dot6 (View_GetLen (view));
+}
+
+static inline void
+con_setpos (view_t view, int x, int y)
+{
+	View_SetPos (view, x << 6, y << 6);
+}
+
+static inline void
+con_setlen (view_t view, int x, int y)
+{
+	View_SetLen (view, x << 6, y << 6);
+}
 
 static inline void *
 con_getcomponent (view_t view, uint32_t comp)
@@ -598,6 +633,7 @@ resize_input (view_t view, view_pos_t len)
 	if (!con_hasinput (view)) {
 		return;
 	}
+	len = from_dot6 (len);
 	__auto_type inp = con_getinput (view);
 
 	if (inp->buffer) {
@@ -670,6 +706,7 @@ clear_console_text (void)
 static void
 resize_console_text (view_t view, view_pos_t len)
 {
+	len = from_dot6 (len);
 	int			width = len.x / 8;
 	int         height = len.y / 8;
 
@@ -719,7 +756,7 @@ draw_cursor (view_t view, void *data)
 	if (!il->cursor) {
 		return;
 	}
-	view_pos_t  pos = View_GetAbs (view);
+	view_pos_t  pos = con_getabs (view);
 	int         x = (buff->cursx + il->linepos - il->scroll) * 8;
 	r_funcs->draw.Character (pos.x + x, pos.y, ch);
 }
@@ -741,6 +778,7 @@ update_notify (void)
 static void
 resize_notify (view_t view, view_pos_t len)
 {
+	len = from_dot6 (len);
 	Draw_DestroyBuffer (notify_buffer);
 	notify_buffer = Draw_CreateBuffer (len.x / 8, NOTIFY_LINES + 1);
 	con_setcharbuf (notify_view, notify_buffer);
@@ -750,6 +788,7 @@ resize_notify (view_t view, view_pos_t len)
 static void
 resize_download (view_t view, view_pos_t len)
 {
+	len = from_dot6 (len);
 	if (download_buffer) {
 		Draw_DestroyBuffer (download_buffer);
 		download_buffer = Draw_CreateBuffer (len.x / 8, 1);
@@ -760,7 +799,7 @@ static void
 setup_console (void)
 {
 	float       lines = 0;
-	view_pos_t  screen_len = View_GetLen (screen_view);
+	view_pos_t  screen_len = con_getlen (screen_view);
 
 	switch (con_state) {
 		case con_message:
@@ -802,12 +841,12 @@ C_DrawConsole (void)
 		Con_Debug_Draw ();
 	}
 	setup_console ();
-	view_pos_t  screen_len = View_GetLen (screen_view);
+	view_pos_t  screen_len = con_getlen (screen_view);
 
-	view_pos_t  pos = View_GetPos (console_view);
+	view_pos_t  pos = con_getpos (console_view);
 	int         ypos = con_data.lines - screen_len.y;
 	if (pos.y != ypos) {
-		View_SetPos (console_view, pos.x, ypos);
+		con_setpos (console_view, pos.x, ypos);
 		View_UpdateHierarchy (console_view);
 	}
 	if (con_state == con_menu) {
@@ -837,7 +876,7 @@ C_DrawConsole (void)
 	}
 	if (con_data.dl_name && *con_data.dl_name->str) {
 		if (!download_buffer) {
-			view_pos_t  len = View_GetLen (download_view);
+			view_pos_t  len = con_getlen (download_view);
 			download_buffer = Draw_CreateBuffer (len.x / 8, 1);
 			con_setcharbuf (download_view, download_buffer);
 		}
@@ -872,8 +911,8 @@ static int  win_ylen = -1;
 static void
 con_set_size (void)
 {
-	int         xlen = win_xlen / con_scale;
-	int         ylen = win_ylen / con_scale;
+	int         xlen = (win_xlen / con_scale) << 6;
+	int         ylen = (win_ylen / con_scale) << 6;
 	if (xlen > 0 && ylen > 0) {
 		Canvas_SetLen (con_data.canvas_sys, screen_canvas,
 					   (view_pos_t) { xlen, ylen });
@@ -1125,22 +1164,22 @@ C_Init (void)
 	View_SetResize (say_view,      1, 0);
 	View_SetResize (menu_view,     0, 0);
 
-	View_SetPos (screen_view,   0, 0);
-	View_SetPos (console_view,  0, 0);
-	View_SetPos (buffer_view,   0, 24);
-	View_SetPos (command_view,  0, 0);
-	View_SetPos (download_view, 0, 2);
-	View_SetPos (notify_view,   8, 8);
-	View_SetPos (say_view,      0, 0);
+	con_setpos (screen_view,   0, 0);
+	con_setpos (console_view,  0, 0);
+	con_setpos (buffer_view,   0, 24);
+	con_setpos (command_view,  0, 0);
+	con_setpos (download_view, 0, 2);
+	con_setpos (notify_view,   8, 8);
+	con_setpos (say_view,      0, 0);
 
-	View_SetLen (screen_view,   320, 200);
-	View_SetLen (console_view,  320, 200);
-	View_SetLen (buffer_view,   320, 176);
-	View_SetLen (command_view,  320, 12);
-	View_SetLen (download_view, 320, 8);
-	View_SetLen (notify_view,   312, NOTIFY_LINES * 8);
-	View_SetLen (say_view,      320, 8);
-	View_SetLen (menu_view,     320, 200);
+	con_setlen (screen_view,   320, 200);
+	con_setlen (console_view,  320, 200);
+	con_setlen (buffer_view,   320, 176);
+	con_setlen (command_view,  320, 12);
+	con_setlen (download_view, 320, 8);
+	con_setlen (notify_view,   312, NOTIFY_LINES * 8);
+	con_setlen (say_view,      320, 8);
+	con_setlen (menu_view,     320, 200);
 
 	load_conback ("gfx/conback.lmp");
 	if (conback) {
@@ -1177,22 +1216,22 @@ C_Init (void)
 
 	view_pos_t  len;
 
-	len = View_GetLen (buffer_view);
+	len = con_getlen (buffer_view);
 	console_buffer = Draw_CreateBuffer (len.x / 8, len.y / 8);
 	Draw_ClearBuffer (console_buffer);
 	con_setcharbuf (buffer_view, console_buffer);
 	con_main = Con_CreateBuffer (CON_BUFFER_SIZE, CON_LINES);
 
-	len = View_GetLen (command_view);
+	len = con_getlen (command_view);
 	cmd_line.buffer = Draw_CreateBuffer (len.x / 8, len.y / 8);
 	Draw_ClearBuffer (cmd_line.buffer);
 	con_setcharbuf (command_view, cmd_line.buffer);
 
-	len = View_GetLen (notify_view);
+	len = con_getlen (notify_view);
 	notify_buffer = Draw_CreateBuffer (len.x / 8, NOTIFY_LINES + 1);
 	Draw_ClearBuffer (notify_buffer);
 
-	len = View_GetLen (say_view);
+	len = con_getlen (say_view);
 	say_line.buffer = Draw_CreateBuffer (len.x / 8, len.y / 8);
 	Draw_ClearBuffer (say_line.buffer);
 

@@ -29,7 +29,7 @@ void printf(string fmt, ...);
 	UI_SetFill (style.background.normal);
 	uint dent = IMUI_ActiveItem (IMUI_context,
 								 imui_size_percent, 100,
-								 imui_size_pixels, 25,
+								 imui_size_pixels, 25 << 6,
 								 sprintf ("slider_%p", self));
 	IMUI_SetViewPos (IMUI_context, {0, 0});
 	IMUI_SetViewGravity (IMUI_context, grav_northwest);
@@ -50,7 +50,7 @@ void printf(string fmt, ...);
 		drag_start = io.mouse_active;
 		start_val = val;
 	}
-	float delta = (io.mouse_active.x - drag_start.x) * step;
+	float delta = (io.mouse_active.x - drag_start.x) * step / 64;
 	val = start_val + delta;
 	if (val > range.y) {
 		val = range.y;

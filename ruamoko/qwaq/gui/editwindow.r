@@ -22,7 +22,7 @@ void printf(string, ...);
 	string evname = sprintf ("EditView:%08x", window);
 	editView = [[EditView edit:evname file:filePath ctx:ctx] retain];
 
-	IMUI_Window_SetSize (window, {400, 300});
+	IMUI_Window_SetSize (window, {400 << 6, 300 << 6});
 	return self;
 }
 

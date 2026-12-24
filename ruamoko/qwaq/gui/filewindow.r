@@ -108,7 +108,7 @@ int file_item_cmp (void *a, void *b)
 	if (!(self = [super initWithContext:ctx name:name])) {
 		return nil;
 	}
-	IMUI_Window_SetSize (window, {400, 300});
+	IMUI_Window_SetSize (window, {400 << 6, 300 << 6});
 
 	if (str_char (filePath, 0) != '/') {
 		filePath = QFS_CompressPath (Qgetcwd () + "/" + filePath);

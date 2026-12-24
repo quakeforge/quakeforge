@@ -724,8 +724,8 @@ Menu_Draw (view_t view)
 		return;
 
 	view_pos_t  abs = View_GetAbs (view);
-	x = abs.x;
-	y = abs.y;
+	x = abs.x >> 6;
+	y = abs.y >> 6;
 
 	if (menu->fadescreen)
 		r_funcs->draw.FadeScreen ();

@@ -273,13 +273,43 @@ static draw_charbuffer_t *solo_name;
 
 static ecs_system_t sbar_viewsys;
 
+static view_pos_t
+from_dot6 (view_pos_t pos)
+{
+	return (view_pos_t) { .x = pos.x >> 6, .y = pos.y >> 6 };
+}
+
+static view_pos_t
+hud_getabs (view_t view)
+{
+	return from_dot6 (View_GetAbs (view));
+}
+
+static view_pos_t
+hud_getlen (view_t view)
+{
+	return from_dot6 (View_GetLen (view));
+}
+
+static void
+hud_setpos (view_t view, int x, int y)
+{
+	View_SetPos (view, x << 6, y << 6);
+}
+
+static void
+hud_setlen (view_t view, int x, int y)
+{
+	View_SetLen (view, x << 6, y << 6);
+}
+
 static view_t
 sbar_view (int x, int y, int w, int h, grav_t gravity, view_t parent)
 {
 	qfZoneScoped (true);
 	view_t      view = View_New (sbar_viewsys, parent);
-	View_SetPos (view, x, y);
-	View_SetLen (view, w, h);
+	hud_setpos (view, x, y);
+	hud_setlen (view, w, h);
 	View_SetGravity (view, gravity);
 	View_SetVisible (view, 1);
 	return view;
@@ -965,6 +995,8 @@ set_minifrags_bar (view_t view, byte top, byte bottom, draw_charbuffer_t *buff,
 static void
 frags_marker (view_pos_t pos, view_pos_t len, void *data)
 {
+	pos = from_dot6 (pos);
+	len = from_dot6 (len);
 	r_funcs->draw.Character (pos.x, pos.y, 16);
 	r_funcs->draw.Character (pos.x + len.x - 8, pos.y, 17);
 }
@@ -1006,7 +1038,7 @@ draw_minifrags (view_t view, void *data)
 	Sbar_SortFrags (0);
 
 	// find us
-	view_pos_t  len = View_GetLen (view);
+	view_pos_t  len = hud_getlen (view);
 	int         numbars = len.y / 8;
 	int         start = 0;
 	int         i;
@@ -1072,7 +1104,7 @@ draw_miniteam (view_t view, void *data)
 	}
 	Sbar_SortTeams ();
 
-	view_pos_t  len = View_GetLen (view);
+	view_pos_t  len = hud_getlen (view);
 	int         numbars = len.y / 8;
 	int         count = min (scoreboardteams, numbars);
 	int         i;
@@ -1427,7 +1459,7 @@ make_dmo_line (view_t parent, int player, int line_type)
 			}
 		}
 	}
-	View_SetLen (line, x, 8);
+	hud_setlen (line, x, 8);
 	return line;
 }
 
@@ -1469,7 +1501,7 @@ draw_deathmatch (view_t view, void *data)
 	Sbar_SortTeams ();
 
 	int         y = 40;
-	view_pos_t  len = View_GetLen (view);
+	view_pos_t  len = hud_getlen (view);
 	int         numbars = (len.y - y) / 10;
 	int         count = min (scoreboardlines, numbars);
 	int         line_type = dmo_line_type ();
@@ -1486,7 +1518,7 @@ draw_deathmatch (view_t view, void *data)
 		write_charbuff (sb_fph[k], 0, 0, va ("%3d",
 											 calc_fph (p->frags, total)));
 		write_charbuff (sb_time[k], 0, 0, va ("%4d", total / 60));
-		View_SetPos (sb_views[k], 0, y);
+		hud_setpos (sb_views[k], 0, y);
 	}
 	for (; i < MAX_PLAYERS; i++) {
 		int         k = fragsort[i];
@@ -1716,8 +1748,8 @@ Sbar_CenterPrint (const char *str)
 static void
 Sbar_DrawCenterString (view_t view, unsigned remaining)
 {
-	view_pos_t  abs = View_GetAbs (view);
-	view_pos_t  len = View_GetLen (view);
+	view_pos_t  abs = hud_getabs (view);
+	view_pos_t  len = hud_getlen (view);
 
 	int         x, y;
 
@@ -2104,9 +2136,9 @@ Sbar_SetLevelName (const char *levelname, const char *servername)
 	sbar_servername = servername;
 	solo_name->cursx = write_charbuff_cl (solo_name, 0, 0, sbar_levelname);
 
-	view_pos_t len = View_GetLen (sbar_solo_name);
+	view_pos_t len = hud_getlen (sbar_solo_name);
 	len.x = 8 * solo_name->cursx;
-	View_SetLen (sbar_solo_name, len.x, len.y);
+	hud_setlen (sbar_solo_name, len.x, len.y);
 	View_UpdateHierarchy (sbar_solo);
 }
 
@@ -2153,21 +2185,21 @@ set_hud_sbar (void)
 
 	if (hud_sbar) {
 		View_SetParent (sbar_armament, sbar_inventory);
-		View_SetPos (sbar_armament, 0, 0);
-		View_SetLen (sbar_armament, 202, 24);
+		hud_setpos (sbar_armament, 0, 0);
+		hud_setlen (sbar_armament, 202, 24);
 		View_SetGravity (sbar_armament, grav_northwest);
 
-		View_SetLen (sbar_weapons, 192, 16);
+		hud_setlen (sbar_weapons, 192, 16);
 		View_SetGravity (sbar_weapons, grav_southwest);
 
-		View_SetLen (sbar_miniammo, 202, 8);
+		hud_setlen (sbar_miniammo, 202, 8);
 		View_SetGravity (sbar_miniammo, grav_northwest);
 
 		int         x = 0;
 		for (int i = 0; i < sb_weapon_view_count; i++) {
 			v = View_GetChild (sbar_weapons, i);
-			View_SetPos (v, x, 0);
-			View_SetLen (v, sb_weapons[0][i].pic->width, 16);
+			hud_setpos (v, x, 0);
+			hud_setlen (v, sb_weapons[0][i].pic->width, 16);
 			x += sb_weapons[0][i].pic->width;
 
 			if (sbar_hascomponent (v, canvas_subpic)) {
@@ -2177,8 +2209,8 @@ set_hud_sbar (void)
 		}
 		for (int i = 0; i < 4; i++) {
 			v = View_GetChild (sbar_miniammo, i);
-			View_SetPos (v, i * 48 + 10, 0);
-			View_SetLen (v, 42, 8);
+			hud_setpos (v, i * 48 + 10, 0);
+			hud_setlen (v, 42, 8);
 			sbar_remcomponent (v, canvas_subpic);
 		}
 		for (int i = 0; i < 7; i++) {
@@ -2196,20 +2228,20 @@ set_hud_sbar (void)
 		sbar_setcomponent (sbar_tile[1], canvas_tile, 0);
 	} else {
 		View_SetParent (sbar_armament, hud_view);
-		View_SetPos (sbar_armament, 0, 48);
-		View_SetLen (sbar_armament, 42, 44 + 16 * sb_weapon_view_count);
+		hud_setpos (sbar_armament, 0, 48);
+		hud_setlen (sbar_armament, 42, 44 + 16 * sb_weapon_view_count);
 		View_SetGravity (sbar_armament, grav_southeast);
 
-		View_SetLen (sbar_weapons, 24, 16 * sb_weapon_view_count);
+		hud_setlen (sbar_weapons, 24, 16 * sb_weapon_view_count);
 		View_SetGravity (sbar_weapons, grav_northeast);
 
-		View_SetLen (sbar_miniammo, 42, 44);
+		hud_setlen (sbar_miniammo, 42, 44);
 		View_SetGravity (sbar_miniammo, grav_southeast);
 
 		for (int i = 0; i < sb_weapon_view_count; i++) {
 			v = View_GetChild (sbar_weapons, i);
-			View_SetPos (v, 0, i * 16);
-			View_SetLen (v, 24, 16);
+			hud_setpos (v, 0, i * 16);
+			hud_setlen (v, 24, 16);
 
 			if (sbar_hascomponent (v, canvas_subpic)) {
 				canvas_subpic_t *subpic = sbar_getcomponent(v, canvas_subpic);
@@ -2218,8 +2250,8 @@ set_hud_sbar (void)
 		}
 		for (int i = 0; i < 4; i++) {
 			v = View_GetChild (sbar_miniammo, i);
-			View_SetPos (v, 0, i * 11);
-			View_SetLen (v, 42, 11);
+			hud_setpos (v, 0, i * 11);
+			hud_setlen (v, 42, 11);
 			sbar_setcomponent (v, canvas_subpic, &sb_miniammo[i]);
 		}
 		for (int i = 0; i < 7; i++) {
@@ -2369,9 +2401,9 @@ init_sbar_views (void)
 {
 	qfZoneScoped (true);
 	create_views (sbar_defs, nullview);
-	view_pos_t  slen = View_GetLen (hud_canvas_view);
-	view_pos_t  hlen = View_GetLen (hud_view);
-	View_SetLen (hud_view, slen.x, hlen.y);
+	view_pos_t  slen = hud_getlen (hud_canvas_view);
+	view_pos_t  hlen = hud_getlen (hud_view);
+	hud_setlen (hud_view, slen.x, hlen.y);
 	View_SetResize (hud_view, 1, 0);
 
 	for (int i = 0; i < 4; i++) {
@@ -2383,10 +2415,10 @@ init_sbar_views (void)
 
 	if (r_data->vid->width > 320) {
 		int         l = (r_data->vid->width - 320) / 2;
-		View_SetPos (sbar_tile[0], -l, 0);
-		View_SetLen (sbar_tile[0], l, 48);
-		View_SetPos (sbar_tile[1], -l, 0);
-		View_SetLen (sbar_tile[1], l, 48);
+		hud_setpos (sbar_tile[0], -l, 0);
+		hud_setlen (sbar_tile[0], l, 48);
+		hud_setpos (sbar_tile[1], -l, 0);
+		hud_setlen (sbar_tile[1], l, 48);
 		sbar_setcomponent (sbar_tile[0], canvas_tile, 0);
 		sbar_setcomponent (sbar_tile[1], canvas_tile, 0);
 	}
@@ -2404,8 +2436,8 @@ init_sbar_views (void)
 		// adjust key view locations and sizes
 		for (int i = 0; i < 2; i++) {
 			view_t      v = View_GetChild (sbar_items, i);
-			View_SetPos (v, 16, 16 + 3 + 9 * i);
-			View_SetLen (v, 16, 9);
+			hud_setpos (v, 16, 16 + 3 + 9 * i);
+			hud_setlen (v, 16, 9);
 		}
 	}
 	if (!strcmp (qfs_gamedir->hudtype, "rogue")) {
@@ -2721,8 +2753,8 @@ HUD_CreateCanvas (canvas_system_t *canvas_sys)
 {
 	hud_canvas = Canvas_New (canvas_sys);
 	hud_canvas_view = Canvas_GetRootView (canvas_sys, hud_canvas);
-	View_SetPos (hud_canvas_view, 0, 0);
-	View_SetLen (hud_canvas_view, viddef.width, viddef.height);
+	hud_setpos (hud_canvas_view, 0, 0);
+	hud_setlen (hud_canvas_view, viddef.width, viddef.height);
 	View_SetGravity (hud_canvas_view, grav_northwest);
 	View_SetVisible (hud_canvas_view, 1);
 }

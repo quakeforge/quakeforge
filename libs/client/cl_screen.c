@@ -113,8 +113,8 @@ static view_t
 clscr_view (int x, int y, int w, int h, grav_t gravity)
 {
 	auto view = View_New (cl_view_system, cl_screen_view);
-	View_SetPos (view, x, y);
-	View_SetLen (view, w, h);
+	View_SetPos (view, x << 6, y << 6);
+	View_SetLen (view, w << 6, h << 6);
 	View_SetGravity (view, gravity);
 	View_SetVisible (view, 0);
 	return view;
@@ -203,8 +203,8 @@ static int cl_ylen;
 static void
 cl_set_size (void)
 {
-	int        xlen = cl_xlen / cl_scale;
-	int        ylen = cl_ylen / cl_scale;
+	int        xlen = (cl_xlen / cl_scale) << 6;
+	int        ylen = (cl_ylen / cl_scale) << 6;
 	//printf ("cl_set_size: %d %d %d\n", cl_scale, xlen, ylen);
 	Canvas_SetLen (&cl_canvas_sys, cl_canvas, (view_pos_t) { xlen, ylen });
 	Canvas_SetLen (&cl_canvas_sys, hud_canvas, (view_pos_t) { xlen, ylen });
@@ -338,7 +338,7 @@ CL_Init_Screen (clscr_data_t *clscr_data)
 	cl_screen_view = Canvas_GetRootView (&cl_canvas_sys, cl_canvas);
 
 	View_SetPos (cl_screen_view, 0, 0);
-	View_SetLen (cl_screen_view, cl_xlen, cl_ylen);
+	View_SetLen (cl_screen_view, cl_xlen << 6, cl_ylen << 6);
 	View_SetGravity (cl_screen_view, grav_northwest);
 	View_SetVisible (cl_screen_view, 1);
 

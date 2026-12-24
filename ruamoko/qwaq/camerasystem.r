@@ -268,7 +268,7 @@ camera_lookat (point_t eye, point_t target, point_t up)
 		return nil;
 	}
 	system = [sys retain];
-	IMUI_Window_SetSize (window, {300, 150});
+	IMUI_Window_SetSize (window, {300 << 6, 150 << 6});
 
 	exp_slider = [[Slider slider:{0, 6} step:0.05 ctx:ctx] retain];
 	sens_slider = [[Slider slider:{-3, 0} step:0.05 ctx:ctx] retain];

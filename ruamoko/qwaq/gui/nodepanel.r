@@ -21,8 +21,8 @@
 	//IMUI_Window_SetAutoFit (window, false);
 	int         width = Draw_Width ();
 	int         height = Draw_Height ();
-	IMUI_Window_SetPos (window, {50, 50});
-	IMUI_Window_SetSize (window, {width-100, height-100});
+	IMUI_Window_SetPos (window, {50<<6, 50<<6});
+	IMUI_Window_SetSize (window, {(width-100)<<6, (height-100)<<6});
 
 	virtView = [[ListView list:"NodePanel:virt" ctx:ctx] retain];
 	[virtView setItems:buttons];
@@ -60,8 +60,8 @@
 		};
 
 		uint dent = IMUI_ActiveItem (IMUI_context,
-									 imui_size_pixels, 25,
-									 imui_size_pixels, 25,
+									 imui_size_pixels, 25 << 6,
+									 imui_size_pixels, 25 << 6,
 									 sprintf ("source_%p", self));
 		IMUI_SetDropTarget (IMUI_context, true);
 		IMUI_SetViewPos (IMUI_context, {50, 50});
@@ -73,11 +73,11 @@
 		UI_SetFill (current_style.foreground.color[mode]);
 
 		uint tent = IMUI_ActiveItem (IMUI_context,
-									 imui_size_pixels, 25,
-									 imui_size_pixels, 25,
+									 imui_size_pixels, 25 << 6,
+									 imui_size_pixels, 25 << 6,
 									 sprintf ("target_%p", self));
 		IMUI_SetDropTarget (IMUI_context, true);
-		IMUI_SetViewPos (IMUI_context, {50, 50});
+		IMUI_SetViewPos (IMUI_context, {50<<6, 50<<6});
 		IMUI_SetViewFree (IMUI_context, {true, true});
 		IMUI_SetViewGravity (IMUI_context, grav_southeast);
 

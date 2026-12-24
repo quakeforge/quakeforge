@@ -176,6 +176,20 @@ const component_t canvas_components[canvas_comp_count] = {
 #define c_canvasref (canvas_sys->base + canvas_canvasref)
 #define c_canvas (canvas_sys->base + canvas_canvas)
 
+static view_pos_t
+get_abs (view_t view)
+{
+	auto pos = View_GetAbs (view);
+	return (view_pos_t) { .x = pos.x >> 6, .y = pos.y >> 6 };
+}
+
+static view_pos_t
+get_len (view_t view)
+{
+	auto len = View_GetLen (view);
+	return (view_pos_t) { .x = (len.x + 63) >> 6, .y = (len.y + 63) >> 6 };
+}
+
 typedef void (*canvas_sysfunc_f) (canvas_system_t *canvas_sys,
 								  ecs_pool_t *pool, ecs_range_t range);
 static void
@@ -203,8 +217,8 @@ draw_tile_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = View_GetAbs (view);
-			view_pos_t  len = View_GetLen (view);
+			view_pos_t  pos = get_abs (view);
+			view_pos_t  len = get_len (view);
 			r_funcs->draw.TileClear (pos.x, pos.y, len.x, len.y);
 		}
 	}
@@ -222,7 +236,7 @@ draw_pic_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = View_GetAbs (view);
+			view_pos_t  pos = get_abs (view);
 			r_funcs->draw.Pic (pos.x, pos.y, *pic);
 		}
 		pic++;
@@ -241,8 +255,8 @@ draw_fitpic_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = View_GetAbs (view);
-			view_pos_t  len = View_GetLen (view);
+			view_pos_t  pos = get_abs (view);
+			view_pos_t  len = get_len (view);
 			r_funcs->draw.FitPic (pos.x, pos.y, len.x, len.y, *pic);
 		}
 		pic++;
@@ -261,7 +275,7 @@ draw_subpic_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = View_GetAbs (view);
+			view_pos_t  pos = get_abs (view);
 			r_funcs->draw.SubPic (pos.x, pos.y, subpic->pic,
 								  subpic->x, subpic->y, subpic->w, subpic->h);
 		}
@@ -281,7 +295,7 @@ draw_cachepic_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = View_GetAbs (view);
+			view_pos_t  pos = get_abs (view);
 			qpic_t     *pic = r_funcs->draw.CachePic (*name, 1);
 			r_funcs->draw.Pic (pos.x, pos.y, pic);
 		}
@@ -301,8 +315,8 @@ draw_fill_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = View_GetAbs (view);
-			view_pos_t  len = View_GetLen (view);
+			view_pos_t  pos = get_abs (view);
+			view_pos_t  len = get_len (view);
 			r_funcs->draw.Fill (pos.x, pos.y, len.x, len.y, *fill);
 		}
 		fill++;
@@ -321,7 +335,7 @@ draw_charbuff_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = View_GetAbs (view);
+			view_pos_t  pos = get_abs (view);
 			r_funcs->draw.CharBuffer (pos.x, pos.y, *charbuff);
 		}
 		charbuff++;
@@ -362,8 +376,8 @@ draw_outline_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		byte        c = *col++;
 		if (View_GetVisible (view)) {
-			view_pos_t  p = View_GetAbs (view);
-			view_pos_t  l = View_GetLen (view);
+			view_pos_t  p = get_abs (view);
+			view_pos_t  l = get_len (view);
 			view_pos_t  q = { p.x + l.x - 1, p.y + l.y - 1 };
 			line (p.x, p.y, q.x, p.y, c);
 			line (p.x, q.y, q.x, q.y, c);
@@ -383,7 +397,7 @@ draw_glyph_refs (view_pos_t *abs, glyphset_t *glyphset, glyphref_t *gref,
 
 	while (count-- > 0) {
 		glyphobj_t g = *glyph++;
-		r_funcs->draw.Glyph (abs->x + g.x / 64, abs->y + g.y / 64,
+		r_funcs->draw.Glyph ((abs->x + g.x) / 64, (abs->y + g.y) / 64,
 							 cache->atlas_id, g.cacheind, color);
 	}
 }
@@ -392,10 +406,10 @@ static void
 draw_box (view_pos_t *abs, view_pos_t *len, uint32_t ind, int c)
 {
 	qfZoneScoped (true);
-	int x = abs[ind].x;
-	int y = abs[ind].y;
-	int w = len[ind].x;
-	int h = len[ind].y;
+	int x = abs[ind].x >> 6;
+	int y = abs[ind].y >> 6;
+	int w = len[ind].x >> 6;
+	int h = len[ind].y >> 6;
 	r_funcs->draw.Line (x, y, x + w, y, c);
 	r_funcs->draw.Line (x, y + h, x + w, y + h, c);
 	r_funcs->draw.Line (x, y, x, y + h, c);
@@ -505,8 +519,8 @@ Canvas_Draw (canvas_system_t *canvas_sys)
 			continue;
 		}
 		view_t      canvas_view = Canvas_GetRootView (canvas_sys, ent);
-		view_pos_t  pos = View_GetAbs (canvas_view);
-		view_pos_t  len = View_GetLen (canvas_view);
+		view_pos_t  pos = get_abs (canvas_view);
+		view_pos_t  len = get_len (canvas_view);
 		r_funcs->draw.SetClip (pos.x, pos.y, len.x, len.y);
 
 		for (int i = 0; i < canvas_comp_count; i++) {
