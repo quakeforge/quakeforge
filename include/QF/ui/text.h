@@ -65,6 +65,7 @@ typedef struct glyphref_s {
 
 typedef struct glyphset_s {
 	glyphobj_t *glyphs;
+	uint32_t   *clusters;
 	uint32_t    count;
 } glyphset_t;
 
