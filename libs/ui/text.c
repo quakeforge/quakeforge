@@ -218,7 +218,7 @@ layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
 static void
 configure_textview (view_t textview, glyphobj_t *glyphs, glyphnode_t *node,
 					uint32_t glyphref_base, uint32_t c_glyphs,
-					bool vertical, font_t *font)
+					bool vertical, const font_t *font)
 {
 	qfZoneScoped (true);
 	glyphref_t  glyph_ref = {
@@ -449,37 +449,19 @@ Text_Size (struct font_s *font, int16_t ptsize, const char *str, uint32_t len,
 	return size;
 }
 
-view_t
-Text_StringView (text_system_t textsys, view_t parent,
-				 font_t *font, int16_t ptsize, const char *str, uint32_t len,
-				 script_component_t *sc, featureset_t *fs,
-				 text_shaper_t *shaper)
+static view_t
+text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
+				 shaped_glyphs_t shaped_glyphs, bool string_vertical)
 {
 	qfZoneScoped (true);
+
 	auto reg = textsys.reg;
 	uint32_t c_glyphs = textsys.text_base + text_glyphs;
 	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
 	glyphnode_t *glyph_nodes = 0;
 	glyphnode_t **head = &glyph_nodes;
 
-
-	script_component_t script = {
-		.script = sc ? sc->script : HB_SCRIPT_LATIN,
-		.direction = sc ? sc->direction : text_right_down,
-		.language = sc ? sc->language : hb_language_from_string ("en", 2),
-	};
-	bool string_vertical = !!(script.direction & 2);
-	featureset_t text_features = DARRAY_STATIC_INIT (0);
-	shaping_t   shaping = {
-		.script = &script,
-		.ptsize = ptsize,
-		.features = fs ? fs : &text_features,
-		.font = font,
-	};
-
 	uint32_t    glyph_count = 0;
-
-	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping, str, len);
 	unsigned    c = shaped_glyphs.count;
 	auto glyphInfo = shaped_glyphs.glyphInfo;
 	auto glyphPos = shaped_glyphs.glyphPos;
@@ -493,7 +475,7 @@ Text_StringView (text_system_t textsys, view_t parent,
 		.maxs = { INT32_MIN, INT32_MIN },
 	};
 	glyph_count += c;
-	layout_glyphs (*head, &shaping, c, glyphInfo, glyphPos);
+	layout_glyphs (*head, shaping, c, glyphInfo, glyphPos);
 
 	head = &(*head)->next;
 
@@ -504,7 +486,7 @@ Text_StringView (text_system_t textsys, view_t parent,
 	glyphnode_t *g = glyph_nodes;
 
 	configure_textview (stringview, glyphs, g, passage_ref.count, c_glyphs,
-						string_vertical, font);
+						string_vertical, shaping->font);
 	passage_ref.count += g->count;
 
 	glyphset_t glyphset = {
@@ -516,6 +498,32 @@ Text_StringView (text_system_t textsys, view_t parent,
 }
 
 view_t
+Text_StringView (text_system_t textsys, view_t parent,
+				 font_t *font, int16_t ptsize, const char *str, uint32_t len,
+				 script_component_t *sc, featureset_t *fs,
+				 text_shaper_t *shaper)
+{
+	qfZoneScoped (true);
+	script_component_t script = {
+		.script = sc ? sc->script : HB_SCRIPT_LATIN,
+		.direction = sc ? sc->direction : text_right_down,
+		.language = sc ? sc->language : hb_language_from_string ("en", 2),
+	};
+	bool string_vertical = !!(script.direction & 2);
+	featureset_t text_features = DARRAY_STATIC_INIT (0);
+	shaping_t   shaping = {
+		.script = &script,
+		.ptsize = ptsize,
+		.features = fs ? fs : &text_features,
+		.font = font,
+	};
+
+	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping, str, len);
+	return text_stringview (textsys, parent, &shaping, shaped_glyphs,
+							string_vertical);
+}
+
+view_t
 Text_String32View (text_system_t textsys, view_t parent,
 				   font_t *font, int16_t ptsize,
 				   const uint32_t *str, uint32_t len,
@@ -523,12 +531,6 @@ Text_String32View (text_system_t textsys, view_t parent,
 				   text_shaper_t *shaper)
 {
 	qfZoneScoped (true);
-	auto reg = textsys.reg;
-	uint32_t c_glyphs = textsys.text_base + text_glyphs;
-	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
-	glyphnode_t *glyph_nodes = 0;
-	glyphnode_t **head = &glyph_nodes;
-
 
 	script_component_t script = {
 		.script = sc ? sc->script : HB_SCRIPT_LATIN,
@@ -544,42 +546,9 @@ Text_String32View (text_system_t textsys, view_t parent,
 		.font = font,
 	};
 
-	uint32_t    glyph_count = 0;
-
 	auto shaped_glyphs = Shaper_ShapeText32 (shaper, &shaping, str, len);
-	unsigned    c = shaped_glyphs.count;
-	auto glyphInfo = shaped_glyphs.glyphInfo;
-	auto glyphPos = shaped_glyphs.glyphPos;
-
-	*head = alloca (sizeof (glyphnode_t));
-	**head = (glyphnode_t) {
-		.ent = nullent,
-		.count = c,
-		.glyphs = alloca (c * sizeof (glyphobj_t)),
-		.mins = { 0, 0 },
-		.maxs = { INT32_MIN, INT32_MIN },
-	};
-	glyph_count += c;
-	layout_glyphs (*head, &shaping, c, glyphInfo, glyphPos);
-
-	head = &(*head)->next;
-
-	ecs_system_t viewsys = { reg, textsys.view_base };
-	view_t      stringview = View_New (viewsys, parent);
-	glyphref_t  passage_ref = {};
-	glyphobj_t *glyphs = malloc (glyph_count * sizeof (glyphobj_t));
-	glyphnode_t *g = glyph_nodes;
-
-	configure_textview (stringview, glyphs, g, passage_ref.count, c_glyphs,
-						string_vertical, font);
-	passage_ref.count += g->count;
-
-	glyphset_t glyphset = {
-		.glyphs = glyphs,
-		.count = glyph_count,
-	};
-	Ent_SetComponent (stringview.id, c_passage_glyphs, reg, &glyphset);
-	return stringview;
+	return text_stringview (textsys, parent, &shaping, shaped_glyphs,
+							string_vertical);
 }
 
 void
