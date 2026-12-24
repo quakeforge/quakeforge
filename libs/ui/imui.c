@@ -69,6 +69,7 @@
 #define t_passage_glyphs (ctx->csys->text_base + text_passage_glyphs)
 #define c_passage_glyphs (ctx->csys->base + canvas_passage_glyphs)
 #define c_glyphs (ctx->csys->base + canvas_glyphs)
+#define t_glyphs (ctx->csys->text_base + text_glyphs)
 #define c_color (ctx->tsys.text_base + text_color)
 #define c_fill  (ctx->csys->base + canvas_fill)
 #define c_updateonce  (ctx->csys->base + canvas_updateonce)
@@ -1812,31 +1813,56 @@ IMUI_Label32Attr (imui_ctx_t *ctx, const uint32_t *str, const uint32_t *attr,
 			a = attr[i];
 		}
 	}
+	counts[num_counts] = 0;
 
 	auto view = View_New (ctx->vsys, ctx->current_parent);
 	set_control (ctx, view, false);
+	auto fill = View_New (ctx->vsys, view);
+	auto text = Text_String32View (ctx->tsys, fill, ctx->font, ctx->ptsize,
+								   str, len, nullptr, nullptr, ctx->shaper);
+	auto tlen = setup_text (ctx, text);
+	auto tpos = View_GetPos (text);
+	View_SetLen (view, VP_exp (tlen));
+	View_SetLen (fill, VP_exp (tlen));
 
+	glyphset_t *glyphset = Ent_GetComponent (text.id, c_glyphs, text.reg);
+
+	view_pos_t fpos = {};
+	uint32_t gind = 0;
 	for (uint32_t i = 0, ind = 0; i < num_counts; ind += counts[i++]) {
-		auto fill = View_New (ctx->vsys, view);
+		uint32_t end = ind + counts[i];
+		uint32_t start = gind;
+		while (gind < glyphset->count && glyphset->clusters[gind] < end) {
+			gind++;
+		}
+		int x = tlen.x - fpos.x;
+		if (gind < glyphset->count) {
+			x = glyphset->glyphs[gind].x - fpos.x;
+		}
+		view_pos_t len = { x, tlen.y };
+		glyphref_t ref = { start, gind - start };
 		set_control (ctx, fill, false);
-		auto text = Text_String32View (ctx->tsys, fill, ctx->font, ctx->ptsize,
-									   &str[ind], counts[i], 0, 0,
-									   ctx->shaper);
+		Ent_SetComponent (text.id, c_glyphs, text.reg, glyphset);
+		Ent_SetComponent (text.id, t_glyphs, text.reg, &ref);
 
-		auto flen = setup_text (ctx, text);
-		auto fpos = View_GetPos (fill);
-		auto vlen = View_GetLen (view);
-
-		fpos.x = vlen.x;
-		View_SetPos (fill, fpos.x, fpos.y);
-		View_SetLen (fill, flen.x, flen.y);
-
-		View_SetLen (view, fpos.x + flen.x, flen.y);
+		View_SetPos (fill, VP_exp (fpos));
+		View_SetLen (fill, VP_exp (len));
+		View_SetPos (text, VP_exp (tpos));
+		View_SetLen (text, VP_exp (tlen));
+		fpos.x += len.x;
+		tpos.x -= len.x;
 
 		uint32_t color = ctx->fg_palette [attr[ind] & 077];
 		Ent_SetComponent (text.id, c_color, ctx->tsys.reg, &color);
 		if (attr[ind] & (1 << 12)) {
 			set_fill (ctx, fill, ctx->bg_palette[(attr[ind] >> 6) & 077]);
+		}
+		if (i < num_counts - 1) {
+			fill = View_New (ctx->vsys, view);
+
+			auto tctrl = View_Control (text);
+			text = View_New (ctx->vsys, fill);
+			*View_Control (text) = *tctrl;
 		}
 	}
 }
