@@ -183,11 +183,16 @@ get_abs (view_t view)
 	return (view_pos_t) { .x = pos.x >> 6, .y = pos.y >> 6 };
 }
 
-static view_pos_t
-get_len (view_t view)
+static void
+get_rect (view_t view, view_pos_t *pos, view_pos_t *len)
 {
-	auto len = View_GetLen (view);
-	return (view_pos_t) { .x = (len.x + 63) >> 6, .y = (len.y + 63) >> 6 };
+	auto p = View_GetAbs (view);
+	auto l = View_GetLen (view);
+	*pos = (view_pos_t) { .x = (p.x + 32) >> 6, .y = (p.y + 32) >> 6 };
+	*len = (view_pos_t) {
+		.x = ((p.x + l.x + 32) >> 6) - pos->x,
+		.y = ((p.y + l.y + 32) >> 6) - pos->y,
+	};
 }
 
 typedef void (*canvas_sysfunc_f) (canvas_system_t *canvas_sys,
@@ -217,8 +222,8 @@ draw_tile_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = get_abs (view);
-			view_pos_t  len = get_len (view);
+			view_pos_t  pos, len;
+			get_rect (view, &pos, &len);
 			r_funcs->draw.TileClear (pos.x, pos.y, len.x, len.y);
 		}
 	}
@@ -255,8 +260,8 @@ draw_fitpic_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = get_abs (view);
-			view_pos_t  len = get_len (view);
+			view_pos_t  pos, len;
+			get_rect (view, &pos, &len);
 			r_funcs->draw.FitPic (pos.x, pos.y, len.x, len.y, *pic);
 		}
 		pic++;
@@ -315,8 +320,8 @@ draw_fill_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 	while (count-- > 0) {
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		if (View_GetVisible (view)) {
-			view_pos_t  pos = get_abs (view);
-			view_pos_t  len = get_len (view);
+			view_pos_t  pos, len;
+			get_rect (view, &pos, &len);
 			r_funcs->draw.Fill (pos.x, pos.y, len.x, len.y, *fill);
 		}
 		fill++;
@@ -376,8 +381,8 @@ draw_outline_views (canvas_system_t *canvas_sys, ecs_pool_t *pool,
 		view_t      view = View_FromEntity (viewsys, *ent++);
 		byte        c = *col++;
 		if (View_GetVisible (view)) {
-			view_pos_t  p = get_abs (view);
-			view_pos_t  l = get_len (view);
+			view_pos_t  p, l;
+			get_rect (view, &p, &l);
 			view_pos_t  q = { p.x + l.x - 1, p.y + l.y - 1 };
 			line (p.x, p.y, q.x, p.y, c);
 			line (p.x, q.y, q.x, q.y, c);
@@ -519,8 +524,8 @@ Canvas_Draw (canvas_system_t *canvas_sys)
 			continue;
 		}
 		view_t      canvas_view = Canvas_GetRootView (canvas_sys, ent);
-		view_pos_t  pos = get_abs (canvas_view);
-		view_pos_t  len = get_len (canvas_view);
+		view_pos_t  pos, len;
+		get_rect (canvas_view, &pos, &len);
 		r_funcs->draw.SetClip (pos.x, pos.y, len.x, len.y);
 
 		for (int i = 0; i < canvas_comp_count; i++) {
