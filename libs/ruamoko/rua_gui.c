@@ -72,72 +72,34 @@ typedef struct {
 	ecs_system_t    psys;
 } gui_resources_t;
 
-static rua_passage_t *
-passage_new (gui_resources_t *res)
-{
-	qfZoneScoped (true);
-	return PR_RESNEW (res->passage_map);
-}
-
-static void
-passage_free (gui_resources_t *res, rua_passage_t *passage)
-{
-	qfZoneScoped (true);
-	if (passage->next) {
-		passage->next->prev = passage->prev;
-	}
-	*passage->prev = passage->next;
-	PR_RESFREE (res->passage_map, passage);
-}
-
-static void
-passage_reset (gui_resources_t *res)
-{
-	qfZoneScoped (true);
-	PR_RESRESET (res->passage_map);
-}
-
-static inline rua_passage_t *
-passage_get (gui_resources_t *res, int index)
-{
-	qfZoneScoped (true);
-	return PR_RESGET(res->passage_map, index);
-}
-
-static inline int __attribute__((pure))
-passage_index (gui_resources_t *res, rua_passage_t *passage)
-{
-	qfZoneScoped (true);
-	return PR_RESINDEX(res->passage_map, passage);
-}
+#define RESMAP_OBJ_TYPE rua_passage_t
+#define RESMAP_PREFIX rua_passage_handle
+#define RESMAP_MAP_PARAM gui_resources_t *res
+#define RESMAP_MAP res->passage_map
+#define RESMAP_ERROR(msg, ...) \
+	    PR_RunError (res->pr, msg __VA_OPT__(,) __VA_ARGS__)
+#include "resmap_template.cinc"
+#define rua_passage_handle_get(reg,index) \
+	    _rua_passage_handle_get(reg,index,__FUNCTION__)
 
 static int
 alloc_passage (gui_resources_t *res, passage_t *passage)
 {
 	qfZoneScoped (true);
-	rua_passage_t *psg = passage_new (res);
+	rua_passage_t *handle = rua_passage_handle_new (res);
 
-	psg->next = res->passages;
-	psg->prev = &res->passages;
+	if (!handle) {
+		return 0;
+	}
+	handle->next = res->passages;
+	handle->prev = &res->passages;
 	if (res->passages) {
-		res->passages->prev = &psg->next;
+		res->passages->prev = &handle->next;
 	}
-	res->passages = psg;
-	psg->passage = passage;
-	return passage_index (res, psg);
+	res->passages = handle;
+	handle->passage = passage;
+	return rua_passage_handle_index (res, handle);
 }
-
-static rua_passage_t * __attribute__((pure))
-_get_passage (gui_resources_t *res, int handle, const char *func)
-{
-	qfZoneScoped (true);
-	rua_passage_t *psg = passage_get (res, handle);
-	if (!psg) {
-		PR_RunError (res->pr, "invalid passage handle passed to %s", func);
-	}
-	return psg;
-}
-#define get_passage(res, handle) _get_passage (res, handle, __FUNCTION__ + 3)
 
 static void
 bi_gui_clear (progs_t *pr, void *_res)
@@ -149,7 +111,7 @@ bi_gui_clear (progs_t *pr, void *_res)
 		Passage_Delete (psg->passage);
 	}
 	res->passages = 0;
-	passage_reset (res);
+	rua_passage_handle_reset (res);
 }
 
 static void
@@ -178,7 +140,7 @@ bi (Passage_ParseText)
 	qfZoneScoped (true);
 	gui_resources_t *res = _res;
 	int         handle = P_INT (pr, 0);
-	rua_passage_t *psg = get_passage (res, handle);
+	rua_passage_t *psg = rua_passage_handle_get (res, handle);
 	const char *text = P_GSTRING (pr, 1);
 	Passage_ParseText (psg->passage, text);
 }
@@ -188,16 +150,16 @@ bi (Passage_Delete)
 	qfZoneScoped (true);
 	gui_resources_t *res = _res;
 	int         handle = P_INT (pr, 0);
-	rua_passage_t *psg = get_passage (res, handle);
+	rua_passage_t *psg = rua_passage_handle_get (res, handle);
 	Passage_Delete (psg->passage);
-	passage_free (res, psg);
+	rua_passage_handle_free (res, psg);
 }
 
 bi (Passage_ChildCount)
 {
 	qfZoneScoped (true);
 	gui_resources_t *res = _res;
-	rua_passage_t *psg = get_passage (res, P_INT (pr, 0));
+	rua_passage_t *psg = rua_passage_handle_get (res, P_INT (pr, 0));
 
 	uint32_t    par = P_UINT (pr, 1);
 	auto p = psg->passage;
@@ -209,7 +171,7 @@ bi (Passage_GetChild)
 {
 	qfZoneScoped (true);
 	gui_resources_t *res = _res;
-	rua_passage_t *psg = get_passage (res, P_INT (pr, 0));
+	rua_passage_t *psg = rua_passage_handle_get (res, P_INT (pr, 0));
 
 	auto p = psg->passage;
 	hierarchy_t *h = Ent_GetComponent (p->hierarchy, ecs_hierarchy, p->reg);
@@ -424,6 +386,6 @@ RUA_GUI_GetPassage (progs_t *pr, int handle)
 {
 	qfZoneScoped (true);
 	gui_resources_t *res = PR_Resources_Find (pr, "GUI");
-	auto psg = get_passage (res, handle);
+	auto psg = rua_passage_handle_get (res, handle);
 	return psg->passage;
 }
