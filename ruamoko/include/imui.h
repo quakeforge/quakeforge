@@ -1,6 +1,12 @@
 #ifndef __ruamoko_imui_h
 #define __ruamoko_imui_h
 
+typedef @handle plitem_h plitem_t;
+typedef @handle fontset_h fontset_t;
+
+fontset_t Fontset_Create (string *font_names, uint num_fonts);
+void Fontset_Free (fontset_t set);
+
 typedef @handle msgbuf_h msgbuf_t;
 typedef @handle imui_ctx_h imui_ctx_t;
 
@@ -109,7 +115,7 @@ imui_io_t IMUI_GetIO (imui_ctx_t ctx);
 bool IMUI_GetKey (imui_ctx_t ctx, imui_key_t *key);
 msgbuf_t IMUI_GetKeyString (imui_ctx_t ctx);
 
-imui_ctx_t IMUI_NewContext (string font, float fontsize);
+imui_ctx_t IMUI_NewContext (fontset_t font, float fontsize);
 void IMUI_DestroyContext (imui_ctx_t ctx);
 
 void IMUI_SetVisible (imui_ctx_t ctx, int visible);

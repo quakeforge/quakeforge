@@ -320,7 +320,7 @@ bi(IMUI_NewContext)
 {
 	qfZoneScoped (true);
 	imui_resources_t *res = _res;
-	const char *font = P_GSTRING (pr, 0);
+	fontset_t  *font = RUA_GUI_GetFontset (pr, P_UINT (pr, 0));
 	float       font_size = P_FLOAT (pr, 1);
 
 	auto bi_ctx = imui_ctx_new (res);

@@ -43,6 +43,7 @@ typedef struct QFile_s QFile;
 typedef struct wssched_s wssched_t;
 typedef struct glyphcache_s glyphcache_t;
 typedef struct glyphobj_s glyphobj_t;
+typedef struct plitem_s plitem_t;
 
 typedef struct fontent_s {
 	uint32_t    id;
@@ -60,9 +61,18 @@ typedef struct font_s {
 	uint32_t    fontid;
 } font_t;
 
+typedef struct fontset_s {
+	font_t    **fonts;
+	uint32_t    num_fonts;
+} fontset_t;
+
 void Font_Init (void);
 void Font_Free (font_t *font);
-font_t *Font_Load (QFile *font_file, int index, int size);
+font_t *Font_Load (QFile *font_file, int index);
+
+fontset_t *Fontset_Create (const char **font_names, uint32_t num_fonts);
+fontset_t *Fontset_CreatePlist (plitem_t *fonts);
+void Fontset_Free (fontset_t *set);
 
 typedef struct fontspec_s {
 	char       *path; // free the string. null if no font found

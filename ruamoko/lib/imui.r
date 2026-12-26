@@ -1,5 +1,8 @@
 #include "imui.h"
 
+fontset_t Fontset_Create (string *font_names, uint num_fonts) = #0;
+void Fontset_Free (fontset_t set) = #0;
+
 imui_window_t *IMUI_NewWindow (string name) = #0;
 void IMUI_DeleteWindow (imui_window_t *window) = #0;
 
@@ -39,7 +42,7 @@ imui_io_t IMUI_GetIO (imui_ctx_t ctx) = #0;
 bool IMUI_GetKey (imui_ctx_t ctx, imui_key_t *key) = #0;
 msgbuf_t IMUI_GetKeyString (imui_ctx_t ctx) = #0;
 
-imui_ctx_t IMUI_NewContext (string font, float fontsize) = #0;
+imui_ctx_t IMUI_NewContext (fontset_t font, float fontsize) = #0;
 void IMUI_DestroyContext (imui_ctx_t ctx) = #0;
 
 void IMUI_SetVisible (imui_ctx_t ctx, int visible) = #0;

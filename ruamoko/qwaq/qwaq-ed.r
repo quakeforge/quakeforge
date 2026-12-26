@@ -1225,6 +1225,12 @@ print_clipinfo(model_t model, uint clip)
 	}
 }
 
+static string fontnames[] = {
+	"IBM Plex Mono SmBld",
+	//"DejaVu Sans Mono",
+	"Noto Sans Math",
+};
+
 int
 main (int argc, string *argv)
 {
@@ -1278,9 +1284,8 @@ main (int argc, string *argv)
 	setup_bindings ();
 
 	//Draw_SetScale (1);
-	//FIXME need a way to specify font sets (and use them!) because finding
-	//nice fonts with all the desired symbols can be quite a chore.
-	imui_ctx = IMUI_NewContext ("FreeMono", 22);
+	auto fontset = Fontset_Create (fontnames, countof (fontnames));
+	imui_ctx = IMUI_NewContext (fontset, 22);
 
 	refresh_2d (draw_2d, nil);
 	setevents (event_hander, nil);

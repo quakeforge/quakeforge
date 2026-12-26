@@ -17,6 +17,7 @@
 #include "QF/scene/transform.h"
 
 #include "QF/ui/canvas.h"
+#include "QF/ui/font.h"
 #include "QF/ui/imui.h"
 
 #include "QF/plugin/console.h"
@@ -328,8 +329,9 @@ Con_Debug_Init (void)
 
 	debug_event_id = IE_Add_Handler (debug_event_handler, 0);
 	debug_context = IMT_CreateContext ("debug.context");
-	debug_imui = IMUI_NewContext (con_data.canvas_sys,
-								  deb_fontname, deb_fontsize);
+	const char *fontname = deb_fontname;
+	auto fontset = Fontset_Create (&fontname, 1);
+	debug_imui = IMUI_NewContext (con_data.canvas_sys, fontset, deb_fontsize);
 	IMUI_RegisterWindow (debug_imui, &debug_menu);
 	IMUI_RegisterWindow (debug_imui, &renderer_menu);
 	IMUI_RegisterWindow (debug_imui, &system_info_window);

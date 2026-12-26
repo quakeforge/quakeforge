@@ -85,8 +85,8 @@ enum {
 	// adding the appropriate component to that text object.
 	// script settings for the text object
 	text_script,
-	// font id for the text object
-	text_font,
+	// fontset id for the text object
+	text_fontset,
 	// harfbuzz font features for the text object
 	text_features,
 
@@ -104,9 +104,11 @@ extern hb_feature_t KerningOn;
 extern hb_feature_t CligOff;
 extern hb_feature_t CligOn;
 
-struct font_s;
-struct passage_s;
-struct text_shaper_s;
+typedef struct fontset_s fontset_t;
+typedef struct passage_s passage_t;
+typedef struct text_shaper_s text_shaper_t;
+typedef struct view_s view_t;
+typedef struct view_pos_s view_pos_t;
 
 typedef struct text_system_s {
 	ecs_registry_t *reg;
@@ -114,28 +116,27 @@ typedef struct text_system_s {
 	uint32_t    text_base;
 } text_system_t;
 
-struct view_s Text_PassageView (text_system_t textsys, struct view_s parent,
-								struct font_s *font, int16_t ptsize,
-								struct passage_s *passage,
-								struct text_shaper_s *shaper);
-struct view_s Text_StringView (text_system_t textsys, struct view_s parent,
-							   struct font_s *font, int16_t ptsize,
-							   const char *str, uint32_t len,
-							   script_component_t *sc, featureset_t *fs,
-							   struct text_shaper_s *shaper);
-struct view_s Text_String32View (text_system_t textsys, struct view_s parent,
-								 struct font_s *font, int16_t ptsize,
-								 const uint32_t *str, uint32_t len,
-								 script_component_t *sc, featureset_t *fs,
-								 struct text_shaper_s *shaper);
-struct view_pos_s Text_Size (struct font_s *font, int16_t ptsize,
-							 const char *str, uint32_t len,
-							 script_component_t *sc, featureset_t *fs,
-							 struct text_shaper_s *shaper);
+view_t Text_PassageView (text_system_t textsys, view_t parent,
+						 fontset_t *fontset, int16_t ptsize,
+						 passage_t *passage,
+						 text_shaper_t *shaper);
+view_t Text_StringView (text_system_t textsys, view_t parent,
+						fontset_t *fontset, int16_t ptsize,
+						const char *str, uint32_t len,
+						script_component_t *sc, featureset_t *fs,
+						text_shaper_t *shaper);
+view_t Text_String32View (text_system_t textsys, view_t parent,
+						  fontset_t *fontset, int16_t ptsize,
+						  const uint32_t *str, uint32_t len,
+						  script_component_t *sc, featureset_t *fs,
+						  text_shaper_t *shaper);
+view_pos_t Text_Size (fontset_t *fontset, int16_t ptsize,
+					  const char *str, uint32_t len,
+					  script_component_t *sc, featureset_t *fs,
+					  text_shaper_t *shaper);
 void Text_SetScript (text_system_t textsys, uint32_t textid,
 					 const char *lang, hb_script_t script, text_dir_e dir);
-void Text_SetFont (text_system_t textsys, uint32_t textid,
-				   struct font_s *font);
+void Text_SetFont (text_system_t textsys, uint32_t textid, fontset_t *fontset);
 void Text_SetPtSize (text_system_t textsys, uint32_t textid, int16_t ptsize);
 void Text_SetFeatures (text_system_t textsys, uint32_t textid,
 					   featureset_t *features);

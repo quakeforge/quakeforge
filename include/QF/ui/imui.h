@@ -36,8 +36,9 @@
 typedef struct dstring_s dstring_t;
 typedef struct imui_ctx_s imui_ctx_t;
 typedef struct canvas_system_s canvas_system_t;
-struct IE_event_s;
-struct passage_s;
+typedef struct IE_event_s IE_event_t;
+typedef struct passage_s passage_t;
+typedef struct fontset_s fontset_t;
 
 enum {
 	imui_pixels_x,///< int
@@ -157,7 +158,7 @@ typedef struct imui_key_s {
 } imui_key_t;
 
 imui_ctx_t *IMUI_NewContext (canvas_system_t *canvas_sys,
-							 const char *font, float fontsize);
+							 fontset_t *font, float fontsize);
 void IMUI_DestroyContext (imui_ctx_t *ctx);
 
 uint32_t IMUI_RegisterWindow (imui_ctx_t *ctx, imui_window_t *window);
@@ -173,7 +174,7 @@ dstring_t *IMUI_GetKeyString (imui_ctx_t *ctx) __attribute__((pure));
 
 void IMUI_SetVisible (imui_ctx_t *ctx, bool visible);
 void IMUI_SetSize (imui_ctx_t *ctx, int xlen, int ylen);
-bool IMUI_ProcessEvent (imui_ctx_t *ctx, const struct IE_event_s *ie_event);
+bool IMUI_ProcessEvent (imui_ctx_t *ctx, const IE_event_t *ie_event);
 imui_io_t IMUI_GetIO (imui_ctx_t *ctx) __attribute__((pure));
 bool IMUI_GetKey (imui_ctx_t *ctx, imui_key_t *key);
 void IMUI_BeginFrame (imui_ctx_t *ctx);
@@ -207,8 +208,7 @@ void IMUI_Label (imui_ctx_t *ctx, const char *label);
 void IMUI_Labelf (imui_ctx_t *ctx, const char *fmt, ...)__attribute__((format(PRINTF,2,3)));
 void IMUI_Label32Attr (imui_ctx_t *ctx, const uint32_t *str,
 					   const uint32_t *attr, uint32_t len);
-void IMUI_Passage (imui_ctx_t *ctx, const char *name,
-				   struct passage_s *passage);
+void IMUI_Passage (imui_ctx_t *ctx, const char *name, passage_t *passage);
 bool IMUI_Button (imui_ctx_t *ctx, const char *label);
 bool IMUI_Checkbox (imui_ctx_t *ctx, bool *flag, const char *label);
 void IMUI_Radio (imui_ctx_t *ctx, int *curvalue, int value, const char *label);

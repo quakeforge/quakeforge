@@ -59,10 +59,19 @@ typedef struct rua_passage_s {
 	passage_t  *passage;
 } rua_passage_t;
 
+typedef struct rua_fontset_s {
+	struct rua_fontset_s *next;
+	struct rua_fontset_s **prev;
+	fontset_t  *fontset;
+} rua_fontset_t;
+
 typedef struct {
 	progs_t    *pr;
 	PR_RESMAP (rua_passage_t) passage_map;
 	rua_passage_t *passages;
+
+	PR_RESMAP (rua_fontset_t) fontset_map;
+	rua_fontset_t *fontsets;
 
 	text_shaper_t  *shaper;
 	ecs_registry_t *reg;
@@ -81,6 +90,16 @@ typedef struct {
 #include "resmap_template.cinc"
 #define rua_passage_handle_get(reg,index) \
 	    _rua_passage_handle_get(reg,index,__FUNCTION__)
+
+#define RESMAP_OBJ_TYPE rua_fontset_t
+#define RESMAP_PREFIX rua_fontset_handle
+#define RESMAP_MAP_PARAM gui_resources_t *res
+#define RESMAP_MAP res->fontset_map
+#define RESMAP_ERROR(msg, ...) \
+	    PR_RunError (res->pr, msg __VA_OPT__(,) __VA_ARGS__)
+#include "resmap_template.cinc"
+#define rua_fontset_handle_get(reg,index) \
+	    _rua_fontset_handle_get(reg,index,__FUNCTION__)
 
 static int
 alloc_passage (gui_resources_t *res, passage_t *passage)
@@ -101,6 +120,25 @@ alloc_passage (gui_resources_t *res, passage_t *passage)
 	return rua_passage_handle_index (res, handle);
 }
 
+static int
+alloc_fontset (gui_resources_t *res, fontset_t *fontset)
+{
+	qfZoneScoped (true);
+	rua_fontset_t *handle = rua_fontset_handle_new (res);
+
+	if (!handle) {
+		return 0;
+	}
+	handle->next = res->fontsets;
+	handle->prev = &res->fontsets;
+	if (res->fontsets) {
+		res->fontsets->prev = &handle->next;
+	}
+	res->fontsets = handle;
+	handle->fontset = fontset;
+	return rua_fontset_handle_index (res, handle);
+}
+
 static void
 bi_gui_clear (progs_t *pr, void *_res)
 {
@@ -110,8 +148,14 @@ bi_gui_clear (progs_t *pr, void *_res)
 	for (rua_passage_t *psg = res->passages; psg; psg = psg->next) {
 		Passage_Delete (psg->passage);
 	}
-	res->passages = 0;
+	res->passages = nullptr;
 	rua_passage_handle_reset (res);
+
+	for (rua_fontset_t *set = res->fontsets; set; set = set->next) {
+		Fontset_Free (set->fontset);
+	}
+	res->fontsets = nullptr;
+	rua_fontset_handle_reset (res);
 }
 
 static void
@@ -122,6 +166,7 @@ bi_gui_destroy (progs_t *pr, void *_res)
 	Shaper_Delete (res->shaper);
 	ECS_DelRegistry (res->reg);
 	PR_RESDELMAP (res->passage_map);
+	PR_RESDELMAP (res->fontset_map);
 	free (res);
 }
 
@@ -178,6 +223,39 @@ bi (Passage_GetChild)
 	uint32_t    par = P_UINT (pr, 1);
 	uint32_t    index = P_UINT (pr, 2);
 	R_UINT (pr) = h->ent[h->childIndex[par] + index];
+}
+
+bi (Fontset_Create)
+{
+	qfZoneScoped (true);
+	gui_resources_t *res = _res;
+	auto font_strs = &P_STRUCT (pr, pr_string_t, 0);
+	pr_uint_t num_fonts = P_UINT (pr, 1);
+
+	R_INT (pr) = 0;
+	if (!font_strs || !num_fonts) {
+		return;
+	}
+	const char *font_names[num_fonts];
+	for (pr_uint_t i = 0; i < num_fonts; i++) {
+		font_names[i] = PR_GetString (pr, font_strs[i]);
+	}
+
+	auto set = Fontset_Create (font_names, num_fonts);
+	if (!set) {
+		return;
+	}
+	R_INT (pr) = alloc_fontset (res, set);
+}
+
+bi (Fontset_Free)
+{
+	qfZoneScoped (true);
+	gui_resources_t *res = _res;
+	int         handle = P_INT (pr, 0);
+	rua_fontset_t *set = rua_fontset_handle_get (res, handle);
+	Fontset_Free (set->fontset);
+	rua_fontset_handle_free (res, set);
 }
 
 static void
@@ -327,6 +405,9 @@ static builtin_t builtins[] = {
 	bi(Passage_ChildCount,  2, p(ptr), p(uint)),
 	bi(Passage_GetChild,    3, p(ptr), p(uint), p(uint)),
 
+	bi(Fontset_Create,      2, p(ptr), p(uint)),
+	bi(Fontset_Free,        2, p(uint)),
+
 	bi(View_Delete,         1, p(uint)),
 	bi(View_ChildCount,     1, p(uint)),
 	bi(View_GetChild,       2, p(uint), p(uint)),
@@ -388,4 +469,13 @@ RUA_GUI_GetPassage (progs_t *pr, int handle)
 	gui_resources_t *res = PR_Resources_Find (pr, "GUI");
 	auto psg = rua_passage_handle_get (res, handle);
 	return psg->passage;
+}
+
+fontset_t *
+RUA_GUI_GetFontset (progs_t *pr, int handle)
+{
+	qfZoneScoped (true);
+	gui_resources_t *res = PR_Resources_Find (pr, "GUI");
+	auto set = rua_fontset_handle_get (res, handle);
+	return set->fontset;
 }

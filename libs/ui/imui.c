@@ -98,7 +98,6 @@ typedef struct imui_ctx_s {
 	hashtab_t  *tab;
 	PR_RESMAP (imui_state_map_t) state_map;
 	imui_state_map_t *state_wrappers;
-	font_t     *font;
 	int16_t     ptsize;
 
 	int64_t     frame_start;
@@ -116,6 +115,7 @@ typedef struct imui_ctx_s {
 	struct DARRAY_TYPE(imui_state_map_t *) state_map_ptrs;
 	struct DARRAY_TYPE(imui_window_t *) registered_windows;
 	struct DARRAY_TYPE(imui_window_t *) modal_stack;
+	struct DARRAY_TYPE(fontset_t *) fontsets;
 	int32_t     draw_order;
 	imui_window_t *current_menu;
 	imui_state_t *current_state;
@@ -331,7 +331,7 @@ imui_state_getkey (const void *obj, void *data)
 }
 
 imui_ctx_t *
-IMUI_NewContext (canvas_system_t *csys, const char *font, float fontsize)
+IMUI_NewContext (canvas_system_t *csys, fontset_t *font, float fontsize)
 {
 	qfZoneScoped (true);
 	if (!(imui_dump_tree_cvar.flags & CVAR_REGISTERED)) {
@@ -354,6 +354,7 @@ IMUI_NewContext (canvas_system_t *csys, const char *font, float fontsize)
 		.state_map_ptrs = DARRAY_STATIC_INIT (8),
 		.registered_windows = DARRAY_STATIC_INIT (8),
 		.modal_stack = DARRAY_STATIC_INIT (8),
+		.fontsets = DARRAY_STATIC_INIT (8),
 		.dstr = dstring_newstr (),
 		.hot = nullent,
 		.active = nullent,
@@ -403,19 +404,10 @@ IMUI_NewContext (canvas_system_t *csys, const char *font, float fontsize)
 	ctx->tab = Hash_NewTable (511, imui_state_getkey, 0, ctx, &ctx->hashctx);
 	ctx->current_parent = ctx->root_view;
 
-	auto fspec = Font_SystemFont (font);
-	if (fspec.path) {
-		QFile *file = Qopen (fspec.path, "rb");
-		if (file) {
-			ctx->font = Font_Load (file, fspec.index, fontsize);
-			//Qclose (file); FIXME closed by QFS_LoadFile
-			ctx->ptsize = fontsize * 64;
-			auto cache = glyphcache_new (&ctx->font, 1);
-			ctx->csys->glyphcache = cache;
-			csys->glyphcache = cache;
-		}
-		free (fspec.path);
-	}
+	DARRAY_APPEND (&ctx->fontsets, font);
+	ctx->ptsize = fontsize * 64;
+	auto cache = glyphcache_new (font->fonts, font->num_fonts);
+	ctx->csys->glyphcache = cache;
 	return ctx;
 }
 
@@ -476,10 +468,6 @@ IMUI_DestroyContext (imui_ctx_t *ctx)
 	}
 	PR_RESDELMAP (ctx->state_map);
 
-	if (ctx->font) {
-		Font_Free (ctx->font);
-	}
-
 	DARRAY_CLEAR (&ctx->parent_stack);
 	DARRAY_CLEAR (&ctx->state_stack);
 	DARRAY_CLEAR (&ctx->windows);
@@ -487,6 +475,7 @@ IMUI_DestroyContext (imui_ctx_t *ctx)
 	DARRAY_CLEAR (&ctx->scrollboxes);
 	DARRAY_CLEAR (&ctx->style_stack);
 	DARRAY_CLEAR (&ctx->key_attr);
+	DARRAY_CLEAR (&ctx->fontsets);
 	dstring_delete (ctx->dstr);
 	dstring_delete (ctx->key_utf8);
 	dstring_delete (ctx->key_preedit);
@@ -1611,13 +1600,27 @@ check_drag_delta (imui_ctx_t *ctx, uint32_t entity)
 	return delta;
 }
 
+static int __attribute__((pure))
+face_ascender (imui_ctx_t *ctx)
+{
+	auto face = ctx->fontsets.a[0]->fonts[0]->face;
+	return (int64_t) face->ascender * ctx->ptsize / face->units_per_EM;
+}
+
+static int __attribute__((pure))
+face_descender (imui_ctx_t *ctx)
+{
+	auto face = ctx->fontsets.a[0]->fonts[0]->face;
+	return (int64_t) face->descender * ctx->ptsize / face->units_per_EM;
+}
+
 static view_pos_t
 setup_text (imui_ctx_t *ctx, view_t text)
 {
 	qfZoneScoped (true);
 	auto reg = ctx->csys->reg;
-	int ascender = ctx->font->face->size->metrics.ascender;
-	int descender = ctx->font->face->size->metrics.descender;
+	int ascender = face_ascender (ctx);
+	int descender = face_descender (ctx);
 	auto len = View_GetLen (text);
 	// text is positioned such that 0 is the baseline, and +y offset moves
 	// the text down. The font's global ascender is used to find the baseline
@@ -1641,7 +1644,8 @@ add_text_str_len (imui_ctx_t *ctx, view_t view, const char *str, int length,
 				  int mode)
 {
 	qfZoneScoped (true);
-	auto text = Text_StringView (ctx->tsys, view, ctx->font, ctx->ptsize,
+	auto fontset = ctx->fontsets.a[0];
+	auto text = Text_StringView (ctx->tsys, view, fontset, ctx->ptsize,
 								 str, length, 0, 0, ctx->shaper);
 
 	auto len = setup_text (ctx, text);
@@ -1729,7 +1733,7 @@ view_pos_t
 IMUI_TextSize (imui_ctx_t *ctx, const char *str)
 {
 	qfZoneScoped (true);
-	return Text_Size (ctx->font, ctx->ptsize, str, strlen (str),
+	return Text_Size (ctx->fontsets.a[0], ctx->ptsize, str, strlen (str),
 					  nullptr, nullptr, ctx->shaper);
 }
 
@@ -1818,7 +1822,8 @@ IMUI_Label32Attr (imui_ctx_t *ctx, const uint32_t *str, const uint32_t *attr,
 	auto view = View_New (ctx->vsys, ctx->current_parent);
 	set_control (ctx, view, false);
 	auto fill = View_New (ctx->vsys, view);
-	auto text = Text_String32View (ctx->tsys, fill, ctx->font, ctx->ptsize,
+	auto text = Text_String32View (ctx->tsys, fill,
+								   ctx->fontsets.a[0], ctx->ptsize,
 								   str, len, nullptr, nullptr, ctx->shaper);
 	auto tlen = setup_text (ctx, text);
 	auto tpos = View_GetPos (text);
@@ -1875,7 +1880,7 @@ IMUI_Passage (imui_ctx_t *ctx, const char *name, struct passage_s *passage)
 	IMUI_StartScroller (ctx);
 	auto anchor_view = ctx->current_parent;
 
-	auto psg_view = Text_PassageView (ctx->tsys, nullview, ctx->font,
+	auto psg_view = Text_PassageView (ctx->tsys, nullview, ctx->fontsets.a[0],
 									  ctx->ptsize, passage, ctx->shaper);
 	Canvas_SetReference (ctx->csys, psg_view.id,
 						 Canvas_Entity (ctx->csys,

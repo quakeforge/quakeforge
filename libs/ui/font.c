@@ -34,6 +34,7 @@
 
 #include <fontconfig/fontconfig.h>
 
+#include "QF/plist.h"
 #include "QF/prefixsum.h"
 #include "QF/quakefs.h"
 #include "QF/sys.h"
@@ -86,7 +87,7 @@ Font_Free (font_t *font)
 }
 
 VISIBLE font_t *
-Font_Load (QFile *font_file, int index, int size)
+Font_Load (QFile *font_file, int index)
 {
 	byte       *font_data = QFS_LoadFile (font_file, 0);
 	if (!font_data) {
@@ -130,7 +131,7 @@ Font_SystemFont (const char *font_pattern)
 typedef struct fontctx_s {
 	glyphobj_t *objs;
 	FT_BBox    *bboxes;
-	FT_Face    *faces;
+	FT_Face   **thread_faces;
 	byte       *buffer;
 	uint32_t   *offsets;
 
@@ -148,20 +149,21 @@ glyph_wait (task_t *task, int worker_id)
 	//printf ("glyph_wait: %d %d\n", worker_id, ind);
 }
 
-static void
+static FT_Face
 glyph_setup (int worker_id, task_t *task)
 {
 	qfZoneScoped (true);
 	auto ctx = *(fontctx_t *) task->data;
 	int index = task - ctx.tasks;
 	auto key = ctx.objs[index].key;
-	auto face = ctx.faces[worker_id];
+	auto face = ctx.thread_faces[worker_id][key.fontid];
 
 	FT_Set_Char_Size (face, 0, key.ptsize, 72, 72);
 	FT_Load_Glyph (face, key.glyphid, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
 	FT_Pos shift_x = key.subpixel_x << 4;
 	FT_Pos shift_y = key.subpixel_y << 4;
 	FT_Outline_Translate (&face->glyph->outline, shift_x, shift_y);
+	return face;
 }
 
 static void
@@ -171,9 +173,8 @@ glyph_calc_bounds (task_t *task, int worker_id)
 	auto ctx = *(fontctx_t *) task->data;
 	int index = task - ctx.tasks;
 
-	glyph_setup (worker_id, task);
+	auto face = glyph_setup (worker_id, task);
 
-	auto face = ctx.faces[worker_id];
 	auto bbox = &ctx.bboxes[index];
 	FT_Outline_Get_BBox (&face->glyph->outline, bbox);
 	int x_min = bbox->xMin >> 6;
@@ -226,9 +227,7 @@ glyph_render (task_t *task, int worker_id)
 	auto ctx = *(fontctx_t *) task->data;
 	int index = task - ctx.tasks;
 
-	glyph_setup (worker_id, task);
-
-	auto face = ctx.faces[worker_id];
+	auto face = glyph_setup (worker_id, task);
 	auto bbox = &ctx.bboxes[index];
 
 	int x_min = bbox->xMin >> 6;
@@ -265,11 +264,15 @@ Font_LoadGlyphs (glyphcache_t *cache, glyphobj_t *objs, int count,
 	}
 
 	int num_workers = wssched_worker_count (sched);
-	// FIXME deal with multiple fonts
-	auto font = cache->fonts[0];
-	FT_Face faces[num_workers];
+	FT_Face faces[num_workers * cache->num_fonts];
+	FT_Face *thread_faces[num_workers];
 	for (int i = 0; i < num_workers; i++) {
-		FT_New_Memory_Face (ft, font->font_data, font->font_size, 0, &faces[i]);
+		thread_faces[i] = &faces[i * cache->num_fonts];
+		for (uint32_t j = 0; j < cache->num_fonts; j++) {
+			auto font = cache->fonts[j];
+			FT_New_Memory_Face (ft, font->font_data, font->font_size, 0,
+								&thread_faces[i][j]);
+		}
 	}
 
 	FT_BBox bboxes[count] = {};
@@ -283,7 +286,7 @@ Font_LoadGlyphs (glyphcache_t *cache, glyphobj_t *objs, int count,
 	fontctx_t   fontctx = {
 		.objs = objs,
 		.bboxes = bboxes,
-		.faces = faces,
+		.thread_faces = thread_faces,
 		.offsets = offsets,
 		.tasks = glyph_tasks,
 		.notifier = notifier_new (1, &waiter)
@@ -372,7 +375,69 @@ Font_LoadGlyphs (glyphcache_t *cache, glyphobj_t *objs, int count,
 	//}
 
 	for (int i = 0; i < num_workers; i++) {
-		FT_Done_Face (faces[i]);
+		for (uint32_t j = 0; j < cache->num_fonts; j++) {
+			FT_Done_Face (thread_faces[i][j]);
+		}
 	}
 	notifier_delete (fontctx.notifier);
+}
+
+fontset_t *
+Fontset_Create (const char **font_names, uint32_t num_fonts)
+{
+	if (!num_fonts) {
+		return nullptr;
+	}
+	font_t *fonts[num_fonts];
+	uint32_t count = 0;
+	for (uint32_t i = 0; i < num_fonts; i++) {
+		auto fspec = Font_SystemFont (font_names[i]);
+		if (fspec.path) {
+			QFile *file = Qopen (fspec.path, "rb");
+			if (file) {
+				fonts[count] = Font_Load (file, fspec.index);
+				//Qclose (file); FIXME closed by QFS_LoadFile
+				if (fonts[count]) {
+					count++;
+				}
+			}
+			free (fspec.path);
+		}
+	}
+	if (!count) {
+		return nullptr;
+	}
+	fontset_t *set = malloc (sizeof (fontset_t) + sizeof (font_t *[count]));
+	*set = (fontset_t) {
+		.fonts = (font_t **) &set[1],
+		.num_fonts = count,
+	};
+	memcpy (set->fonts, fonts, sizeof (font_t *[count]));
+	return set;
+}
+
+fontset_t *
+Fontset_CreatePlist (plitem_t *fonts)
+{
+	uint32_t num_fonts = PL_A_NumObjects (fonts);
+	if (!num_fonts) {
+		return nullptr;
+	}
+	const char *font_names[num_fonts];
+	for (uint32_t i = 0; i < num_fonts; i++) {
+		font_names[i] = PL_String (PL_ObjectAtIndex (fonts, i));
+	}
+	return Fontset_Create (font_names, num_fonts);
+}
+
+void
+Fontset_Free (fontset_t *set)
+{
+	if (!set) {
+		return;
+	}
+	for (uint32_t i = 0; i < set->num_fonts; i++) {
+		Font_Free (set->fonts[i]);
+	}
+	free (set);
 }

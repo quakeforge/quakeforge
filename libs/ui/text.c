@@ -94,9 +94,9 @@ const component_t text_components[text_comp_count] = {
 		.size = sizeof (script_component_t),
 		.name = "script",
 	},
-	[text_font] = {
-		.size = sizeof (font_t *),
-		.name = "font",
+	[text_fontset] = {
+		.size = sizeof (fontset_t *),
+		.name = "fontset",
 	},
 	[text_features] = {
 		.size = sizeof (featureset_t),
@@ -224,7 +224,7 @@ layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
 static void
 configure_textview (view_t textview, glyphset_t *glyphset, glyphnode_t *node,
 					uint32_t glyphref_base, uint32_t c_glyphs,
-					bool vertical, const font_t *font)
+					bool vertical)
 {
 	qfZoneScoped (true);
 	auto glyphs = glyphset->glyphs;
@@ -300,7 +300,7 @@ set_shaping (shaping_t *shaping, uint32_t ent, text_system_t textsys,
 }
 
 view_t
-Text_PassageView (text_system_t textsys, view_t parent, font_t *font,
+Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 				  int16_t ptsize, passage_t *passage, text_shaper_t *shaper)
 {
 	qfZoneScoped (true);
@@ -324,7 +324,7 @@ Text_PassageView (text_system_t textsys, view_t parent, font_t *font,
 		.script = &psg_script,
 		.ptsize = ptsize,
 		.features = &psg_features,
-		.font = font,
+		.font = fontset->fonts[0],
 	};
 	set_shaping (&psg_shaping, psg_ent, textsys, nullptr);
 
@@ -442,7 +442,7 @@ Text_PassageView (text_system_t textsys, view_t parent, font_t *font,
 			view_t      textview = View_AddToEntity (h->ent[to], viewsys,
 													 paraview, false);
 			configure_textview (textview, &glyphset, g, passage_ref.count,
-								c_glyphs, para_vertical, font);
+								c_glyphs, para_vertical);
 			View_SetGravity (textview, grav_flow);
 			passage_ref.count += g->count;
 		}
@@ -469,7 +469,7 @@ Text_PassageView (text_system_t textsys, view_t parent, font_t *font,
 }
 
 view_pos_t
-Text_Size (struct font_s *font, int16_t ptsize, const char *str, uint32_t len,
+Text_Size (fontset_t *fontset, int16_t ptsize, const char *str, uint32_t len,
 		   script_component_t *sc, featureset_t *fs,
 		   text_shaper_t *shaper)
 {
@@ -484,6 +484,7 @@ Text_Size (struct font_s *font, int16_t ptsize, const char *str, uint32_t len,
 	};
 	bool string_vertical = !!(script.direction & 2);
 	featureset_t text_features = DARRAY_STATIC_INIT (0);
+	auto font = fontset->fonts[0];
 	shaping_t   shaping = {
 		.script = &script,
 		.ptsize = ptsize,
@@ -569,7 +570,7 @@ text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
 	};
 	glyphnode_t *g = glyph_nodes;
 	configure_textview (stringview, &glyphset, g, passage_ref.count, c_glyphs,
-						string_vertical, shaping->font);
+						string_vertical);
 	passage_ref.count += g->count;
 
 	Ent_SetComponent (stringview.id, c_passage_glyphs, reg, &glyphset);
@@ -578,7 +579,8 @@ text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
 
 view_t
 Text_StringView (text_system_t textsys, view_t parent,
-				 font_t *font, int16_t ptsize, const char *str, uint32_t len,
+				 fontset_t *fontset, int16_t ptsize,
+				 const char *str, uint32_t len,
 				 script_component_t *sc, featureset_t *fs,
 				 text_shaper_t *shaper)
 {
@@ -594,7 +596,7 @@ Text_StringView (text_system_t textsys, view_t parent,
 		.script = &script,
 		.ptsize = ptsize,
 		.features = fs ? fs : &text_features,
-		.font = font,
+		.font = fontset->fonts[0],
 	};
 
 	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping, str, len);
@@ -604,7 +606,7 @@ Text_StringView (text_system_t textsys, view_t parent,
 
 view_t
 Text_String32View (text_system_t textsys, view_t parent,
-				   font_t *font, int16_t ptsize,
+				   fontset_t *fontset, int16_t ptsize,
 				   const uint32_t *str, uint32_t len,
 				   script_component_t *sc, featureset_t *fs,
 				   text_shaper_t *shaper)
@@ -622,7 +624,7 @@ Text_String32View (text_system_t textsys, view_t parent,
 		.script = &script,
 		.ptsize = ptsize,
 		.features = fs ? fs : &text_features,
-		.font = font,
+		.font = fontset->fonts[0],
 	};
 
 	auto shaped_glyphs = Shaper_ShapeText32 (shaper, &shaping, str, len);
@@ -645,11 +647,11 @@ Text_SetScript (text_system_t textsys, uint32_t textid, const char *lang,
 }
 
 void
-Text_SetFont (text_system_t textsys, uint32_t textid, font_t *font)
+Text_SetFont (text_system_t textsys, uint32_t textid, fontset_t *fontset)
 {
 	qfZoneScoped (true);
-	Ent_SetComponent (textid, textsys.text_base + text_font, textsys.reg,
-					  &font);
+	Ent_SetComponent (textid, textsys.text_base + text_fontset, textsys.reg,
+					  &fontset);
 }
 
 void
