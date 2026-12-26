@@ -111,9 +111,11 @@ typedef struct glyphnode_s {
 	uint32_t    ent;
 	uint32_t    count;
 	glyphobj_t *glyphs;
+	view_pos_t *pens;
 	uint32_t   *clusters;
 	int         mins[2];
 	int         maxs[2];
+	view_pos_t  advance;
 } glyphnode_t;
 
 static view_resize_f para_flow_funcs[] = {
@@ -211,11 +213,13 @@ layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
 			.x = x + xp,
 			.y = y - yp,
 		};
+		node->pens[k] = (view_pos_t) { .x = x, .y = y };
 		node->clusters[k] = cluster;
 		x += xa;
 		y += ya;
 	}
-	return (view_pos_t) { .x = x, .y = y };
+	node->advance = (view_pos_t) { .x = x, .y = y };
+	return node->advance;
 }
 
 static void
@@ -226,6 +230,7 @@ configure_textview (view_t textview, glyphset_t *glyphset, glyphnode_t *node,
 	qfZoneScoped (true);
 	auto glyphs = glyphset->glyphs;
 	auto clusters = glyphset->clusters;
+	auto pens = glyphset->pens;
 	glyphref_t  glyph_ref = {
 		.start = glyphref_base,
 		.count = node->count,
@@ -235,15 +240,21 @@ configure_textview (view_t textview, glyphset_t *glyphset, glyphnode_t *node,
 		glyphs[glyphref_base + k] = (glyphobj_t) {
 			.key = go->key,
 			.cacheind = go->cacheind,
-			.x = go->x + node->mins[0],
-			.y = go->y + node->maxs[1],
+			.x = vertical ? go->x + node->mins[0] : go->x,
+			.y = vertical ? go->y : go->y + node->maxs[1],
 		};
 		clusters[glyphref_base + k] = node->clusters[k];
+		pens[glyphref_base + k] = vertical ? node->pens[k].y : node->pens[k].x;
 	}
+	view_pos_t size = {
+		.x = (node->maxs[0] - node->mins[0]),
+		.y = (node->maxs[1] - node->mins[1]),
+	};
 	Ent_SetComponent (textview.id, c_glyphs, textview.reg, &glyph_ref);
-	View_SetPos (textview, node->mins[0], -node->mins[1]);
-	View_SetLen (textview, (node->maxs[0] - node->mins[0]),
-						   (node->maxs[1] - node->mins[1]));
+	View_SetPos (textview, vertical ? node->mins[0] : 0,
+						   vertical ? 0 : -node->mins[1]);
+	View_SetLen (textview, vertical ? size.x : node->advance.x,
+						   vertical ? node->advance.y : size.y);
 	View_Control (textview)->free_x = 1;
 	View_Control (textview)->free_y = 1;
 }
@@ -369,6 +380,7 @@ Text_PassageView (text_system_t textsys, view_t parent, font_t *font,
 						.ent = h->ent[textind],
 						.count = c,
 						.glyphs = alloca (sizeof (glyphobj_t[c])),
+						.pens = alloca (sizeof (view_pos_t[c])),
 						.clusters = alloca (sizeof (uint32_t[c])),
 						.mins = { 0, 0 },
 						.maxs = { INT32_MIN, INT32_MIN },
@@ -398,11 +410,14 @@ Text_PassageView (text_system_t textsys, view_t parent, font_t *font,
 	h = Ent_GetComponent (passage->hierarchy, ecs_hierarchy, reg);
 	glyphref_t  passage_ref = {};
 	glyphobj_t *glyphs = malloc (sizeof (glyphobj_t[glyph_count])
+								+sizeof (uint32_t[glyph_count])
 								+sizeof (uint32_t[glyph_count]));
 	uint32_t   *clusters = (uint32_t *) &glyphs[glyph_count];
+	uint32_t   *pens = &clusters[glyph_count];
 	glyphset_t glyphset = {
 		.glyphs = glyphs,
 		.clusters = clusters,
+		.pens = pens,
 		.count = glyph_count,
 	};
 	glyphnode_t *g = glyph_nodes;
@@ -486,7 +501,8 @@ Text_Size (struct font_s *font, int16_t ptsize, const char *str, uint32_t len,
 	**head = (glyphnode_t) {
 		.ent = nullent,
 		.count = c,
-		.glyphs = alloca (c * sizeof (glyphobj_t)),
+		.glyphs = alloca (sizeof (glyphobj_t[c])),
+		.pens = alloca (sizeof (view_pos_t[c])),
 		.clusters = alloca (sizeof (uint32_t[c])),
 		.mins = { 0, 0 },
 		.maxs = { INT32_MIN, INT32_MIN },
@@ -527,7 +543,8 @@ text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
 	**head = (glyphnode_t) {
 		.ent = nullent,
 		.count = c,
-		.glyphs = alloca (c * sizeof (glyphobj_t)),
+		.glyphs = alloca (sizeof (glyphobj_t[c])),
+		.pens = alloca (sizeof (view_pos_t[c])),
 		.clusters = alloca (sizeof (uint32_t[c])),
 		.mins = { 0, 0 },
 		.maxs = { INT32_MIN, INT32_MIN },
@@ -541,15 +558,17 @@ text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
 	view_t      stringview = View_New (viewsys, parent);
 	glyphref_t  passage_ref = {};
 	glyphobj_t *glyphs = malloc (sizeof (glyphobj_t[glyph_count])
+								+sizeof (uint32_t[glyph_count])
 								+sizeof (uint32_t[glyph_count]));
 	uint32_t   *clusters = (uint32_t *) &glyphs[glyph_count];
-	glyphnode_t *g = glyph_nodes;
-
+	uint32_t   *pens = &clusters[glyph_count];
 	glyphset_t glyphset = {
 		.glyphs = glyphs,
 		.clusters = clusters,
+		.pens = pens,
 		.count = glyph_count,
 	};
+	glyphnode_t *g = glyph_nodes;
 	configure_textview (stringview, &glyphset, g, passage_ref.count, c_glyphs,
 						string_vertical, shaping->font);
 	passage_ref.count += g->count;
