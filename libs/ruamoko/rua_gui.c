@@ -59,18 +59,10 @@ typedef struct rua_passage_s {
 	passage_t  *passage;
 } rua_passage_t;
 
-typedef struct rua_font_s {
-	struct rua_font_s *next;
-	struct rua_font_s **prev;
-	font_t     *font;
-} rua_font_t;
-
 typedef struct {
 	progs_t    *pr;
 	PR_RESMAP (rua_passage_t) passage_map;
 	rua_passage_t *passages;
-	PR_RESMAP (rua_font_t) font_map;
-	rua_font_t *fonts;
 
 	text_shaper_t  *shaper;
 	ecs_registry_t *reg;
@@ -147,73 +139,6 @@ _get_passage (gui_resources_t *res, int handle, const char *func)
 }
 #define get_passage(res, handle) _get_passage (res, handle, __FUNCTION__ + 3)
 
-static rua_font_t *
-font_new (gui_resources_t *res)
-{
-	qfZoneScoped (true);
-	return PR_RESNEW (res->font_map);
-}
-
-static void
-font_free (gui_resources_t *res, rua_font_t *font)
-{
-	qfZoneScoped (true);
-	if (font->next) {
-		font->next->prev = font->prev;
-	}
-	*font->prev = font->next;
-	PR_RESFREE (res->font_map, font);
-}
-
-static void
-font_reset (gui_resources_t *res)
-{
-	qfZoneScoped (true);
-	PR_RESRESET (res->font_map);
-}
-
-static inline rua_font_t *
-font_get (gui_resources_t *res, int index)
-{
-	qfZoneScoped (true);
-	return PR_RESGET(res->font_map, index);
-}
-
-static inline int __attribute__((pure))
-font_index (gui_resources_t *res, rua_font_t *font)
-{
-	qfZoneScoped (true);
-	return PR_RESINDEX(res->font_map, font);
-}
-
-static int
-alloc_font (gui_resources_t *res, font_t *font)
-{
-	qfZoneScoped (true);
-	rua_font_t *fnt = font_new (res);
-
-	fnt->next = res->fonts;
-	fnt->prev = &res->fonts;
-	if (res->fonts) {
-		res->fonts->prev = &fnt->next;
-	}
-	res->fonts = fnt;
-	fnt->font = font;
-	return font_index (res, fnt);
-}
-
-static rua_font_t * __attribute__((pure))
-_get_font (gui_resources_t *res, int handle, const char *func)
-{
-	qfZoneScoped (true);
-	rua_font_t *psg = font_get (res, handle);
-	if (!psg) {
-		PR_RunError (res->pr, "invalid font handle passed to %s", func);
-	}
-	return psg;
-}
-#define get_font(res, handle) _get_font (res, handle, __FUNCTION__ + 3)
-
 static void
 bi_gui_clear (progs_t *pr, void *_res)
 {
@@ -225,13 +150,6 @@ bi_gui_clear (progs_t *pr, void *_res)
 	}
 	res->passages = 0;
 	passage_reset (res);
-
-	rua_font_t *font;
-	for (font = res->fonts; font; font = font->next) {
-		Font_Free (font->font);
-	}
-	res->fonts = 0;
-	font_reset (res);
 }
 
 static void
@@ -242,38 +160,10 @@ bi_gui_destroy (progs_t *pr, void *_res)
 	Shaper_Delete (res->shaper);
 	ECS_DelRegistry (res->reg);
 	PR_RESDELMAP (res->passage_map);
-	PR_RESDELMAP (res->font_map);
 	free (res);
 }
 
 #define bi(x) static void bi_##x (progs_t *pr, void *_res)
-
-bi (Font_Load)
-{
-	qfZoneScoped (true);
-	gui_resources_t *res = _res;
-	const char *font_path = P_GSTRING (pr, 0);
-	int         face_index = P_INT (pr, 1);
-	int         font_size = P_INT (pr, 2);
-
-	R_INT (pr) = 0;
-
-	QFile      *font_file = QFS_FOpenFile (font_path);
-	font_t     *font = Font_Load (font_file, face_index, font_size);
-	if (font) {
-		R_INT (pr) = alloc_font (res, font);
-	}
-}
-
-bi (Font_Free)
-{
-	qfZoneScoped (true);
-	gui_resources_t *res = _res;
-	rua_font_t *font = get_font (res, P_INT (pr, 0));
-
-	Font_Free (font->font);
-	font_free (res, font);
-}
 
 bi (Passage_New)
 {
@@ -326,31 +216,6 @@ bi (Passage_GetChild)
 	uint32_t    par = P_UINT (pr, 1);
 	uint32_t    index = P_UINT (pr, 2);
 	R_UINT (pr) = h->ent[h->childIndex[par] + index];
-}
-
-bi (Text_PassageView)
-{
-	qfZoneScoped (true);
-	gui_resources_t *res = _res;
-	view_t      parent = View_FromEntity (res->vsys, P_INT (pr, 0));
-	rua_font_t *font = get_font (res, P_INT (pr, 1));
-	float       ptsize = P_FLOAT (pr, 2);
-	rua_passage_t *psg = get_passage (res, P_INT (pr, 3));
-	view_t      view = Text_PassageView (res->tsys, parent,
-										 font->font, ptsize * 64, psg->passage,
-										 res->shaper);
-	R_INT (pr) = view.id;//FIXME
-}
-
-bi (Text_SetScript)
-{
-	qfZoneScoped (true);
-	gui_resources_t *res = _res;
-	uint32_t    textent = P_UINT (pr, 0);
-	const char *lang = P_GSTRING (pr, 1);
-	int         script = P_INT (pr, 1);
-	int         dir = P_INT (pr, 1);
-	Text_SetScript (res->tsys, textent, lang, script, dir);
 }
 
 static void
@@ -494,16 +359,11 @@ bi (View_UpdateHierarchy)
 #define p(type) PR_PARAM(type)
 #define P(a, s) { .size = (s), .alignment = BITOP_LOG2 (a), }
 static builtin_t builtins[] = {
-	bi(Font_Load,           3, p(string), p(int), p(int)),
-	bi(Font_Free,           2, p(int)),
 	bi(Passage_New,         0),
 	bi(Passage_ParseText,   2, p(ptr), p(string)),
 	bi(Passage_Delete,      1, p(ptr)),
 	bi(Passage_ChildCount,  2, p(ptr), p(uint)),
 	bi(Passage_GetChild,    3, p(ptr), p(uint), p(uint)),
-
-	bi(Text_PassageView,    3, p(int), p(ptr), p(int)),
-	bi(Text_SetScript,      4, p(uint), p(string), p(int), p (int)),
 
 	bi(View_Delete,         1, p(uint)),
 	bi(View_ChildCount,     1, p(uint)),
