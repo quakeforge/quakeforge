@@ -402,7 +402,9 @@ draw_glyph_refs (view_pos_t *abs, glyphset_t *glyphset, glyphref_t *gref,
 
 	while (count-- > 0) {
 		glyphobj_t g = *glyph++;
-		r_funcs->draw.Glyph ((abs->x + g.x) / 64, (abs->y + g.y) / 64,
+		auto bearing = cache->bearings[g.cacheind];
+		r_funcs->draw.Glyph ((abs->x + g.x) / 64 + bearing[0],
+							 (abs->y + g.y) / 64 - bearing[1],
 							 cache->atlas_id, g.cacheind, color);
 	}
 }

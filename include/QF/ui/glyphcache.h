@@ -61,6 +61,7 @@ typedef struct glyphobj_s {
 typedef struct glyphcache_s {
 	glyphkey_t *map;
 	glyphkey_t *keys;
+	vec2i_t    *bearings;
 	uint32_t   *rect_ids;		// scrap rect ids (indexed by cacheind)
 	rscrap_t   *scrap;
 	font_t    **fonts;

@@ -182,31 +182,30 @@ layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
 {
 	qfZoneScoped (true);
 	int         x = 0, y = 0;
-	auto font = shaping->font;
+	auto metrics = &shaping->font->face->size->metrics;
+
+	// Seed vertical bounds from the font's line metrics (already 26.6!)
+	// Note: in FreeType, descender is negative, ascender is positive.
+	if (glyphCount > 0) {
+		node->mins[1] = metrics->descender;
+		node->maxs[1] = metrics->ascender;
+	}
 	for (unsigned k = 0; k < glyphCount; k++) {
 		uint32_t    glyphid = glyphInfo[k].codepoint;
 		uint32_t    cluster = glyphInfo[k].cluster;
-		vec2i_t     bearing = font->glyph_bearings[glyphid];
 
 		int         xp = glyphPos[k].x_offset;
 		int         yp = glyphPos[k].y_offset;
 		int         xa = glyphPos[k].x_advance;
 		int         ya = glyphPos[k].y_advance;
-		xp += bearing[0] * 64;
-		yp += bearing[1] * 64;
-		int         xm = xp + font->glyph_rects[glyphid].width * 64;
-		int         ym = yp - font->glyph_rects[glyphid].height * 64;
 
-		if (xm - xp == 0) {
-			xm = xa;
+		node->mins[0] = min (node->mins[0], min (x, x + xa));
+		node->maxs[0] = max (node->maxs[0], max (x, x + xa));
+
+		if (ya) {
+			node->mins[1] = min (node->mins[1], min (y, y + ya));
+			node->maxs[1] = max (node->maxs[1], max (y, y + ya));
 		}
-		if (ym - yp == 0) {
-			ym = ya;
-		}
-		node->mins[0] = min (node->mins[0], xp + x);
-		node->mins[1] = min (node->mins[1], ym + y);
-		node->maxs[0] = max (node->maxs[0], xm + x);
-		node->maxs[1] = max (node->maxs[1], yp + y);
 
 		node->glyphs[k] = (glyphobj_t) {
 			.key = glyphcache_make_key (glyphid, shaping, x + xp, y - yp, 0),

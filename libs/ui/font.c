@@ -54,21 +54,6 @@
 static FT_Library ft;
 
 static void
-copy_glyph (scrapbox_t *rect, FT_GlyphSlot src_glyph, font_t *font)
-{
-	int         dst_pitch = font->scrap.width;
-	byte       *dst = font->scrap_bitmap + rect->x + rect->y * dst_pitch;
-	int         src_pitch = src_glyph->bitmap.pitch;
-	byte       *src = src_glyph->bitmap.buffer;
-
-	for (unsigned i = 0; i < src_glyph->bitmap.rows; i++) {
-		memcpy (dst, src, src_glyph->bitmap.width);
-		dst += dst_pitch;
-		src += src_pitch;
-	}
-}
-
-static void
 Font_shutdown (void *data)
 {
 	FT_Done_FreeType (ft);
@@ -115,43 +100,6 @@ Font_Load (QFile *font_file, int index, int size)
 		Font_Free (font);
 		return 0;
 	}
-
-	FT_Set_Pixel_Sizes(font->face, 0, size);
-	int         pixels = 0;
-	for (FT_Long gind = 0; gind < font->face->num_glyphs; gind++) {
-		FT_Load_Glyph (font->face, gind, FT_LOAD_DEFAULT);
-
-		__auto_type g = font->face->glyph;
-		// include padding around the glyph to avoid texel leaks
-		pixels += (g->bitmap.width + 1) * (g->bitmap.rows + 1);
-	}
-	pixels = sqrt (5 * pixels / 4);
-	pixels = BITOP_RUP (pixels);
-	R_ScrapInit (&font->scrap, pixels, pixels);
-	font->scrap_bitmap = calloc (1, pixels * pixels);
-	font->num_glyphs = font->face->num_glyphs;
-	font->glyph_rects = malloc (font->num_glyphs * sizeof (vrect_t));
-	font->glyph_bearings = malloc (font->num_glyphs * sizeof (vec2i_t));
-
-	for (FT_Long gind = 0; gind < font->face->num_glyphs; gind++) {
-		scrapbox_t *rect = &font->glyph_rects[gind];
-		vec2i_t    *bearing = &font->glyph_bearings[gind];
-		FT_Load_Glyph (font->face, gind, FT_LOAD_DEFAULT);
-		__auto_type slot = font->face->glyph;
-		FT_Render_Glyph (slot, FT_RENDER_MODE_NORMAL);
-		// add padding to create a buffer around the glyph to prevent texel
-		// leaks
-		int     width = slot->bitmap.width + 1;
-		int     height = slot->bitmap.rows + 1;
-		*rect = *R_ScrapAlloc (&font->scrap, width, height);
-		*bearing = (vec2i_t) { slot->bitmap_left, slot->bitmap_top };
-		// shrink the rect so as to NOT include the padding
-		rect->width -= 1;
-		rect->height -= 1;
-
-		copy_glyph (rect, slot, font);
-	}
-	font->fontid = r_funcs->draw.AddFont (font);
 
 	return font;
 }
@@ -381,6 +329,7 @@ Font_LoadGlyphs (glyphcache_t *cache, glyphobj_t *objs, int count,
 		scrapbox_t *rect;
 		// include a small buffer between glyphs
 		rect = R_ScrapAlloc (cache->scrap, x_len + 1, y_len + 1);
+		cache->bearings[objs[i].cacheind] = (vec2i_t) { x_min, y_max };
 		cache->rect_ids[objs[i].cacheind] = rect->id;
 		update.rects[i] = *rect;
 		// Force rect to specified size

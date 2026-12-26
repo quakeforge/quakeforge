@@ -50,13 +50,15 @@ glyphcache_new (font_t **font_list, uint32_t num_fonts)
 	size_t size = sizeof (glyphcache_t)
 				+ sizeof (glyphkey_t[GLYPH_CACHE_SIZE])
 				+ sizeof (glyphobj_t[GLYPH_CACHE_SIZE])
+				+ sizeof (vec2i_t[GLYPH_CACHE_SIZE])
 				+ sizeof (uint32_t[GLYPH_CACHE_SIZE])
 				+ sizeof (rscrap_t)
 				+ sizeof (font_t *[num_fonts]);
 	glyphcache_t *cache = malloc (size);
 	auto map = (glyphkey_t *) &cache[1];
 	auto keys = (glyphkey_t *) &map[GLYPH_CACHE_SIZE];
-	auto rect_ids = (uint32_t *) &keys[GLYPH_CACHE_SIZE];
+	auto bearings = (vec2i_t *) &keys[GLYPH_CACHE_SIZE];
+	auto rect_ids = (uint32_t *) &bearings[GLYPH_CACHE_SIZE];
 	auto scrap = (rscrap_t *) &rect_ids[GLYPH_CACHE_SIZE];
 	auto fonts = (font_t **) &scrap[1];
 	tex_t tex = {
@@ -69,6 +71,7 @@ glyphcache_new (font_t **font_list, uint32_t num_fonts)
 	*cache = (glyphcache_t) {
 		.map = map,
 		.keys = keys,
+		.bearings = bearings,
 		.rect_ids = rect_ids,
 		.scrap = scrap,
 		.fonts = fonts,
