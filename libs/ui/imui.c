@@ -1825,24 +1825,25 @@ IMUI_Label32Attr (imui_ctx_t *ctx, const uint32_t *str, const uint32_t *attr,
 	View_SetLen (view, VP_exp (tlen));
 	View_SetLen (fill, VP_exp (tlen));
 
-	glyphset_t *glyphset = Ent_GetComponent (text.id, c_glyphs, text.reg);
+	auto glyphset = *(glyphset_t *) Ent_GetComponent (text.id, c_glyphs,
+													  text.reg);
 
 	view_pos_t fpos = {};
 	uint32_t gind = 0;
 	for (uint32_t i = 0, ind = 0; i < num_counts; ind += counts[i++]) {
 		uint32_t end = ind + counts[i];
 		uint32_t start = gind;
-		while (gind < glyphset->count && glyphset->clusters[gind] < end) {
+		while (gind < glyphset.count && glyphset.clusters[gind] < end) {
 			gind++;
 		}
 		int x = tlen.x - fpos.x;
-		if (gind < glyphset->count) {
-			x = glyphset->glyphs[gind].x - fpos.x;
+		if (gind < glyphset.count) {
+			x = glyphset.glyphs[gind].x - fpos.x;
 		}
 		view_pos_t len = { x, tlen.y };
 		glyphref_t ref = { start, gind - start };
 		set_control (ctx, fill, false);
-		Ent_SetComponent (text.id, c_glyphs, text.reg, glyphset);
+		Ent_SetComponent (text.id, c_glyphs, text.reg, &glyphset);
 		Ent_SetComponent (text.id, t_glyphs, text.reg, &ref);
 
 		View_SetPos (fill, VP_exp (fpos));
