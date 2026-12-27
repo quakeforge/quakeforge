@@ -33,6 +33,7 @@
 #include <math.h>
 
 #include "QF/mathlib.h"
+#include "QF/msg.h"
 #include "QF/quakefs.h"
 #include "QF/sys.h"
 
@@ -142,6 +143,8 @@ typedef struct shapectx_s {
 	text_shaper_t *shaper;
 	ecs_system_t viewsys;
 	glyphset_t  glyphset;
+	int         mins[2];
+	int         maxs[2];
 } shapectx_t;
 
 static view_resize_f para_flow_funcs[] = {
@@ -375,7 +378,7 @@ static bool pick_font (shapectrl_t *ctrl, uint32_t codepoint)
 	return changed;
 }
 
-static uint32_t
+static view_pos_t
 shape_text (shapectx_t *ctx)
 {
 	auto shaper = ctx->shaper;
@@ -424,6 +427,10 @@ shape_text (shapectx_t *ctx)
 			pen = layout_glyphs (*head, &sn->shaping, c, sn->offset,
 								 glyphInfo + start_gind,
 								 glyphPos + start_gind, pen);
+			for (int i = 0; i < 2; i++) {
+				ctx->mins[i] = min (ctx->mins[i], (*head)->mins[i]);
+				ctx->maxs[i] = max (ctx->maxs[i], (*head)->maxs[i]);
+			}
 			head = &(*head)->next;
 
 			if (to->text + to->size == sn->offset + sn->count) {
@@ -434,6 +441,9 @@ shape_text (shapectx_t *ctx)
 				break;
 			}
 		}
+	}
+	if (ctx->text_ent[0] == nullent) {
+		return pen;
 	}
 
 	glyphobj_t *glyphs = malloc (sizeof (glyphobj_t[glyph_count])
@@ -455,7 +465,84 @@ shape_text (shapectx_t *ctx)
 		gn = configure_textview (view, &ctx->glyphset, gn, &glyphref_base,
 								 ctx->c_glyphs, ctx->is_vertical);
 	}
-	return glyph_count;
+	return pen;
+}
+
+static view_pos_t
+shape_text_utf8 (shapectx_t *ctx, uint32_t len, shapectrl_t *shaping)
+{
+	sizebuf_t utf8_sz = {
+		.data = (byte *) ctx->str,
+		.cursize = len,
+	};
+	qmsg_t utf8_msg = {
+		.message = &utf8_sz,
+	};
+
+	shapenode_t **head = &ctx->shape_nodes;
+	uint32_t start = 0;
+	while (utf8_msg.readcount < len) {
+		uint32_t i = utf8_msg.readcount;
+		uint32_t codepoint = MSG_ReadUTF8 (&utf8_msg);
+		if (utf8_msg.badread) {
+			codepoint = 0xfffd;
+			utf8_msg.readcount++;
+			utf8_msg.badread = false;
+		}
+		auto prev_font = shaping->shaping.font;
+		if (pick_font (shaping, codepoint) && i) {
+			*head = alloca (sizeof (shapenode_t));
+			**head = (shapenode_t) {
+				.shaping = shaping->shaping,
+				.offset = start,
+				.count = i - start,
+			};
+			(*head)->shaping.font = prev_font;
+			head = &(*head)->next;
+			start = i;
+		}
+	}
+	if (len > start) {
+		*head = alloca (sizeof (shapenode_t));
+		**head = (shapenode_t) {
+			.shaping = shaping->shaping,
+			.offset = start,
+			.count = len - start,
+		};
+	}
+	return shape_text (ctx);
+}
+
+static view_pos_t
+shape_text_utf32 (shapectx_t *ctx, uint32_t len, shapectrl_t *shaping)
+{
+	shapenode_t **head = &ctx->shape_nodes;
+	const uint32_t *str = ctx->str;
+	uint32_t start = 0;
+	for (uint32_t i = 0; i < len; i++) {
+		uint32_t codepoint = str[i];
+		auto prev_font = shaping->shaping.font;
+		if (pick_font (shaping, codepoint) && i) {
+			*head = alloca (sizeof (shapenode_t));
+			**head = (shapenode_t) {
+				.shaping = shaping->shaping,
+				.offset = start,
+				.count = i - start,
+			};
+			(*head)->shaping.font = prev_font;
+			head = &(*head)->next;
+			start = i;
+		}
+	}
+	if (len > start) {
+		*head = alloca (sizeof (shapenode_t));
+		**head = (shapenode_t) {
+			.shaping = shaping->shaping,
+			.offset = start,
+			.count = len - start,
+		};
+	}
+	return shape_text (ctx);
 }
 
 view_t
@@ -630,119 +717,6 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 	return passage_view;
 }
 
-view_pos_t
-Text_Size (fontset_t *fontset, int16_t ptsize, const char *str, uint32_t len,
-		   script_component_t *sc, featureset_t *fs,
-		   text_shaper_t *shaper)
-{
-	qfZoneScoped (true);
-	glyphnode_t *glyph_nodes = nullptr;
-	glyphnode_t **head = &glyph_nodes;
-
-	script_component_t script = {
-		.script = sc ? sc->script : HB_SCRIPT_LATIN,
-		.direction = sc ? sc->direction : text_right_down,
-		.language = sc ? sc->language : hb_language_from_string ("en", 2),
-	};
-	bool string_vertical = !!(script.direction & 2);
-	featureset_t text_features = DARRAY_STATIC_INIT (0);
-	auto font = fontset->fonts[0];
-	shapectrl_t shaping = {
-		.shaping = {
-			.script = &script,
-			.ptsize = ptsize,
-			.features = fs ? fs : &text_features,
-			.font = font,
-		},
-		.fontset = fontset,
-	};
-
-	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping.shaping, str, len);
-	unsigned    c = shaped_glyphs.count;
-	auto glyphInfo = shaped_glyphs.glyphInfo;
-	auto glyphPos = shaped_glyphs.glyphPos;
-
-	*head = alloca (sizeof (glyphnode_t));
-	**head = (glyphnode_t) {
-		.ent = nullent,
-		.count = c,
-		.glyphs = alloca (sizeof (glyphobj_t[c])),
-		.pens = alloca (sizeof (view_pos_t[c])),
-		.clusters = alloca (sizeof (uint32_t[c])),
-		.mins = { 0, 0 },
-		.maxs = { INT32_MIN, INT32_MIN },
-	};
-	auto size = layout_glyphs (*head, &shaping.shaping, c, 0,
-							   glyphInfo, glyphPos,
-							   (view_pos_t){});
-	if (!size.x) {
-		size.x = (*head)->maxs[0] - (*head)->mins[0];
-	}
-	if (!size.y) {
-		size.y = (*head)->maxs[1] - (*head)->mins[1];
-	}
-	if (!string_vertical) {
-		int ascender = font->face->size->metrics.ascender;
-		int descender = font->face->size->metrics.descender;
-		size.y = ascender - descender;
-	}
-	return size;
-}
-
-static view_t
-text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
-				 shaped_glyphs_t shaped_glyphs, bool string_vertical)
-{
-	qfZoneScoped (true);
-
-	auto reg = textsys.reg;
-	uint32_t c_glyphs = textsys.text_base + text_glyphs;
-	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
-	glyphnode_t *glyph_nodes = nullptr;
-	glyphnode_t **head = &glyph_nodes;
-
-	uint32_t    glyph_count = 0;
-	unsigned    c = shaped_glyphs.count;
-	auto glyphInfo = shaped_glyphs.glyphInfo;
-	auto glyphPos = shaped_glyphs.glyphPos;
-
-	*head = alloca (sizeof (glyphnode_t));
-	**head = (glyphnode_t) {
-		.ent = nullent,
-		.count = c,
-		.glyphs = alloca (sizeof (glyphobj_t[c])),
-		.pens = alloca (sizeof (view_pos_t[c])),
-		.clusters = alloca (sizeof (uint32_t[c])),
-		.mins = { 0, 0 },
-		.maxs = { INT32_MIN, INT32_MIN },
-	};
-	glyph_count += c;
-	layout_glyphs (*head, shaping, c, 0, glyphInfo, glyphPos, (view_pos_t) {});
-
-	head = &(*head)->next;
-
-	ecs_system_t viewsys = { reg, textsys.view_base };
-	view_t      stringview = View_New (viewsys, parent);
-	glyphref_t  passage_ref = {};
-	glyphobj_t *glyphs = malloc (sizeof (glyphobj_t[glyph_count])
-								+sizeof (uint32_t[glyph_count])
-								+sizeof (uint32_t[glyph_count]));
-	uint32_t   *clusters = (uint32_t *) &glyphs[glyph_count];
-	uint32_t   *pens = &clusters[glyph_count];
-	glyphset_t glyphset = {
-		.glyphs = glyphs,
-		.clusters = clusters,
-		.pens = pens,
-		.count = glyph_count,
-	};
-	glyphnode_t *g = glyph_nodes;
-	configure_textview (stringview, &glyphset, g, &passage_ref.count, c_glyphs,
-						string_vertical);
-
-	Ent_SetComponent (stringview.id, c_passage_glyphs, reg, &glyphset);
-	return stringview;
-}
-
 static script_component_t
 setup_script (script_component_t *sc)
 {
@@ -790,6 +764,39 @@ setup_shapectx (const void *str, psg_text_t *text_obj, uint32_t *text_ent,
 	return ctx;
 }
 
+view_pos_t
+Text_Size (fontset_t *fontset, int16_t ptsize, const char *str, uint32_t len,
+		   script_component_t *sc, featureset_t *fs,
+		   text_shaper_t *shaper)
+{
+	qfZoneScoped (true);
+	auto script = setup_script (sc);
+	bool string_vertical = !!(script.direction & 2);
+	featureset_t text_features = DARRAY_STATIC_INIT (0);
+	auto shaping = setup_shaping (&script, fs, &text_features, fontset, ptsize);
+
+	psg_text_t  text_obj = { .size = len };
+	uint32_t    text_ent = nullent;
+	auto ctx = setup_shapectx (str, &text_obj, &text_ent,
+							   false, string_vertical, shaper,
+							   (text_system_t) {});
+
+	auto size = shape_text_utf8 (&ctx, len, &shaping);
+	if (!size.x) {
+		size.x = ctx.maxs[0] - ctx.mins[0];
+	}
+	if (!size.y) {
+		size.y = ctx.maxs[1] - ctx.mins[1];
+	}
+	auto font = fontset->fonts[0];
+	if (!string_vertical) {
+		int ascender = font->face->size->metrics.ascender;
+		int descender = font->face->size->metrics.descender;
+		size.y = ascender - descender;
+	}
+	return size;
+}
+
 view_t
 Text_StringView (text_system_t textsys, view_t parent,
 				 fontset_t *fontset, int16_t ptsize,
@@ -803,9 +810,20 @@ Text_StringView (text_system_t textsys, view_t parent,
 	featureset_t text_features = DARRAY_STATIC_INIT (0);
 	auto shaping = setup_shaping (&script, fs, &text_features, fontset, ptsize);
 
-	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping.shaping, str, len);
-	return text_stringview (textsys, parent, &shaping.shaping, shaped_glyphs,
-							string_vertical);
+	ecs_system_t viewsys = { textsys.reg, textsys.view_base };
+	view_t      stringview = View_New (viewsys, parent);
+
+	psg_text_t  text_obj = { .size = len };
+	uint32_t    text_ent = stringview.id;
+	auto ctx = setup_shapectx (str, &text_obj, &text_ent,
+							   false, string_vertical, shaper, textsys);
+
+	shape_text_utf8 (&ctx, len, &shaping);
+
+	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
+	Ent_SetComponent (stringview.id, c_passage_glyphs, stringview.reg,
+					  &ctx.glyphset);
+	return stringview;
 }
 
 view_t
@@ -830,32 +848,8 @@ Text_String32View (text_system_t textsys, view_t parent,
 	auto ctx = setup_shapectx (str, &text_obj, &text_ent,
 							   true, string_vertical, shaper, textsys);
 
-	shapenode_t **head = &ctx.shape_nodes;
-	uint32_t start = 0;
-	for (uint32_t i = 0; i < len; i++) {
-		uint32_t codepoint = str[i];
-		auto prev_font = shaping.shaping.font;
-		if (pick_font (&shaping, codepoint) && i) {
-			*head = alloca (sizeof (shapenode_t));
-			**head = (shapenode_t) {
-				.shaping = shaping.shaping,
-				.offset = start,
-				.count = i - start,
-			};
-			(*head)->shaping.font = prev_font;
-			head = &(*head)->next;
-			start = i;
-		}
-	}
-	if (len > start) {
-		*head = alloca (sizeof (shapenode_t));
-		**head = (shapenode_t) {
-			.shaping = shaping.shaping,
-			.offset = start,
-			.count = len - start,
-		};
-	}
-	shape_text (&ctx);
+	shape_text_utf32 (&ctx, len, &shaping);
+
 	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
 	Ent_SetComponent (stringview.id, c_passage_glyphs, stringview.reg,
 					  &ctx.glyphset);
