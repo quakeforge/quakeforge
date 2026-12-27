@@ -179,8 +179,10 @@ event_handler (IE_event_t *event, void *data)
 
 static string fontnames[] = {
 	"IBM Plex Mono SmBld",
-	//"DejaVu Sans Mono",
 	"Noto Sans Math",
+	"Noto Sans Sinhala",
+	"Noto Music",
+	"DejaVu Sans Mono",
 };
 
 int

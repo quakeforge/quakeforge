@@ -106,6 +106,13 @@ const component_t text_components[text_comp_count] = {
 	},
 };
 
+typedef struct shapenode_s {
+	struct shapenode_s *next;
+	shaping_t   shaping;
+	uint32_t    offset;
+	uint32_t    count;
+} shapenode_t;
+
 typedef struct glyphnode_s {
 	struct glyphnode_s *next;
 	uint32_t    ent;
@@ -117,6 +124,25 @@ typedef struct glyphnode_s {
 	int         maxs[2];
 	view_pos_t  advance;
 } glyphnode_t;
+
+typedef struct shapectrl_s {
+	shaping_t   shaping;
+	fontset_t  *fontset;
+} shapectrl_t;
+
+typedef struct shapectx_s {
+	const void *str;
+	psg_text_t *text_obj;
+	uint32_t   *text_ent;
+	uint32_t    num_text;
+	uint32_t    c_glyphs;
+	bool        is_32;
+	bool        is_vertical;
+	shapenode_t *shape_nodes;
+	text_shaper_t *shaper;
+	ecs_system_t viewsys;
+	glyphset_t  glyphset;
+} shapectx_t;
 
 static view_resize_f para_flow_funcs[] = {
 	[text_right_down]   = view_flow_right_down,
@@ -177,12 +203,13 @@ glyphcache_make_key (uint16_t glyphid, const shaping_t *shaping,
 
 static view_pos_t
 layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
-			   unsigned glyphCount, const hb_glyph_info_t *glyphInfo,
-			   const hb_glyph_position_t *glyphPos)
+			   unsigned glyphCount, uint32_t cluster_base,
+			   const hb_glyph_info_t *glyphInfo,
+			   const hb_glyph_position_t *glyphPos, view_pos_t pen)
 {
 	qfZoneScoped (true);
-	int         x = 0, y = 0;
 	auto metrics = &shaping->font->face->size->metrics;
+	auto start = pen;
 
 	// Seed vertical bounds from the font's line metrics (already 26.6!)
 	// Note: in FreeType, descender is negative, ascender is positive.
@@ -192,111 +219,243 @@ layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
 	}
 	for (unsigned k = 0; k < glyphCount; k++) {
 		uint32_t    glyphid = glyphInfo[k].codepoint;
-		uint32_t    cluster = glyphInfo[k].cluster;
+		uint32_t    cluster = glyphInfo[k].cluster + cluster_base;
 
 		int         xp = glyphPos[k].x_offset;
 		int         yp = glyphPos[k].y_offset;
 		int         xa = glyphPos[k].x_advance;
 		int         ya = glyphPos[k].y_advance;
 
-		node->mins[0] = min (node->mins[0], min (x, x + xa));
-		node->maxs[0] = max (node->maxs[0], max (x, x + xa));
+		node->mins[0] = min (node->mins[0], min (pen.x, pen.x + xa));
+		node->maxs[0] = max (node->maxs[0], max (pen.x, pen.x + xa));
 
 		if (ya) {
-			node->mins[1] = min (node->mins[1], min (y, y + ya));
-			node->maxs[1] = max (node->maxs[1], max (y, y + ya));
+			node->mins[1] = min (node->mins[1], min (pen.y, pen.y + ya));
+			node->maxs[1] = max (node->maxs[1], max (pen.y, pen.y + ya));
 		}
 
+		view_pos_t  gp = { pen.x + xp, pen.y - yp };
 		node->glyphs[k] = (glyphobj_t) {
-			.key = glyphcache_make_key (glyphid, shaping, x + xp, y - yp, 0),
-			.x = x + xp,
-			.y = y - yp,
+			.key = glyphcache_make_key (glyphid, shaping, VP_exp (gp), 0),
+			.x = gp.x,
+			.y = gp.y,
 		};
-		node->pens[k] = (view_pos_t) { .x = x, .y = y };
+		node->pens[k] = pen;
 		node->clusters[k] = cluster;
-		x += xa;
-		y += ya;
+		pen.x += xa;
+		pen.y += ya;
 	}
-	node->advance = (view_pos_t) { .x = x, .y = y };
-	return node->advance;
+	node->advance = VP_sub (pen, start);
+	return pen;
 }
 
-static void
+static glyphnode_t *
 configure_textview (view_t textview, glyphset_t *glyphset, glyphnode_t *node,
-					uint32_t glyphref_base, uint32_t c_glyphs,
+					uint32_t *glyphref_base, uint32_t c_glyphs,
 					bool vertical)
 {
 	qfZoneScoped (true);
 	auto glyphs = glyphset->glyphs;
 	auto clusters = glyphset->clusters;
 	auto pens = glyphset->pens;
-	glyphref_t  glyph_ref = {
-		.start = glyphref_base,
-		.count = node->count,
-	};
-	for (uint32_t k = 0; k < node->count; k++) {
-		glyphobj_t *go = node->glyphs + k;
-		glyphs[glyphref_base + k] = (glyphobj_t) {
-			.key = go->key,
-			.cacheind = go->cacheind,
-			.x = vertical ? go->x + node->mins[0] : go->x,
-			.y = vertical ? go->y : go->y + node->maxs[1],
-		};
-		clusters[glyphref_base + k] = node->clusters[k];
-		pens[glyphref_base + k] = vertical ? node->pens[k].y : node->pens[k].x;
+	glyphref_t  glyph_ref = { .start = *glyphref_base };
+	int         mins[2] = { VEC2_EXP (node->mins) };
+	int         maxs[2] = { VEC2_EXP (node->maxs) };
+	view_pos_t  advance = {};
+	while (true) {
+		for (uint32_t k = 0; k < node->count; k++) {
+			glyphobj_t *go = node->glyphs + k;
+			glyphs[*glyphref_base + k] = (glyphobj_t) {
+				.key = go->key,
+				.cacheind = go->cacheind,
+				.x = vertical ? go->x + node->mins[0] : go->x,
+				.y = vertical ? go->y : go->y + node->maxs[1],
+			};
+			clusters[*glyphref_base + k] = node->clusters[k];
+			pens[*glyphref_base + k] = vertical ? node->pens[k].y
+											   : node->pens[k].x;
+		}
+		for (int i = 0; i < 2; i++) {
+			mins[i] = min (mins[i], node->mins[i]);
+			maxs[i] = max (maxs[i], node->maxs[i]);
+		}
+		*glyphref_base += node->count;
+		advance = VP_add (advance, node->advance);
+		if (node->next && node->next->ent == node->ent) {
+			node = node->next;
+		} else {
+			break;
+		}
 	}
+	glyph_ref.count = *glyphref_base - glyph_ref.start;
 	view_pos_t size = {
-		.x = (node->maxs[0] - node->mins[0]),
-		.y = (node->maxs[1] - node->mins[1]),
+		.x = (maxs[0] - mins[0]),
+		.y = (maxs[1] - mins[1]),
 	};
 	Ent_SetComponent (textview.id, c_glyphs, textview.reg, &glyph_ref);
-	View_SetPos (textview, vertical ? node->mins[0] : 0,
-						   vertical ? 0 : -node->mins[1]);
-	View_SetLen (textview, vertical ? size.x : node->advance.x,
-						   vertical ? node->advance.y : size.y);
+	View_SetPos (textview, vertical ? mins[0] : 0,
+						   vertical ? 0 : -mins[1]);
+	View_SetLen (textview, vertical ? size.x : advance.x,
+						   vertical ? advance.y : size.y);
 	View_Control (textview)->free_x = 1;
 	View_Control (textview)->free_y = 1;
+	return node;
 }
 
 static bool
-set_shaping (shaping_t *shaping, uint32_t ent, text_system_t textsys,
-			 shaping_t *def_shaping)
+set_shaping (shapectrl_t *shaping, uint32_t ent, text_system_t textsys,
+			 shapectrl_t *def_shaping)
 {
 	qfZoneScoped (true);
 	auto reg = textsys.reg;
 	uint32_t c_ptsize = textsys.text_base + text_ptsize;
 	uint32_t c_script = textsys.text_base + text_script;
 	uint32_t c_features = textsys.text_base + text_features;
+	uint32_t c_fontset = textsys.text_base + text_fontset;
 	bool changed = false;
 
 	if (Ent_HasComponent (ent, c_ptsize, reg)) {
 		auto ptsize = *(int16_t *) Ent_GetComponent (ent, c_ptsize, reg);
-		changed |= shaping->ptsize != ptsize;
-		shaping->ptsize = ptsize;
+		changed |= shaping->shaping.ptsize != ptsize;
+		shaping->shaping.ptsize = ptsize;
 	} else if (def_shaping) {
-		auto ptsize = def_shaping->ptsize;;
-		changed |= shaping->ptsize != ptsize;
-		shaping->ptsize = ptsize;
+		auto ptsize = def_shaping->shaping.ptsize;;
+		changed |= shaping->shaping.ptsize != ptsize;
+		shaping->shaping.ptsize = ptsize;
 	}
 	if (Ent_HasComponent (ent, c_script, reg)) {
 		auto script = Ent_GetComponent (ent, c_script, reg);
-		changed |= shaping->script != script;
-		shaping->script = script;
+		changed |= shaping->shaping.script != script;
+		shaping->shaping.script = script;
 	} else if (def_shaping) {
-		auto script = def_shaping->script;
-		changed |= shaping->script != script;
-		shaping->script = script;
+		auto script = def_shaping->shaping.script;
+		changed |= shaping->shaping.script != script;
+		shaping->shaping.script = script;
 	}
 	if (Ent_HasComponent (ent, c_features, reg)) {
 		auto features = Ent_GetComponent(ent, c_features, reg);
-		changed |= shaping->features != features;
-		shaping->features = features;
+		changed |= shaping->shaping.features != features;
+		shaping->shaping.features = features;
 	} else if (def_shaping) {
-		auto features = def_shaping->features;
-		changed |= shaping->features != features;
-		shaping->features = features;
+		auto features = def_shaping->shaping.features;
+		changed |= shaping->shaping.features != features;
+		shaping->shaping.features = features;
+	}
+	if (Ent_HasComponent (ent, c_fontset, reg)) {
+		auto fontset = *(fontset_t **) Ent_GetComponent(ent, c_fontset, reg);
+		changed |= shaping->fontset != fontset;
+		if (shaping->fontset != fontset) {
+			shaping->shaping.font = fontset->fonts[0];
+		}
+		shaping->fontset = fontset;
+	} else if (def_shaping) {
+		auto fontset = def_shaping->fontset;
+		changed |= shaping->fontset != fontset;
+		if (shaping->fontset != fontset) {
+			shaping->shaping.font = fontset->fonts[0];
+		}
+		shaping->fontset = fontset;
 	}
 	return changed;
+}
+
+static bool pick_font (shapectrl_t *ctrl, uint32_t codepoint)
+{
+	auto fontset = ctrl->fontset;
+	auto picked = fontset->fonts[0];
+	for (uint32_t i = 0; i < fontset->num_fonts; i++) {
+		auto font = fontset->fonts[i];
+		if (FT_Get_Char_Index (font->face, codepoint)) {
+			picked = font;
+			break;
+		}
+	}
+	bool changed = ctrl->shaping.font != picked;
+	ctrl->shaping.font = picked;
+	return changed;
+}
+
+static uint32_t
+shape_text (shapectx_t *ctx)
+{
+	auto shaper = ctx->shaper;
+	glyphnode_t *glyph_nodes = nullptr;
+	glyphnode_t **head = &glyph_nodes;
+
+	uint32_t glyph_count = 0;
+	uint32_t ind = 0;
+	view_pos_t pen = {};
+	for (auto sn = ctx->shape_nodes; sn; sn = sn->next) {
+		shaped_glyphs_t shaped_glyphs;
+		if (ctx->is_32) {
+			auto str = (const uint32_t *) ctx->str + sn->offset;
+			uint32_t len = sn->count;
+			shaped_glyphs = Shaper_ShapeText32 (shaper, &sn->shaping, str, len);
+		} else {
+			auto str = (const char *) ctx->str + sn->offset;
+			uint32_t len = sn->count;
+			shaped_glyphs = Shaper_ShapeText (shaper, &sn->shaping, str, len);
+		}
+		auto glyphInfo = shaped_glyphs.glyphInfo;
+		auto glyphPos = shaped_glyphs.glyphPos;
+
+		uint32_t gind = 0;
+		for (; ind < ctx->num_text; ind++) {
+			auto to = &ctx->text_obj[ind];
+			uint32_t end_cluster = to->text + to->size;
+			uint32_t start_gind = gind;
+			while (gind < shaped_glyphs.count
+				   && glyphInfo[gind].cluster + sn->offset < end_cluster) {
+				gind++;
+			}
+			uint32_t c = gind - start_gind;
+
+			*head = alloca (sizeof (glyphnode_t));
+			**head = (glyphnode_t) {
+				.ent = ctx->text_ent[ind],
+				.count = c,
+				.glyphs = alloca (sizeof (glyphobj_t[c])),
+				.pens = alloca (sizeof (view_pos_t[c])),
+				.clusters = alloca (sizeof (uint32_t[c])),
+				.mins = { 0, 0 },
+				.maxs = { INT32_MIN, INT32_MIN },
+			};
+			glyph_count += c;
+			pen = layout_glyphs (*head, &sn->shaping, c, sn->offset,
+								 glyphInfo + start_gind,
+								 glyphPos + start_gind, pen);
+			head = &(*head)->next;
+
+			if (to->text + to->size == sn->offset + sn->count) {
+				ind++;
+				pen = (view_pos_t) {};
+			}
+			if (gind == shaped_glyphs.count) {
+				break;
+			}
+		}
+	}
+
+	glyphobj_t *glyphs = malloc (sizeof (glyphobj_t[glyph_count])
+								+sizeof (uint32_t[glyph_count])
+								+sizeof (uint32_t[glyph_count]));
+	uint32_t   *clusters = (uint32_t *) &glyphs[glyph_count];
+	uint32_t   *pens = &clusters[glyph_count];
+	ctx->glyphset = (glyphset_t) {
+		.glyphs = glyphs,
+		.clusters = clusters,
+		.pens = pens,
+		.count = glyph_count,
+	};
+
+	auto gn = glyph_nodes;
+	uint32_t glyphref_base = 0;
+	for (uint32_t i = 0; i < ctx->num_text; i++) {
+		auto view = View_FromEntity (ctx->viewsys, ctx->text_ent[i]);
+		gn = configure_textview (view, &ctx->glyphset, gn, &glyphref_base,
+								 ctx->c_glyphs, ctx->is_vertical);
+	}
+	return glyph_count;
 }
 
 view_t
@@ -320,11 +479,14 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 		.language = hb_language_from_string ("en", 2),
 	};
 	featureset_t psg_features = DARRAY_STATIC_INIT (0);
-	shaping_t   psg_shaping = {
-		.script = &psg_script,
-		.ptsize = ptsize,
-		.features = &psg_features,
-		.font = fontset->fonts[0],
+	shapectrl_t psg_shaping = {
+		.shaping = {
+			.script = &psg_script,
+			.ptsize = ptsize,
+			.features = &psg_features,
+			.font = fontset->fonts[0],
+		},
+		.fontset = fontset,
 	};
 	set_shaping (&psg_shaping, psg_ent, textsys, nullptr);
 
@@ -336,10 +498,10 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 		uint32_t    paragraph = h->childIndex[0] + i;
 		uint32_t    para_ent = h->ent[paragraph];
 
-		shaping_t   para_shaping = psg_shaping;
+		shapectrl_t para_shaping = psg_shaping;
 		set_shaping (&para_shaping, para_ent, textsys, nullptr);
 
-		shaping_t   txt_shaping = para_shaping;
+		shapectrl_t txt_shaping = para_shaping;
 		const char *str = nullptr;
 		uint32_t    len = 0;
 		uint32_t    base_ind = 0;
@@ -356,7 +518,8 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 			if (set_shaping (&txt_shaping, text_ent, textsys, &para_shaping)
 				|| next == h->childCount[paragraph]) {
 
-				auto shaped_glyphs = Shaper_ShapeText (shaper, &txt_shaping,
+				auto shaped_glyphs = Shaper_ShapeText (shaper,
+													   &txt_shaping.shaping,
 													   str, len);
 				auto glyphInfo = shaped_glyphs.glyphInfo;
 				auto glyphPos = shaped_glyphs.glyphPos;
@@ -376,7 +539,7 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 
 					*head = alloca (sizeof (glyphnode_t));
 					**head = (glyphnode_t) {
-						.ent = h->ent[textind],
+						.ent = h->ent[h->childIndex[paragraph] + ind],
 						.count = c,
 						.glyphs = alloca (sizeof (glyphobj_t[c])),
 						.pens = alloca (sizeof (view_pos_t[c])),
@@ -385,9 +548,9 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 						.maxs = { INT32_MIN, INT32_MIN },
 					};
 					glyph_count += c;
-					layout_glyphs (*head, &txt_shaping, c,
+					layout_glyphs (*head, &txt_shaping.shaping, c, 0,
 								   glyphInfo + start_gind,
-								   glyphPos + start_gind);
+								   glyphPos + start_gind, (view_pos_t){});
 
 					head = &(*head)->next;
 				}
@@ -441,10 +604,9 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 			uint32_t    to = h->childIndex[paragraph] + j;
 			view_t      textview = View_AddToEntity (h->ent[to], viewsys,
 													 paraview, false);
-			configure_textview (textview, &glyphset, g, passage_ref.count,
+			configure_textview (textview, &glyphset, g, &passage_ref.count,
 								c_glyphs, para_vertical);
 			View_SetGravity (textview, grav_flow);
-			passage_ref.count += g->count;
 		}
 		pararef.count = passage_ref.count - pararef.start;
 		Ent_SetComponent (paraview.id, c_glyphs, reg, &pararef);
@@ -485,14 +647,17 @@ Text_Size (fontset_t *fontset, int16_t ptsize, const char *str, uint32_t len,
 	bool string_vertical = !!(script.direction & 2);
 	featureset_t text_features = DARRAY_STATIC_INIT (0);
 	auto font = fontset->fonts[0];
-	shaping_t   shaping = {
-		.script = &script,
-		.ptsize = ptsize,
-		.features = fs ? fs : &text_features,
-		.font = font,
+	shapectrl_t shaping = {
+		.shaping = {
+			.script = &script,
+			.ptsize = ptsize,
+			.features = fs ? fs : &text_features,
+			.font = font,
+		},
+		.fontset = fontset,
 	};
 
-	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping, str, len);
+	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping.shaping, str, len);
 	unsigned    c = shaped_glyphs.count;
 	auto glyphInfo = shaped_glyphs.glyphInfo;
 	auto glyphPos = shaped_glyphs.glyphPos;
@@ -507,7 +672,9 @@ Text_Size (fontset_t *fontset, int16_t ptsize, const char *str, uint32_t len,
 		.mins = { 0, 0 },
 		.maxs = { INT32_MIN, INT32_MIN },
 	};
-	auto size = layout_glyphs (*head, &shaping, c, glyphInfo, glyphPos);
+	auto size = layout_glyphs (*head, &shaping.shaping, c, 0,
+							   glyphInfo, glyphPos,
+							   (view_pos_t){});
 	if (!size.x) {
 		size.x = (*head)->maxs[0] - (*head)->mins[0];
 	}
@@ -550,7 +717,7 @@ text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
 		.maxs = { INT32_MIN, INT32_MIN },
 	};
 	glyph_count += c;
-	layout_glyphs (*head, shaping, c, glyphInfo, glyphPos);
+	layout_glyphs (*head, shaping, c, 0, glyphInfo, glyphPos, (view_pos_t) {});
 
 	head = &(*head)->next;
 
@@ -569,9 +736,8 @@ text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
 		.count = glyph_count,
 	};
 	glyphnode_t *g = glyph_nodes;
-	configure_textview (stringview, &glyphset, g, passage_ref.count, c_glyphs,
+	configure_textview (stringview, &glyphset, g, &passage_ref.count, c_glyphs,
 						string_vertical);
-	passage_ref.count += g->count;
 
 	Ent_SetComponent (stringview.id, c_passage_glyphs, reg, &glyphset);
 	return stringview;
@@ -592,15 +758,18 @@ Text_StringView (text_system_t textsys, view_t parent,
 	};
 	bool string_vertical = !!(script.direction & 2);
 	featureset_t text_features = DARRAY_STATIC_INIT (0);
-	shaping_t   shaping = {
-		.script = &script,
-		.ptsize = ptsize,
-		.features = fs ? fs : &text_features,
-		.font = fontset->fonts[0],
+	shapectrl_t shaping = {
+		.shaping = {
+			.script = &script,
+			.ptsize = ptsize,
+			.features = fs ? fs : &text_features,
+			.font = fontset->fonts[0],
+		},
+		.fontset = fontset,
 	};
 
-	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping, str, len);
-	return text_stringview (textsys, parent, &shaping, shaped_glyphs,
+	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping.shaping, str, len);
+	return text_stringview (textsys, parent, &shaping.shaping, shaped_glyphs,
 							string_vertical);
 }
 
@@ -620,16 +789,63 @@ Text_String32View (text_system_t textsys, view_t parent,
 	};
 	bool string_vertical = !!(script.direction & 2);
 	featureset_t text_features = DARRAY_STATIC_INIT (0);
-	shaping_t   shaping = {
-		.script = &script,
-		.ptsize = ptsize,
-		.features = fs ? fs : &text_features,
-		.font = fontset->fonts[0],
+	shapectrl_t shaping = {
+		.shaping = {
+			.script = &script,
+			.ptsize = ptsize,
+			.features = fs ? fs : &text_features,
+			.font = fontset->fonts[0],
+		},
+		.fontset = fontset,
+	};
+	psg_text_t  text_obj = {
+		.size = len,
+	};
+	auto reg = textsys.reg;
+	ecs_system_t viewsys = { reg, textsys.view_base };
+	view_t      stringview = View_New (viewsys, parent);
+	uint32_t    text_ent = stringview.id;
+	shapectx_t ctx = {
+		.str = str,
+		.text_obj = &text_obj,
+		.text_ent = &text_ent,
+		.num_text = 1,
+		.c_glyphs = textsys.text_base + text_glyphs,
+		.is_32 = true,
+		.is_vertical = string_vertical,
+		.shaper = shaper,
+		.viewsys = viewsys,
 	};
 
-	auto shaped_glyphs = Shaper_ShapeText32 (shaper, &shaping, str, len);
-	return text_stringview (textsys, parent, &shaping, shaped_glyphs,
-							string_vertical);
+	shapenode_t **head = &ctx.shape_nodes;
+	uint32_t start = 0;
+	for (uint32_t i = 0; i < len; i++) {
+		uint32_t codepoint = str[i];
+		auto prev_font = shaping.shaping.font;
+		if (pick_font (&shaping, codepoint) && i) {
+			*head = alloca (sizeof (shapenode_t));
+			**head = (shapenode_t) {
+				.shaping = shaping.shaping,
+				.offset = start,
+				.count = i - start,
+			};
+			(*head)->shaping.font = prev_font;
+			head = &(*head)->next;
+			start = i;
+		}
+	}
+	if (len > start) {
+		*head = alloca (sizeof (shapenode_t));
+		**head = (shapenode_t) {
+			.shaping = shaping.shaping,
+			.offset = start,
+			.count = len - start,
+		};
+	}
+	shape_text (&ctx);
+	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
+	Ent_SetComponent (stringview.id, c_passage_glyphs, reg, &ctx.glyphset);
+	return stringview;
 }
 
 void

@@ -1227,8 +1227,10 @@ print_clipinfo(model_t model, uint clip)
 
 static string fontnames[] = {
 	"IBM Plex Mono SmBld",
-	//"DejaVu Sans Mono",
 	"Noto Sans Math",
+	"Noto Sans Sinhala",
+	"Noto Music",
+	"DejaVu Sans Mono",
 };
 
 int
