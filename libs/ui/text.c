@@ -743,6 +743,53 @@ text_stringview (text_system_t textsys, view_t parent, shaping_t *shaping,
 	return stringview;
 }
 
+static script_component_t
+setup_script (script_component_t *sc)
+{
+	script_component_t script = {
+		.script = sc ? sc->script : HB_SCRIPT_LATIN,
+		.direction = sc ? sc->direction : text_right_down,
+		.language = sc ? sc->language : hb_language_from_string ("en", 2),
+	};
+	return script;
+}
+
+static shapectrl_t
+setup_shaping (script_component_t *script, featureset_t *fs,
+			   featureset_t *text_features,
+			   fontset_t *fontset, uint16_t ptsize)
+{
+	shapectrl_t shaping = {
+		.shaping = {
+			.script = script,
+			.ptsize = ptsize,
+			.features = fs ? fs : text_features,
+			.font = fontset->fonts[0],
+		},
+		.fontset = fontset,
+	};
+	return shaping;
+}
+
+static shapectx_t
+setup_shapectx (const void *str, psg_text_t *text_obj, uint32_t *text_ent,
+				bool is_32, bool is_vertical, text_shaper_t *shaper,
+				text_system_t textsys)
+{
+	shapectx_t ctx = {
+		.str = str,
+		.text_obj = text_obj,
+		.text_ent = text_ent,
+		.num_text = 1,
+		.c_glyphs = textsys.text_base + text_glyphs,
+		.is_32 = is_32,
+		.is_vertical = is_vertical,
+		.shaper = shaper,
+		.viewsys = { textsys.reg, textsys.view_base },
+	};
+	return ctx;
+}
+
 view_t
 Text_StringView (text_system_t textsys, view_t parent,
 				 fontset_t *fontset, int16_t ptsize,
@@ -751,22 +798,10 @@ Text_StringView (text_system_t textsys, view_t parent,
 				 text_shaper_t *shaper)
 {
 	qfZoneScoped (true);
-	script_component_t script = {
-		.script = sc ? sc->script : HB_SCRIPT_LATIN,
-		.direction = sc ? sc->direction : text_right_down,
-		.language = sc ? sc->language : hb_language_from_string ("en", 2),
-	};
+	auto script = setup_script (sc);
 	bool string_vertical = !!(script.direction & 2);
 	featureset_t text_features = DARRAY_STATIC_INIT (0);
-	shapectrl_t shaping = {
-		.shaping = {
-			.script = &script,
-			.ptsize = ptsize,
-			.features = fs ? fs : &text_features,
-			.font = fontset->fonts[0],
-		},
-		.fontset = fontset,
-	};
+	auto shaping = setup_shaping (&script, fs, &text_features, fontset, ptsize);
 
 	auto shaped_glyphs = Shaper_ShapeText (shaper, &shaping.shaping, str, len);
 	return text_stringview (textsys, parent, &shaping.shaping, shaped_glyphs,
@@ -782,40 +817,18 @@ Text_String32View (text_system_t textsys, view_t parent,
 {
 	qfZoneScoped (true);
 
-	script_component_t script = {
-		.script = sc ? sc->script : HB_SCRIPT_LATIN,
-		.direction = sc ? sc->direction : text_right_down,
-		.language = sc ? sc->language : hb_language_from_string ("en", 2),
-	};
+	auto script = setup_script (sc);
 	bool string_vertical = !!(script.direction & 2);
 	featureset_t text_features = DARRAY_STATIC_INIT (0);
-	shapectrl_t shaping = {
-		.shaping = {
-			.script = &script,
-			.ptsize = ptsize,
-			.features = fs ? fs : &text_features,
-			.font = fontset->fonts[0],
-		},
-		.fontset = fontset,
-	};
-	psg_text_t  text_obj = {
-		.size = len,
-	};
-	auto reg = textsys.reg;
-	ecs_system_t viewsys = { reg, textsys.view_base };
+	auto shaping = setup_shaping (&script, fs, &text_features, fontset, ptsize);
+
+	ecs_system_t viewsys = { textsys.reg, textsys.view_base };
 	view_t      stringview = View_New (viewsys, parent);
+
+	psg_text_t  text_obj = { .size = len };
 	uint32_t    text_ent = stringview.id;
-	shapectx_t ctx = {
-		.str = str,
-		.text_obj = &text_obj,
-		.text_ent = &text_ent,
-		.num_text = 1,
-		.c_glyphs = textsys.text_base + text_glyphs,
-		.is_32 = true,
-		.is_vertical = string_vertical,
-		.shaper = shaper,
-		.viewsys = viewsys,
-	};
+	auto ctx = setup_shapectx (str, &text_obj, &text_ent,
+							   true, string_vertical, shaper, textsys);
 
 	shapenode_t **head = &ctx.shape_nodes;
 	uint32_t start = 0;
@@ -844,7 +857,8 @@ Text_String32View (text_system_t textsys, view_t parent,
 	}
 	shape_text (&ctx);
 	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
-	Ent_SetComponent (stringview.id, c_passage_glyphs, reg, &ctx.glyphset);
+	Ent_SetComponent (stringview.id, c_passage_glyphs, stringview.reg,
+					  &ctx.glyphset);
 	return stringview;
 }
 
