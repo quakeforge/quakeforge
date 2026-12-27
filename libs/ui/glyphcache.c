@@ -83,6 +83,10 @@ glyphcache_new (font_t **font_list, uint32_t num_fonts)
 	memset (rect_ids, ~0u, sizeof (uint32_t[GLYPH_CACHE_SIZE]));
 	memcpy (fonts, font_list, sizeof (font_t *[num_fonts]));
 	R_ScrapInit (scrap, GLYPH_SCRAP_SIZE, GLYPH_SCRAP_SIZE);
+
+	for (uint32_t i = 0; i < num_fonts; i++) {
+		fonts[i]->fontid = i;
+	}
 	return cache;
 }
 
