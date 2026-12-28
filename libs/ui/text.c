@@ -145,6 +145,7 @@ typedef struct shapectx_s {
 	glyphset_t  glyphset;
 	int         mins[2];
 	int         maxs[2];
+	int         mono_advance;
 } shapectx_t;
 
 static view_resize_f para_flow_funcs[] = {
@@ -208,7 +209,8 @@ static view_pos_t
 layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
 			   unsigned glyphCount, uint32_t cluster_base,
 			   const hb_glyph_info_t *glyphInfo,
-			   const hb_glyph_position_t *glyphPos, view_pos_t pen)
+			   const hb_glyph_position_t *glyphPos, view_pos_t pen,
+			   int mono_advance)
 {
 	qfZoneScoped (true);
 	auto metrics = &shaping->font->face->size->metrics;
@@ -228,6 +230,13 @@ layout_glyphs (glyphnode_t *node, const shaping_t *shaping,
 		int         yp = glyphPos[k].y_offset;
 		int         xa = glyphPos[k].x_advance;
 		int         ya = glyphPos[k].y_advance;
+
+		if (mono_advance && xa) {
+			int cells = max (1, (xa + mono_advance / 2) / mono_advance);
+			int advance = cells * mono_advance;
+			xp += (advance - xa) / 2;
+			xa = advance;
+		}
 
 		node->mins[0] = min (node->mins[0], min (pen.x, pen.x + xa));
 		node->maxs[0] = max (node->maxs[0], max (pen.x, pen.x + xa));
@@ -427,7 +436,8 @@ shape_text (shapectx_t *ctx)
 			glyph_count += c;
 			pen = layout_glyphs (*head, &sn->shaping, c, sn->offset,
 								 glyphInfo + start_gind,
-								 glyphPos + start_gind, pen);
+								 glyphPos + start_gind, pen,
+								 ctx->mono_advance);
 			for (int i = 0; i < 2; i++) {
 				ctx->mins[i] = min (ctx->mins[i], (*head)->mins[i]);
 				ctx->maxs[i] = max (ctx->maxs[i], (*head)->maxs[i]);
@@ -468,9 +478,23 @@ shape_text (shapectx_t *ctx)
 	return pen;
 }
 
+static int
+get_mono_advance (shapectrl_t *shaping)
+{
+	auto primary = shaping->fontset->fonts[0]->face;
+	int  ptsize = shaping->shaping.ptsize;
+	if (FT_IS_FIXED_WIDTH (primary)) {
+		int64_t max_advance = primary->max_advance_width;
+		int em_units = primary->units_per_EM;
+		return (max_advance * ptsize + em_units / 2) / em_units;
+	}
+	return 0;
+}
+
 static view_pos_t
 shape_text_utf8 (shapectx_t *ctx, uint32_t len, shapectrl_t *shaping)
 {
+	ctx->mono_advance = get_mono_advance (shaping);
 	sizebuf_t utf8_sz = {
 		.data = (byte *) ctx->str,
 		.cursize = len,
@@ -516,6 +540,7 @@ shape_text_utf8 (shapectx_t *ctx, uint32_t len, shapectrl_t *shaping)
 static view_pos_t
 shape_text_utf32 (shapectx_t *ctx, uint32_t len, shapectrl_t *shaping)
 {
+	ctx->mono_advance = get_mono_advance (shaping);
 	shapenode_t **head = &ctx->shape_nodes;
 	const uint32_t *str = ctx->str;
 	uint32_t start = 0;
@@ -621,6 +646,7 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 							   false, psg_vertical, shaper, textsys);
 
 	set_shaping (&psg_shaping, psg_ent, textsys, nullptr);
+	ctx.mono_advance = get_mono_advance (&psg_shaping);
 
 	auto viewsys = ctx.viewsys;
 	// Attach a view hierarchy to the root passage entity, taking care to
@@ -643,6 +669,7 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 
 		shapectrl_t para_shaping = psg_shaping;
 		set_shaping (&para_shaping, para_ent, textsys, nullptr);
+		ctx.mono_advance = get_mono_advance (&para_shaping);
 		text_dir_e  para_direction = para_shaping.shaping.script->direction;
 		bool        para_vertical = !!(para_direction & 2);
 
@@ -676,6 +703,7 @@ Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
 				txt_span.size += textobj->size;
 				continue;
 			}
+			ctx.mono_advance = get_mono_advance (&prev_shaping);
 
 			sizebuf_t utf8_sz = {
 				.data = (byte *) ctx.str + txt_span.text,
