@@ -605,6 +605,9 @@ PR_Shutdown (progs_t *pr)
 	if (pr->progs) {
 		pr->free_progs_mem (pr, pr->progs);
 	}
+	if (pr->pr_params) {
+		pr->free_progs_mem (pr, pr->pr_params);
+	}
 	free (pr->pr_globaldefs);
 	free (pr->pr_fielddefs);
 	pr->progs = 0;
