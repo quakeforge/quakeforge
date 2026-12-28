@@ -226,7 +226,8 @@ bi (Passage_GetChild)
 	hierarchy_t *h = Ent_GetComponent (p->hierarchy, ecs_hierarchy, p->reg);
 	uint32_t    par = P_UINT (pr, 1);
 	uint32_t    index = P_UINT (pr, 2);
-	R_UINT (pr) = h->ent[h->childIndex[par] + index];
+	// root, paragraphs, words in each paragraph
+	R_UINT (pr) = h->ent[h->childIndex[1 + par] + index];
 }
 
 bi (Fontset_Create)
