@@ -181,10 +181,8 @@ RUA_Cmd_Init (progs_t *pr, int secure)
 {
 	qfZoneScoped (true);
 	cmd_resources_t *res = calloc (1, sizeof (cmd_resources_t));
-	*res = (cmd_resources_t) {
-		.cmd_tab = Hash_NewTable (1021, bi_cmd_get_key, bi_cmd_free, 0,
+	res->cmd_tab = Hash_NewTable (1021, bi_cmd_get_key, bi_cmd_free, 0,
 								  &res->cmd_hashctx),
-	};
 
 	PR_Resources_Register (pr, "Cmd", res, bi_cmd_clear, bi_cmd_destroy);
 	PR_RegisterBuiltins (pr, builtins, res);
