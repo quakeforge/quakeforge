@@ -197,6 +197,10 @@ bi (Passage_Delete)
 	int         handle = P_INT (pr, 0);
 	rua_passage_t *psg = rua_passage_handle_get (res, handle);
 	Passage_Delete (psg->passage);
+	*psg->prev = psg->next;
+	if (psg->next) {
+		psg->next->prev = psg->prev;
+	}
 	rua_passage_handle_free (res, psg);
 }
 
@@ -255,6 +259,10 @@ bi (Fontset_Free)
 	int         handle = P_INT (pr, 0);
 	rua_fontset_t *set = rua_fontset_handle_get (res, handle);
 	Fontset_Free (set->fontset);
+	*set->prev = set->next;
+	if (set->next) {
+		set->next->prev = set->prev;
+	}
 	rua_fontset_handle_free (res, set);
 }
 
