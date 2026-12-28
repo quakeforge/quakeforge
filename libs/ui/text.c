@@ -265,7 +265,7 @@ configure_textview (view_t textview, glyphset_t *glyphset, glyphnode_t *node,
 	int         mins[2] = { VEC2_EXP (node->mins) };
 	int         maxs[2] = { VEC2_EXP (node->maxs) };
 	view_pos_t  advance = {};
-	while (true) {
+	while (node) {
 		for (uint32_t k = 0; k < node->count; k++) {
 			glyphobj_t *go = node->glyphs + k;
 			glyphs[*glyphref_base + k] = (glyphobj_t) {
@@ -284,9 +284,10 @@ configure_textview (view_t textview, glyphset_t *glyphset, glyphnode_t *node,
 		}
 		*glyphref_base += node->count;
 		advance = VP_add (advance, node->advance);
-		if (node->next && node->next->ent == node->ent) {
-			node = node->next;
-		} else {
+
+		uint32_t ent = node->ent;
+		node = node->next;
+		if (node && node->ent != ent) {
 			break;
 		}
 	}
@@ -433,8 +434,7 @@ shape_text (shapectx_t *ctx)
 			}
 			head = &(*head)->next;
 
-			if (to->text + to->size == sn->offset + sn->count) {
-				ind++;
+			if (to->text + to->size <= sn->offset + sn->count) {
 				pen = (view_pos_t) {};
 			}
 			if (gind == shaped_glyphs.count) {
@@ -545,178 +545,6 @@ shape_text_utf32 (shapectx_t *ctx, uint32_t len, shapectrl_t *shaping)
 	return shape_text (ctx);
 }
 
-view_t
-Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
-				  int16_t ptsize, passage_t *passage, text_shaper_t *shaper)
-{
-	qfZoneScoped (true);
-	auto reg = textsys.reg;
-	uint32_t c_script = textsys.text_base + text_script;
-	uint32_t c_glyphs = textsys.text_base + text_glyphs;
-	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
-	uint32_t psg_ent = passage->hierarchy;
-	hierarchy_t *h = Ent_GetComponent (psg_ent, ecs_hierarchy, reg);
-	psg_text_t *text_objects = h->components[passage_type_text_obj];
-	glyphnode_t *glyph_nodes = nullptr;
-	glyphnode_t **head = &glyph_nodes;
-
-	script_component_t psg_script = {
-		.script = HB_SCRIPT_LATIN,
-		.direction = text_right_down,
-		.language = hb_language_from_string ("en", 2),
-	};
-	featureset_t psg_features = DARRAY_STATIC_INIT (0);
-	shapectrl_t psg_shaping = {
-		.shaping = {
-			.script = &psg_script,
-			.ptsize = ptsize,
-			.features = &psg_features,
-			.font = fontset->fonts[0],
-		},
-		.fontset = fontset,
-	};
-	set_shaping (&psg_shaping, psg_ent, textsys, nullptr);
-
-	uint32_t    glyph_count = 0;
-
-	// passages have only the root, paragraphs, and text objects in their
-	// hierarchies
-	for (uint32_t i = 0; i < h->childCount[0]; i++) {
-		uint32_t    paragraph = h->childIndex[0] + i;
-		uint32_t    para_ent = h->ent[paragraph];
-
-		shapectrl_t para_shaping = psg_shaping;
-		set_shaping (&para_shaping, para_ent, textsys, nullptr);
-
-		shapectrl_t txt_shaping = para_shaping;
-		const char *str = nullptr;
-		uint32_t    len = 0;
-		uint32_t    base_ind = 0;
-		for (uint32_t j = 0; j < h->childCount[paragraph]; j++) {
-			uint32_t    textind = h->childIndex[paragraph] + j;
-			uint32_t    text_ent = h->ent[textind];
-			psg_text_t *textobj = &text_objects[textind];
-			if (!str) {
-				str = passage->text + textobj->text;
-			}
-			len += textobj->size;
-
-			uint32_t next = j + 1;
-			if (set_shaping (&txt_shaping, text_ent, textsys, &para_shaping)
-				|| next == h->childCount[paragraph]) {
-
-				auto shaped_glyphs = Shaper_ShapeText (shaper,
-													   &txt_shaping.shaping,
-													   str, len);
-				auto glyphInfo = shaped_glyphs.glyphInfo;
-				auto glyphPos = shaped_glyphs.glyphPos;
-
-				uint32_t gind = 0;
-				uint32_t tind = 0;
-				for (uint32_t ind = base_ind; ind < next; ind++) {
-					auto to = &text_objects[h->childIndex[paragraph] + ind];
-					uint32_t end_cluster = tind + to->size;
-					uint32_t start_gind = gind;
-					while (gind < shaped_glyphs.count
-						   && glyphInfo[gind].cluster < end_cluster) {
-						gind++;
-					}
-					uint32_t c = gind - start_gind;
-					tind = end_cluster;
-
-					*head = alloca (sizeof (glyphnode_t));
-					**head = (glyphnode_t) {
-						.ent = h->ent[h->childIndex[paragraph] + ind],
-						.count = c,
-						.glyphs = alloca (sizeof (glyphobj_t[c])),
-						.pens = alloca (sizeof (view_pos_t[c])),
-						.clusters = alloca (sizeof (uint32_t[c])),
-						.mins = { 0, 0 },
-						.maxs = { INT32_MIN, INT32_MIN },
-					};
-					glyph_count += c;
-					layout_glyphs (*head, &txt_shaping.shaping, c, 0,
-								   glyphInfo + start_gind,
-								   glyphPos + start_gind, (view_pos_t){});
-
-					head = &(*head)->next;
-				}
-
-				str = nullptr;
-				len = 0;
-				base_ind = next;
-			}
-		}
-	}
-	ecs_system_t viewsys = { reg, textsys.view_base };
-	if (Ent_HasComponent (h->ent[0], viewsys.base + view_href, viewsys.reg)) {
-		Ent_RemoveComponent (h->ent[0], viewsys.base + view_href, viewsys.reg);
-		h = Ent_GetComponent (passage->hierarchy, ecs_hierarchy, reg);
-	}
-	view_t      passage_view = View_AddToEntity (h->ent[0], viewsys, parent,
-												 false);
-	View_SetOnResize (passage_view, text_flow_funcs[psg_script.direction]);
-	h = Ent_GetComponent (passage->hierarchy, ecs_hierarchy, reg);
-	glyphref_t  passage_ref = {};
-	glyphobj_t *glyphs = malloc (sizeof (glyphobj_t[glyph_count])
-								+sizeof (uint32_t[glyph_count])
-								+sizeof (uint32_t[glyph_count]));
-	uint32_t   *clusters = (uint32_t *) &glyphs[glyph_count];
-	uint32_t   *pens = &clusters[glyph_count];
-	glyphset_t glyphset = {
-		.glyphs = glyphs,
-		.clusters = clusters,
-		.pens = pens,
-		.count = glyph_count,
-	};
-	glyphnode_t *g = glyph_nodes;
-	// paragraph flow
-	for (uint32_t i = 0; i < h->childCount[0]; i++) {
-		uint32_t    paragraph = h->childIndex[0] + i;
-		uint32_t    para_ent = h->ent[paragraph];
-		text_dir_e  para_direction = psg_script.direction;
-		if (Ent_HasComponent (para_ent, c_script, reg)) {
-			script_component_t *s = Ent_GetComponent (para_ent, c_script,
-													  reg);
-			para_direction = s->direction;
-		}
-		bool        para_vertical = !!(para_direction & 2);
-
-		view_t      paraview = View_AddToEntity (h->ent[paragraph], viewsys,
-												 passage_view, false);
-		View_Control (paraview)->free_x = 1;
-		View_Control (paraview)->free_y = 1;
-		glyphref_t  pararef = { .start = passage_ref.count };
-		for (uint32_t j = 0; j < h->childCount[paragraph]; j++, g = g->next) {
-			uint32_t    to = h->childIndex[paragraph] + j;
-			view_t      textview = View_AddToEntity (h->ent[to], viewsys,
-													 paraview, false);
-			configure_textview (textview, &glyphset, g, &passage_ref.count,
-								c_glyphs, para_vertical);
-			View_SetGravity (textview, grav_flow);
-		}
-		pararef.count = passage_ref.count - pararef.start;
-		Ent_SetComponent (paraview.id, c_glyphs, reg, &pararef);
-
-		View_SetOnResize (paraview, para_flow_funcs[para_direction]);
-		View_SetResize (paraview, !para_vertical, para_vertical);
-		View_SetGravity (paraview, grav_northwest);
-		View_Control (paraview)->flow_size = 1;
-		View_Control (paraview)->flow_parent = 1;
-	}
-	Ent_SetComponent (passage_view.id, c_glyphs, reg, &passage_ref);
-	if (Ent_HasComponent (passage_view.id, c_passage_glyphs, reg)) {
-		// free the glyphs directly to avoid unnecessary motion in the
-		// component pool (more for order preservation than it being overly
-		// expensive);
-		glyphset_t *gs = Ent_GetComponent (passage_view.id, c_passage_glyphs,
-										   reg);
-		free (gs->glyphs);
-	}
-	Ent_SetComponent (passage_view.id, c_passage_glyphs, reg, &glyphset);
-	return passage_view;
-}
-
 static script_component_t
 setup_script (script_component_t *sc)
 {
@@ -747,14 +575,14 @@ setup_shaping (script_component_t *script, featureset_t *fs,
 
 static shapectx_t
 setup_shapectx (const void *str, psg_text_t *text_obj, uint32_t *text_ent,
-				bool is_32, bool is_vertical, text_shaper_t *shaper,
-				text_system_t textsys)
+				uint32_t num_text, bool is_32, bool is_vertical,
+				text_shaper_t *shaper, text_system_t textsys)
 {
 	shapectx_t ctx = {
 		.str = str,
 		.text_obj = text_obj,
 		.text_ent = text_ent,
-		.num_text = 1,
+		.num_text = num_text,
 		.c_glyphs = textsys.text_base + text_glyphs,
 		.is_32 = is_32,
 		.is_vertical = is_vertical,
@@ -762,6 +590,201 @@ setup_shapectx (const void *str, psg_text_t *text_obj, uint32_t *text_ent,
 		.viewsys = { textsys.reg, textsys.view_base },
 	};
 	return ctx;
+}
+
+view_t
+Text_PassageView (text_system_t textsys, view_t parent, fontset_t *fontset,
+				  int16_t ptsize, passage_t *passage, text_shaper_t *shaper)
+{
+	qfZoneScoped (true);
+	auto reg = textsys.reg;
+	uint32_t c_glyphs = textsys.text_base + text_glyphs;
+	uint32_t c_passage_glyphs = textsys.text_base + text_passage_glyphs;
+	uint32_t psg_ent = passage->hierarchy;
+	hierarchy_t *h = Ent_GetComponent (psg_ent, ecs_hierarchy, reg);
+	psg_text_t *text_objects = h->components[passage_type_text_obj];
+
+	auto psg_script = setup_script (nullptr);
+	featureset_t psg_features = DARRAY_STATIC_INIT (0);
+	auto psg_shaping = setup_shaping (&psg_script, nullptr, &psg_features,
+									  fontset, ptsize);
+	bool psg_vertical = !!(psg_script.direction & 2);
+
+	// passages have only the root, paragraphs, and text objects in their
+	// hierarchies, and the tree is stored breadth-first, so the first
+	// paragraph's child is the beginning of all flowable text objects and
+	// entites
+	auto text_obj = text_objects + h->childIndex[1];
+	auto text_ent = h->ent + h->childIndex[1];
+	auto num_text = h->num_objects - h->childIndex[1];
+	auto ctx = setup_shapectx (passage->text, text_obj, text_ent, num_text,
+							   false, psg_vertical, shaper, textsys);
+
+	set_shaping (&psg_shaping, psg_ent, textsys, nullptr);
+
+	auto viewsys = ctx.viewsys;
+	// Attach a view hierarchy to the root passage entity, taking care to
+	// not lose track of the passage hierarchy due to realloc hazards
+	if (Ent_HasComponent (h->ent[0], viewsys.base + view_href, viewsys.reg)) {
+		Ent_RemoveComponent (h->ent[0], viewsys.base + view_href, viewsys.reg);
+	}
+	h = Ent_GetComponent (psg_ent, ecs_hierarchy, reg);
+	auto passage_view = View_AddToEntity (h->ent[0], viewsys, parent, false);
+	View_SetOnResize (passage_view, text_flow_funcs[psg_script.direction]);
+	h = Ent_GetComponent (psg_ent, ecs_hierarchy, reg);
+
+
+	shapenode_t **head = &ctx.shape_nodes;
+
+
+	for (uint32_t i = 0; i < h->childCount[0]; i++) {
+		uint32_t    paragraph = h->childIndex[0] + i;
+		uint32_t    para_ent = h->ent[paragraph];
+
+		shapectrl_t para_shaping = psg_shaping;
+		set_shaping (&para_shaping, para_ent, textsys, nullptr);
+		text_dir_e  para_direction = para_shaping.shaping.script->direction;
+		bool        para_vertical = !!(para_direction & 2);
+
+		view_t      paraview = View_AddToEntity (para_ent, viewsys,
+												 passage_view, false);
+		View_Control (paraview)->free_x = 1;
+		View_Control (paraview)->free_y = 1;
+
+		View_SetOnResize (paraview, para_flow_funcs[para_direction]);
+		View_SetResize (paraview, !para_vertical, para_vertical);
+		View_SetGravity (paraview, grav_northwest);
+		View_Control (paraview)->flow_size = 1;
+		View_Control (paraview)->flow_parent = 1;
+
+		shapectrl_t txt_shaping = para_shaping;
+		psg_text_t  txt_span = {
+			.text = text_objects[h->childIndex[paragraph]].text,
+		};
+		for (uint32_t j = 0; j < h->childCount[paragraph]; j++) {
+			uint32_t    textind = h->childIndex[paragraph] + j;
+			uint32_t    text_ent = h->ent[textind];
+			view_t      textview = View_AddToEntity (text_ent, viewsys,
+													 paraview, false);
+			View_SetGravity (textview, grav_flow);
+
+			psg_text_t *textobj = &text_objects[textind];
+
+			auto prev_shaping = txt_shaping;
+			if (!set_shaping (&txt_shaping, text_ent, textsys, &para_shaping)
+				|| !j) {
+				txt_span.size += textobj->size;
+				continue;
+			}
+
+			sizebuf_t utf8_sz = {
+				.data = (byte *) ctx.str + txt_span.text,
+				.cursize = txt_span.size,
+			};
+			qmsg_t utf8_msg = {
+				.message = &utf8_sz,
+			};
+			uint32_t start = 0;
+			while (utf8_msg.readcount < txt_span.size) {
+				uint32_t i = utf8_msg.readcount;
+				uint32_t codepoint = MSG_ReadUTF8 (&utf8_msg);
+				if (utf8_msg.badread) {
+					codepoint = 0xfffd;
+					utf8_msg.readcount++;
+					utf8_msg.badread = false;
+				}
+				auto prev_font = prev_shaping.shaping.font;
+				if (pick_font (&prev_shaping, codepoint) && i) {
+					*head = alloca (sizeof (shapenode_t));
+					**head = (shapenode_t) {
+						.shaping = prev_shaping.shaping,
+						.offset = start + txt_span.text,
+						.count = i - start,
+					};
+					(*head)->shaping.font = prev_font;
+					head = &(*head)->next;
+					start = i;
+				}
+			}
+			if (txt_span.size > start) {
+				*head = alloca (sizeof (shapenode_t));
+				**head = (shapenode_t) {
+					.shaping = prev_shaping.shaping,
+					.offset = start + txt_span.text,
+					.count = txt_span.size - start,
+				};
+				head = &(*head)->next;
+			}
+
+			txt_span = *textobj;
+		}
+		if (txt_span.size) {
+			sizebuf_t utf8_sz = {
+				.data = (byte *) ctx.str + txt_span.text,
+				.cursize = txt_span.size,
+			};
+			qmsg_t utf8_msg = {
+				.message = &utf8_sz,
+			};
+			uint32_t start = 0;
+			while (utf8_msg.readcount < txt_span.size) {
+				uint32_t i = utf8_msg.readcount;
+				uint32_t codepoint = MSG_ReadUTF8 (&utf8_msg);
+				if (utf8_msg.badread) {
+					codepoint = 0xfffd;
+					utf8_msg.readcount++;
+					utf8_msg.badread = false;
+				}
+				auto prev_font = txt_shaping.shaping.font;
+				if (pick_font (&txt_shaping, codepoint) && i) {
+					*head = alloca (sizeof (shapenode_t));
+					**head = (shapenode_t) {
+						.shaping = txt_shaping.shaping,
+						.offset = start + txt_span.text,
+						.count = i - start,
+					};
+					(*head)->shaping.font = prev_font;
+					head = &(*head)->next;
+					start = i;
+				}
+			}
+			if (txt_span.size > start) {
+				*head = alloca (sizeof (shapenode_t));
+				**head = (shapenode_t) {
+					.shaping = txt_shaping.shaping,
+					.offset = start + txt_span.text,
+					.count = txt_span.size - start,
+				};
+				head = &(*head)->next;
+			}
+		}
+	}
+
+	shape_text (&ctx);
+
+	glyphref_t  passage_ref = {};
+
+	// paragraph flow
+	for (uint32_t i = 0; i < h->childCount[0]; i++) {
+		uint32_t    paragraph = h->childIndex[0] + i;
+		uint32_t    para_ent = h->ent[paragraph];
+
+		glyphref_t  pararef = { .start = passage_ref.count };
+
+		pararef.count = passage_ref.count - pararef.start;
+		Ent_SetComponent (para_ent, c_glyphs, reg, &pararef);
+	}
+	Ent_SetComponent (passage_view.id, c_glyphs, reg, &passage_ref);
+	if (Ent_HasComponent (passage_view.id, c_passage_glyphs, reg)) {
+		// free the glyphs directly to avoid unnecessary motion in the
+		// component pool (more for order preservation than it being overly
+		// expensive);
+		glyphset_t *gs = Ent_GetComponent (passage_view.id, c_passage_glyphs,
+										   reg);
+		free (gs->glyphs);
+	}
+	Ent_SetComponent (passage_view.id, c_passage_glyphs, reg, &ctx.glyphset);
+	return passage_view;
 }
 
 view_pos_t
@@ -777,7 +800,7 @@ Text_Size (fontset_t *fontset, int16_t ptsize, const char *str, uint32_t len,
 
 	psg_text_t  text_obj = { .size = len };
 	uint32_t    text_ent = nullent;
-	auto ctx = setup_shapectx (str, &text_obj, &text_ent,
+	auto ctx = setup_shapectx (str, &text_obj, &text_ent, 1,
 							   false, string_vertical, shaper,
 							   (text_system_t) {});
 
@@ -815,7 +838,7 @@ Text_StringView (text_system_t textsys, view_t parent,
 
 	psg_text_t  text_obj = { .size = len };
 	uint32_t    text_ent = stringview.id;
-	auto ctx = setup_shapectx (str, &text_obj, &text_ent,
+	auto ctx = setup_shapectx (str, &text_obj, &text_ent, 1,
 							   false, string_vertical, shaper, textsys);
 
 	shape_text_utf8 (&ctx, len, &shaping);
@@ -845,7 +868,7 @@ Text_String32View (text_system_t textsys, view_t parent,
 
 	psg_text_t  text_obj = { .size = len };
 	uint32_t    text_ent = stringview.id;
-	auto ctx = setup_shapectx (str, &text_obj, &text_ent,
+	auto ctx = setup_shapectx (str, &text_obj, &text_ent, 1,
 							   true, string_vertical, shaper, textsys);
 
 	shape_text_utf32 (&ctx, len, &shaping);
