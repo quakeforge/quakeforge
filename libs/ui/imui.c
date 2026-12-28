@@ -1615,15 +1615,19 @@ check_drag_delta (imui_ctx_t *ctx, uint32_t entity)
 static int __attribute__((pure))
 face_ascender (imui_ctx_t *ctx)
 {
+	//FIXME must ensure FT_Set_Char_Size is called when style changes are
+	//implemented
 	auto face = ctx->fontsets.a[0]->fonts[0]->face;
-	return (int64_t) face->ascender * ctx->ptsize / face->units_per_EM;
+	return face->size->metrics.ascender;
 }
 
 static int __attribute__((pure))
 face_descender (imui_ctx_t *ctx)
 {
+	//FIXME must ensure FT_Set_Char_Size is called when style changes are
+	//implemented
 	auto face = ctx->fontsets.a[0]->fonts[0]->face;
-	return (int64_t) face->descender * ctx->ptsize / face->units_per_EM;
+	return face->size->metrics.descender;
 }
 
 static view_pos_t
