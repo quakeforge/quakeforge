@@ -264,12 +264,12 @@ Font_LoadGlyphs (glyphcache_t *cache, glyphobj_t *objs, int count,
 	}
 
 	int num_workers = wssched_worker_count (sched);
-	FT_Face faces[num_workers * cache->num_fonts];
+	FT_Face faces[num_workers * cache->fonts.size];
 	FT_Face *thread_faces[num_workers];
 	for (int i = 0; i < num_workers; i++) {
-		thread_faces[i] = &faces[i * cache->num_fonts];
-		for (uint32_t j = 0; j < cache->num_fonts; j++) {
-			auto font = cache->fonts[j];
+		thread_faces[i] = &faces[i * cache->fonts.size];
+		for (uint32_t j = 0; j < cache->fonts.size; j++) {
+			auto font = cache->fonts.a[j];
 			FT_New_Memory_Face (ft, font->font_data, font->font_size, 0,
 								&thread_faces[i][j]);
 		}
@@ -375,7 +375,7 @@ Font_LoadGlyphs (glyphcache_t *cache, glyphobj_t *objs, int count,
 	//}
 
 	for (int i = 0; i < num_workers; i++) {
-		for (uint32_t j = 0; j < cache->num_fonts; j++) {
+		for (uint32_t j = 0; j < cache->fonts.size; j++) {
 			FT_Done_Face (thread_faces[i][j]);
 		}
 	}

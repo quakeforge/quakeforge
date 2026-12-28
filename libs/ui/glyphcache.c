@@ -43,6 +43,25 @@
 #define GLYPH_CACHE_SIZE 4096
 #define GLYPH_SCRAP_SIZE 2048
 
+void
+glyphcache_add_fonts (glyphcache_t *cache,
+					  font_t **font_list, uint32_t num_fonts)
+{
+	for (uint32_t i = 0; i < num_fonts; i++) {
+		bool dup = false;
+		for (uint32_t j = 0; j < cache->fonts.size; j++) {
+			if (cache->fonts.a[j] == font_list[i]) {
+				dup = true;
+				break;
+			}
+		}
+		if (!dup) {
+			font_list[i]->fontid = cache->fonts.size;
+			DARRAY_APPEND (&cache->fonts, font_list[i]);
+		}
+	}
+}
+
 glyphcache_t *
 glyphcache_new (font_t **font_list, uint32_t num_fonts)
 {
@@ -52,15 +71,13 @@ glyphcache_new (font_t **font_list, uint32_t num_fonts)
 				+ sizeof (glyphobj_t[GLYPH_CACHE_SIZE])
 				+ sizeof (vec2i_t[GLYPH_CACHE_SIZE])
 				+ sizeof (uint32_t[GLYPH_CACHE_SIZE])
-				+ sizeof (rscrap_t)
-				+ sizeof (font_t *[num_fonts]);
+				+ sizeof (rscrap_t);
 	glyphcache_t *cache = malloc (size);
 	auto map = (glyphkey_t *) &cache[1];
 	auto keys = (glyphkey_t *) &map[GLYPH_CACHE_SIZE];
 	auto bearings = (vec2i_t *) &keys[GLYPH_CACHE_SIZE];
 	auto rect_ids = (uint32_t *) &bearings[GLYPH_CACHE_SIZE];
 	auto scrap = (rscrap_t *) &rect_ids[GLYPH_CACHE_SIZE];
-	auto fonts = (font_t **) &scrap[1];
 	tex_t tex = {
 		.width = 2048,
 		.height = 2048,
@@ -74,19 +91,15 @@ glyphcache_new (font_t **font_list, uint32_t num_fonts)
 		.bearings = bearings,
 		.rect_ids = rect_ids,
 		.scrap = scrap,
-		.fonts = fonts,
-		.num_fonts = num_fonts,
+		.fonts = DARRAY_STATIC_INIT (4),
 		.atlas_id = atlas_id,
 	};
 	memset (map, 0, sizeof (glyphkey_t[GLYPH_CACHE_SIZE]));
 	memset (keys, 0, sizeof (glyphkey_t[GLYPH_CACHE_SIZE]));
 	memset (rect_ids, ~0u, sizeof (uint32_t[GLYPH_CACHE_SIZE]));
-	memcpy (fonts, font_list, sizeof (font_t *[num_fonts]));
-	R_ScrapInit (scrap, GLYPH_SCRAP_SIZE, GLYPH_SCRAP_SIZE);
 
-	for (uint32_t i = 0; i < num_fonts; i++) {
-		fonts[i]->fontid = i;
-	}
+	glyphcache_add_fonts (cache, font_list, num_fonts);
+	R_ScrapInit (scrap, GLYPH_SCRAP_SIZE, GLYPH_SCRAP_SIZE);
 	return cache;
 }
 

@@ -44,6 +44,7 @@ msgbuf_t IMUI_GetKeyString (imui_ctx_t ctx) = #0;
 
 imui_ctx_t IMUI_NewContext (fontset_t font, float fontsize) = #0;
 void IMUI_DestroyContext (imui_ctx_t ctx) = #0;
+void IMUI_AddFont (imui_ctx_t ctx, fontset_t font) = #0;
 
 void IMUI_SetVisible (imui_ctx_t ctx, int visible) = #0;
 void IMUI_SetSize (imui_ctx_t ctx, int xlen, int ylen) = #0;

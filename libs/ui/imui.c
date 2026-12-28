@@ -411,6 +411,18 @@ IMUI_NewContext (canvas_system_t *csys, fontset_t *font, float fontsize)
 	return ctx;
 }
 
+void
+IMUI_AddFont (imui_ctx_t *ctx, fontset_t *font)
+{
+	for (uint32_t i = 0; i < ctx->fontsets.size; i++) {
+		if (ctx->fontsets.a[i] == font) {
+			Sys_Error ("fontset %p already added", font);
+		}
+	}
+	DARRAY_APPEND (&ctx->fontsets, font);
+	glyphcache_add_fonts (ctx->csys->glyphcache, font->fonts, font->num_fonts);
+}
+
 static void
 clear_items (imui_ctx_t *ctx)
 {

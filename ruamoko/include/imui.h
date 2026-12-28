@@ -117,6 +117,7 @@ msgbuf_t IMUI_GetKeyString (imui_ctx_t ctx);
 
 imui_ctx_t IMUI_NewContext (fontset_t font, float fontsize);
 void IMUI_DestroyContext (imui_ctx_t ctx);
+void IMUI_AddFont (imui_ctx_t ctx, fontset_t font);
 
 void IMUI_SetVisible (imui_ctx_t ctx, int visible);
 void IMUI_SetSize (imui_ctx_t ctx, int xlen, int ylen);

@@ -363,6 +363,16 @@ bi(IMUI_DestroyContext)
 	imui_ctx_free (res, bi_ctx);
 }
 
+bi(IMUI_AddFont)
+{
+	qfZoneScoped (true);
+	imui_resources_t *res = _res;
+	auto bi_ctx = get_imui_ctx (P_INT (pr, 0));
+	fontset_t  *font = RUA_GUI_GetFontset (pr, P_UINT (pr, 1));
+
+	IMUI_AddFont (bi_ctx->imui_ctx, font);
+}
+
 bi(IMUI_State_SetPos)
 {
 	qfZoneScoped (true);
@@ -997,8 +1007,9 @@ static builtin_t builtins[] = {
 	bi(IMUI_GetKey,             2, p(int), p(ptr)),
 	bi(IMUI_GetKeyString,       1, p(ptr)),
 
-	bi(IMUI_NewContext,         2, p(string), p(float)),
+	bi(IMUI_NewContext,         2, p(uint), p(float)),
 	bi(IMUI_DestroyContext,     2, p(int)),
+	bi(IMUI_AddFont,            2, p(int), p(uint)),
 	bi(IMUI_SetVisible,         2, p(int), p(int)),
 	bi(IMUI_SetSize,            3, p(int), p(int), p(int)),
 	bi(IMUI_ProcessEvent,       2, p(int), p(ptr)),

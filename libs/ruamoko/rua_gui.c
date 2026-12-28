@@ -325,6 +325,16 @@ bi (Text_Draw)
 	Shaper_FlushUnused (res->shaper);
 }
 
+bi (Text_SetFont)
+{
+	qfZoneScoped (true);
+	gui_resources_t *res = _res;
+	uint32_t    id = P_UINT (pr, 0);
+	int         handle = P_INT (pr, 1);
+	rua_fontset_t *set = rua_fontset_handle_get (res, handle);
+	Text_SetFont (res->tsys, id, set->fontset);
+}
+
 bi (View_Delete)
 {
 	qfZoneScoped (true);
@@ -417,6 +427,8 @@ static builtin_t builtins[] = {
 	bi(View_UpdateHierarchy,1, p(uint)),
 
 	bi(Text_Draw,           0),
+
+	bi(Text_SetFont,        2, p(uint), p(uint)),
 
 	{0}
 };

@@ -31,6 +31,7 @@
 #ifndef __QF_scene_glyphcache_h
 #define __QF_scene_glyphcache_h
 
+#include "QF/darray.h"
 #include "QF/ecs.h"
 #include "QF/ui/view.h"
 
@@ -58,18 +59,22 @@ typedef struct glyphobj_s {
 	int64_t     y:24;			// 18.6 fixed-point
 } glyphobj_t;
 
+typedef struct gk_fontset_s
+	DARRAY_TYPE (font_t *) gk_fontset_t;
+
 typedef struct glyphcache_s {
 	glyphkey_t *map;
 	glyphkey_t *keys;
 	vec2i_t    *bearings;
 	uint32_t   *rect_ids;		// scrap rect ids (indexed by cacheind)
 	rscrap_t   *scrap;
-	font_t    **fonts;
-	uint32_t    num_fonts;
+	gk_fontset_t fonts;
 	uint32_t    atlas_id;
 } glyphcache_t;
 
 glyphcache_t *glyphcache_new (font_t **font_list, uint32_t num_fonts);
 void glyphcache_load_glyphs (canvas_system_t *canvas_sys);
+void glyphcache_add_fonts (glyphcache_t *cache,
+						   font_t **font_list, uint32_t num_fonts);
 
 #endif//__QF_scene_glyphcache_h

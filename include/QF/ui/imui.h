@@ -161,6 +161,8 @@ imui_ctx_t *IMUI_NewContext (canvas_system_t *canvas_sys,
 							 fontset_t *font, float fontsize);
 void IMUI_DestroyContext (imui_ctx_t *ctx);
 
+void IMUI_AddFont (imui_ctx_t *ctx, fontset_t *font);
+
 uint32_t IMUI_RegisterWindow (imui_ctx_t *ctx, imui_window_t *window);
 void IMUI_DeregisterWindow (imui_ctx_t *ctx, imui_window_t *window);
 imui_window_t *IMUI_GetWindow (imui_ctx_t *ctx, uint32_t wid) __attribute__((pure));
