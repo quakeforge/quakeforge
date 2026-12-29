@@ -486,7 +486,6 @@ vid_render_funcs_t sw_vid_render_funcs = {
 		.FitPic            = Draw_FitPic,
 		.Picf              = Draw_Picf,
 		.SubPic            = Draw_SubPic,
-		.AddFont           = Draw_AddFont,
 		.Glyph             = Draw_Glyph,
 		.SetClip           = Draw_SetClip,
 		.ResetClip         = Draw_ResetClip,

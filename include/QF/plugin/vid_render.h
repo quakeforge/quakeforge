@@ -141,7 +141,6 @@ typedef struct vid_draw_s {
 	void (*Picf) (float x, float y, qpic_t *pic);
 	void (*SubPic) (int x, int y, qpic_t *pic, int srcx, int srcy,
 					int width, int height);
-	int (*AddFont) (font_t *font);
 	void (*Glyph) (int x, int y, int fontid, int glyphid, int c);
 	void (*SetClip) (int x, int y, int w, int h);
 	void (*ResetClip) (void);

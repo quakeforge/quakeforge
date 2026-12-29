@@ -1077,25 +1077,6 @@ gl_Draw_BlendScreen (quat_t color)
 	qfglEnable (GL_TEXTURE_2D);
 }
 
-int
-gl_Draw_AddFont (font_t *rfont)
-{
-	int         fontid = gl_fonts.size;
-	DARRAY_OPEN_AT (&gl_fonts, fontid, 1);
-	glfont_t   *font = &gl_fonts.a[fontid];
-
-	font->font = rfont;
-	tex_t       tex = {
-		.width = rfont->scrap.width,
-		.height = rfont->scrap.height,
-		.format = tex_a,
-		.loaded = true,
-		.data = rfont->scrap_bitmap,
-	};
-	font->texid = GL_LoadTex ("", 0, &tex);
-	return fontid;
-}
-
 void
 gl_Draw_Glyph (int x, int y, int fontid, int glyphid, int c)
 {

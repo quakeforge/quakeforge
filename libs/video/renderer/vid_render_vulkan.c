@@ -417,12 +417,6 @@ vulkan_Draw_SubPic (int x, int y, qpic_t *pic, int srcx, int srcy, int width, in
 	Vulkan_Draw_SubPic (x, y, pic, srcx, srcy, width, height, vulkan_ctx);
 }
 
-static int
-vulkan_Draw_AddFont (struct font_s *font)
-{
-	return Vulkan_Draw_AddFont (font, vulkan_ctx);
-}
-
 static void
 vulkan_Draw_Glyph (int x, int y, int fontid, int glyphid, int c)
 {
@@ -913,7 +907,6 @@ vid_render_funcs_t vulkan_vid_render_funcs = {
 		.FitPic            = vulkan_Draw_FitPic,
 		.Picf              = vulkan_Draw_Picf,
 		.SubPic            = vulkan_Draw_SubPic,
-		.AddFont           = vulkan_Draw_AddFont,
 		.Glyph             = vulkan_Draw_Glyph,
 		.SetClip           = vulkan_Draw_SetClip,
 		.ResetClip         = vulkan_Draw_ResetClip,

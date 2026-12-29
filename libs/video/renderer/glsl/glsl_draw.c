@@ -1051,42 +1051,6 @@ glsl_Draw_BlendScreen (quat_t color)
 	draw_blendscreen (color);
 }
 
-int
-glsl_Draw_AddFont (font_t *rfont)
-{
-	int         fontid = glsl_fonts.size;
-	DARRAY_OPEN_AT (&glsl_fonts, fontid, 1);
-	glslfont_t *font = &glsl_fonts.a[fontid];
-
-	font->font = rfont;
-	tex_t       tex = {
-		.width = rfont->scrap.width,
-		.height = rfont->scrap.height,
-		.format = tex_a,
-		.loaded = true,
-		.data = rfont->scrap_bitmap,
-	};
-	font->texid = GLSL_LoadTex ("", 1, &tex);
-	return fontid;
-}
-#if 0
-typedef struct {
-	vrect_t    *glyph_rects;
-	dstring_t  *batch;
-	int         width;
-	int         height;
-	float       color[4];
-} glslrgctx_t;
-
-static void
-glsl_render_glyph (uint32_t glyphid, int x, int y, void *_rgctx)
-{
-	glslrgctx_t *rgctx = _rgctx;
-	vrect_t    *rect = &rgctx->glyph_rects[glyphid];
-	dstring_t  *batch = rgctx->batch;
-
-}
-#endif
 void
 glsl_Draw_Glyph (int x, int y, int fontid, int glyphid, int c)
 {

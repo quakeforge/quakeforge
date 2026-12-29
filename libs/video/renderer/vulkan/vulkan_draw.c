@@ -2123,7 +2123,7 @@ Vulkan_atlas_prepare_update (uint32_t atlasid, uint32_t num_rects,
 		uint32_t    sums[(num_rects + block_size - 1) / block_size];
 		uint32_t    texel_offs[num_rects];
 		uint32_t    temp[num_rects];
-	} atlas_packet_t;;
+	} atlas_packet_t;
 	size_t size = sizeof (atlas_packet_t);
 	auto packet = QFV_PacketAcquire (ctx->staging, "draw.atlas_update");
 	atlas_packet_t *atlas_packet = QFV_PacketExtend (packet, size);
@@ -2173,20 +2173,6 @@ Vulkan_atlas_finish_update (vulkan_ctx_t *ctx)
 	QFV_RunRenderJob (ctx, dctx->atlas_job, dctx->atlas_packet->cmd);
 	QFV_PacketSubmit (dctx->atlas_packet);
 	dctx->atlas_packet = nullptr;
-}
-
-int
-Vulkan_Draw_AddFont (font_t *rfont, vulkan_ctx_t *ctx)
-{
-	tex_t       tex = {
-		.width = rfont->scrap.width,
-		.height = rfont->scrap.height,
-		.format = tex_a,
-		.loaded = true,
-		.data = rfont->scrap_bitmap,
-	};
-	return Vulkan_make_atlas ("glyph_data", &tex, rfont->num_glyphs,
-							  rfont->glyph_rects, ctx);
 }
 
 void

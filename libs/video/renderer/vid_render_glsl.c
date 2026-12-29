@@ -532,7 +532,6 @@ vid_render_funcs_t glsl_vid_render_funcs = {
 		.FitPic            = glsl_Draw_FitPic,
 		.Picf              = glsl_Draw_Picf,
 		.SubPic            = glsl_Draw_SubPic,
-		.AddFont           = glsl_Draw_AddFont,
 		.Glyph             = glsl_Draw_Glyph,
 		.SetClip           = glsl_Draw_SetClip,
 		.ResetClip         = glsl_Draw_ResetClip,

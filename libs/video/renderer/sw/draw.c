@@ -1033,50 +1033,6 @@ Draw_BlendScreen (quat_t color)
 	vid.vid_internal->set_palette (vid.vid_internal->ctx, pal);
 }
 
-int
-Draw_AddFont (struct font_s *rfont)
-{
-	int         fontid = sw_fonts.size;
-	DARRAY_OPEN_AT (&sw_fonts, fontid, 1);
-	swfont_t   *font = &sw_fonts.a[fontid];
-
-	font->font = rfont;
-	return fontid;
-}
-#if 0
-typedef struct {
-	vrect_t    *glyph_rects;
-	byte       *bitmap;
-	int         width;
-	byte        color;
-} swrgctx_t;
-
-static void
-sw_render_glyph (uint32_t glyphid, int x, int y, void *_rgctx)
-{
-	swrgctx_t  *rgctx = _rgctx;
-
-	float       w = rect->width;
-	float       h = rect->height;
-	if (x < 0 || y < 0 || x + w > vid.width || y + h > vid.height) {
-		return;
-	}
-	int         u = rect->x;
-	int         v = rect->y;
-	byte        c = rgctx->color;
-	byte       *src = rgctx->bitmap + v * rgctx->width + u;
-	byte       *dst = d_viewbuffer + y * d_rowbytes + x;
-	while (h-- > 0) {
-		for (int i = 0; i < w; i++) {
-			if (src[i] > 127) {
-				dst[i] = c;
-			}
-		}
-		src += rgctx->width;
-		dst += d_rowbytes;
-	}
-}
-#endif
 void
 Draw_Glyph (int x, int y, int fontid, int glyphid, int c)
 {
