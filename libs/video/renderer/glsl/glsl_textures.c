@@ -70,6 +70,8 @@ static scrap_t *scrap_list;
 
 static int max_tex_size;
 
+int glsl_white;
+
 int
 GLSL_LoadQuakeTexture (const char *identifier, int width, int height,
 					   const byte *data)
@@ -319,6 +321,10 @@ GLSL_TextureInit (void)
 {
 	qfeglGetIntegerv (GL_MAX_TEXTURE_SIZE, &max_tex_size);
 	Sys_MaskPrintf (SYS_glsl, "max texture size: %d\n", max_tex_size);
+
+	byte white = 0x1b;// in vga (0x0b for quake would work)
+	glsl_white = GLSL_LoadQuakeTexture ("default white", 1, 1, &white);
+	printf ("glsl_white: %d\n", glsl_white);
 
 	Cmd_AddCommand ("glsl_scraps", glsl_scraps_f, "Dump GLSL scrap stats");
 }

@@ -290,12 +290,15 @@ glsl_get_skin (renderer_t *renderer, qf_mesh_t *mesh)
 		skin_tex = renderer->skindesc;
 		if (!skin_tex) {
 			if (!mesh->skin.numclips) {
-				return 0;
+				return glsl_white;
 			}
 			auto skinframe = (keyframe_t *) ((byte *) mesh
 											 + mesh->skin.keyframes);
 			skin_tex = skinframe->data;
 		}
+	}
+	if (!skin_tex) {
+		skin_tex = glsl_white;
 	}
 	return skin_tex;
 }

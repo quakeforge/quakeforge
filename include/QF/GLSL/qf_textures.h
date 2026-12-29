@@ -63,4 +63,6 @@ atlas_update_t glsl_atlas_prepare_update (uint32_t atlasid, uint32_t num_rects,
 										  uint32_t tex_bytes);
 void glsl_atlas_finish_update (void);
 
+extern int glsl_white;
+
 #endif//__QF_GLSL_textures_h
