@@ -84,40 +84,15 @@ indices_ptr (const qf_mesh_t *mesh)
 
 static void
 glsl_mesh_load_arrays (mod_mesh_ctx_t *mesh_ctx, glsl_mesh_t *rmesh,
-						 qfm_attrdesc_t *attribs, uint32_t strides[3],
-						 uint32_t num_vertices, qfm_type_t index_type)
+					   qfm_attrdesc_t *attribs,
+					   size_t vertex_size, size_t index_size)
 {
 	auto meshes = meshes_ptr (mesh_ctx->in);
-	size_t vsizes[4] = { VectorExpand (strides) };
-	VectorScale (vsizes, num_vertices, vsizes);
-	size_t psize = vsizes[0] + vsizes[2];
-	for (uint32_t i = 0; i < mesh_ctx->in->meshes.count; i++) {
-		psize += meshes[i].triangle_count * 3 * mesh_type_size (index_type);
-	}
-	byte *vdata[3] = {};
-	byte packet_data[psize];
-	vdata[0] = packet_data;
-	vdata[2] = vdata[0] + vsizes[0];
-	byte *idata = vdata[2] + vsizes[2];
 
-	for (uint32_t i = 0; i < mesh_ctx->in->meshes.count; i++) {
-		auto mesh_data = (byte *) &meshes[i] + meshes[i].vertices.offset;
-		auto va = attribs_ptr (&meshes[i]);
-		for (uint32_t j = 0; j < meshes[i].vertices.count; j++) {
-			for (uint32_t k = 0; k < meshes[i].attributes.count; k++) {
-				uint32_t size = mesh_attr_size (va[k]);
-				memcpy (vdata[attribs[k].set] + attribs[k].offset,
-						mesh_data + va[k].offset + j * va[k].stride, size);
-			}
-			VectorAdd (vdata, strides, vdata);
-		}
-		auto indices = indices_ptr (&meshes[i]);
-		uint32_t num_indices = meshes[i].triangle_count * 3;
-		auto index_bytes = pack_indices (idata + vsizes[3], indices,
-										 num_indices, index_type);
-		vsizes[3] += index_bytes;
-	}
-	VectorSubtract (vdata, vsizes, vdata);
+	//FIXME assumes vertex data for all meshes is in one contiguous block
+	auto vertices = (byte *) &meshes[0] + meshes[0].vertices.offset;
+	//FIXME assumes index data for all meshes is in one contiguous block
+	auto indices = indices_ptr (&meshes[0]);
 
 	GLuint      bufs[2];
 	qfeglGenBuffers (2, bufs); 
@@ -125,8 +100,8 @@ glsl_mesh_load_arrays (mod_mesh_ctx_t *mesh_ctx, glsl_mesh_t *rmesh,
 	rmesh->indices = bufs[1];
 	qfeglBindBuffer (GL_ARRAY_BUFFER, rmesh->vertices);
 	qfeglBindBuffer (GL_ELEMENT_ARRAY_BUFFER, rmesh->indices);
-	qfeglBufferData (GL_ARRAY_BUFFER, vsizes[0], vdata[0], GL_STATIC_DRAW);
-	qfeglBufferData (GL_ELEMENT_ARRAY_BUFFER, vsizes[3], idata,
+	qfeglBufferData (GL_ARRAY_BUFFER, vertex_size, vertices, GL_STATIC_DRAW);
+	qfeglBufferData (GL_ELEMENT_ARRAY_BUFFER, index_size, indices,
 					 GL_STATIC_DRAW);
 	qfeglBindBuffer (GL_ARRAY_BUFFER, 0);
 	qfeglBindBuffer (GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -145,59 +120,83 @@ glsl_Mod_MeshFinish (mod_mesh_ctx_t *mesh_ctx)
 	auto in = mesh_ctx->in;
 	auto in_meshes = (qf_mesh_t *) ((byte *) in + in->meshes.offset);
 
-	auto in_attributes = &in_meshes[0].attributes;
-	uint32_t num_vertices = 0;
+	uint32_t num_attributes = 0;
+	size_t index_size = 0;
+	size_t vertex_size = 0;
 	for (uint32_t i = 0; i < in->meshes.count; i++) {
-		if (in_meshes[i].attributes.count != in_attributes->count
-			|| (attribs_ptr (&in_meshes[i]) != attribs_ptr (&in_meshes[0]))) {
-			Sys_Error ("%s: multiple attribute descriptor sets",
-					   mesh_ctx->mod->name);
-		}
-		num_vertices += in_meshes[i].vertices.count;
+		num_attributes += in_meshes[i].attributes.count;
+		size_t isize = mesh_type_size (in_meshes[i].index_type);
+		size_t vsize = in_meshes[i].vertex_stride;//FIXME name
+		uint32_t num_indices = in_meshes[i].triangle_count * 3;
+		index_size += num_indices * isize;
+		vertex_size += in_meshes[i].vertices.count * vsize;
 	}
 
 	size_t size = sizeof (glsl_mesh_t)
-				+ sizeof (qfm_attrdesc_t[in_attributes->count]);
+				+ sizeof (qfm_attrdesc_t[num_attributes])
+				+ sizeof (size_t[8 * in->meshes.count]);
 
 	const char *name = mesh_ctx->mod->name;
 	glsl_mesh_t *rmesh = Hunk_AllocName (mesh_ctx->hunk, size, name);
 	auto attribs = (qfm_attrdesc_t *) &rmesh[1];
+	auto set_offsets = (size_t *) &attribs[num_attributes];
 
-	uint32_t offsets[3] = {};
-	for (uint32_t i = 0; i < in_attributes->count; i++) {
-		auto a = attribs_ptr (&in_meshes[0]);
-		attribs[i] = a[i];
-		attribs[i].stride = mesh_attr_size (a[i]);
-		attribs[i].set = 0;
-		attribs[i].offset = offsets[attribs[i].set];
-		offsets[attribs[i].set] += attribs[i].stride;
-	}
-	for (uint32_t i = 0; i < in_attributes->count; i++) {
-		attribs[i].stride = offsets[attribs[i].set];
+	uint32_t attr_ind = 0;
+	for (uint32_t i = 0; i < in->meshes.count; i++) {
+		auto set_offs = set_offsets + i * 8;
+		memset (set_offs, ~0, sizeof (size_t[8]));
+		auto a = attribs_ptr (&in_meshes[i]);
+		for (uint32_t j = 0; j < in_meshes[i].attributes.count; j++) {
+			uint32_t set = a[j].set;
+			if (a[j].offset < set_offs[set]) {
+				set_offs[set] = a[j].offset;
+			}
+			attribs[attr_ind + j] = a[j];
+		}
+		for (uint32_t j = 0; j < in_meshes[i].attributes.count; j++) {
+			uint32_t set = a[j].set;
+			attribs[attr_ind + j].offset -= set_offs[set];
+		}
+		// set all unused offsets to 0
+		for (uint32_t j = 0; j < 8; j++) {
+			// take advantage of overflow
+			if (!(set_offs[j] + 1)) {
+				set_offs[j] = 0;
+			}
+		}
+		attr_ind += in_meshes[i].attributes.count;
 	}
 
 	auto qf_model = mesh_ctx->qf_model;
 	qf_model->render_data = (byte *) rmesh - (byte *) qf_model;
-	*rmesh = (glsl_mesh_t) { };
+	*rmesh = (glsl_mesh_t) {
+		.set_offsets = (byte *) set_offsets - (byte *) rmesh,
+	};
 
-	auto index_type = mesh_index_type (num_vertices);
 	auto qf_meshes = mesh_ctx->qf_meshes;
-	uint32_t vert_offset = 0;
-	uint32_t ind_offset = 0;
+	uint32_t vert_offset = in_meshes[0].vertices.offset;
+	uint32_t ind_offset = in_meshes[0].indices;
+	attr_ind = 0;
 	for (uint32_t i = 0; i < qf_model->meshes.count; i++) {
-		qf_meshes[i].index_type = index_type,
-		qf_meshes[i].indices = ind_offset,
+		qf_meshes[i].flags = in_meshes[i].flags;
+		qf_meshes[i].indices = in_meshes[i].indices;
+		if (!qf_meshes[i].shared) {
+			// meshes with shared index buffers interpret indices as the
+			// index to the first index
+			qf_meshes[i].indices -= ind_offset;
+		}
 		qf_meshes[i].attributes = (qfm_loc_t) {
-			.offset = (byte *) attribs - (byte *) &qf_meshes[i],
-			.count = in_attributes->count,
+			.offset = (byte *) &attribs[attr_ind] - (byte *) &qf_meshes[i],
+			.count = in_meshes[i].attributes.count,
 		};
-		qf_meshes[i].vertex_stride = attribs[0].stride;
-		qf_meshes[i].vertices.offset = vert_offset;
-		ind_offset += qf_meshes[i].triangle_count * 3;
-		vert_offset += qf_meshes[i].vertices.count;
+		qf_meshes[i].vertices = in_meshes[i].vertices;
+		qf_meshes[i].vertices.offset -= vert_offset;
+		vert_offset -= sizeof (qf_mesh_t);
+		ind_offset -= sizeof (qf_mesh_t);
+		attr_ind += qf_meshes[i].attributes.count;
 	}
 
-	glsl_mesh_load_arrays (mesh_ctx, rmesh, attribs, offsets,
-						   num_vertices, index_type);
+	glsl_mesh_load_arrays (mesh_ctx, rmesh, attribs,
+						   vertex_size, index_size);
 	glsl_mesh_init_bones (mesh_ctx);
 }

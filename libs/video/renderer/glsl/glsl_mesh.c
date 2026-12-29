@@ -210,7 +210,7 @@ glsl_R_InitMesh (void)
 
 static uint32_t
 set_arrays (const qfm_attrdesc_t *attrs, uint32_t num_attr, int attr_offs,
-		    mesh_vrt_t *pose)
+		    mesh_vrt_t *pose, size_t *set_offsets)
 {
 	byte       *pose_offs = (byte *) pose;
 	uint32_t    attr_mask = 0;
@@ -236,14 +236,15 @@ set_arrays (const qfm_attrdesc_t *attrs, uint32_t num_attr, int attr_offs,
 		attr_mask |= 1 << attrs[i].attr;
 		auto param = mesh_attr_map[attrs[i].attr][attr_offs];
 		auto type = mesh_type_map[attrs[i].type];
+		auto offset = pose_offs + attrs[i].offset + set_offsets[attrs[i].set];
 		if (mesh_attr_iptr[attrs[i].attr]) {
 			qfeglVertexAttribIPointer (param.location, attrs[i].components,
 									   type.type, attrs[i].stride,
-									   pose_offs + attrs[i].offset);
+									   offset);
 		} else {
 			qfeglVertexAttribPointer (param.location, attrs[i].components,
 									  type.type, type.norm, attrs[i].stride,
-									  pose_offs + attrs[i].offset);
+									  offset);
 		}
 	}
 	return attr_mask;
@@ -321,9 +322,14 @@ glsl_R_DrawMesh (entity_t ent)
 	auto model = renderer->model->model;
 	auto meshes = (qf_mesh_t *) ((byte *) model + model->meshes.offset);
 	auto rmesh = (glsl_mesh_t *) ((byte *) model + model->render_data);
+	auto set_offsets = (size_t *) ((byte *) rmesh + rmesh->set_offsets);
+	if (!rmesh->set_offsets) {
+		static size_t zero_offsets[8];
+		set_offsets = zero_offsets;
+	}
 
 	auto text = (const char *) ((byte *) model + model->text.offset);
-	auto model_name = renderer->model->name;
+	auto model_name = va ("%s:%08x", renderer->model->name, ent.id);
 	qfeglPushDebugGroup (GL_DEBUG_SOURCE_APPLICATION, 0,
 						 strlen (model_name), model_name);
 	uint32_t c_animstate = ent.base + scene_animstate;
@@ -425,8 +431,9 @@ glsl_R_DrawMesh (entity_t ent)
 		auto attr = (qfm_attrdesc_t *) ((byte *) &meshes[i]
 										+ meshes[i].attributes.offset);
 		uint32_t attr_mask = 0;
-		attr_mask |= set_arrays (attr, meshes[i].attributes.count, 0, pose1);
-		attr_mask |= set_arrays (attr, meshes[i].attributes.count, 1, pose2);
+		uint32_t num_attr = meshes[i].attributes.count;
+		attr_mask |= set_arrays (attr, num_attr, 0, pose1, set_offsets);
+		attr_mask |= set_arrays (attr, num_attr, 1, pose2, set_offsets);
 		enable_attributes (attr_mask);
 		qfeglUniform1ui (meshprog.enabled_mask.location, attr_mask);
 

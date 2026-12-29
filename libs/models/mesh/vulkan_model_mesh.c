@@ -103,7 +103,7 @@ indices_ptr (const qf_mesh_t *mesh)
 static void
 vulkan_mesh_load_arrays (mod_mesh_ctx_t *mesh_ctx, qfv_mesh_t *rmesh,
 						 qfm_attrdesc_t *attribs,
-						 uint32_t vertex_size, qfm_type_t index_size,
+						 size_t vertex_size, size_t index_size,
 						 vulkan_ctx_t *ctx)
 {
 	auto packet = QFV_PacketAcquire (ctx->staging, "mesh.vdata");
@@ -334,7 +334,7 @@ Vulkan_Mod_MeshFinish (mod_mesh_ctx_t *mesh_ctx, vulkan_ctx_t *ctx)
 		auto a = attribs_ptr (&in_meshes[i]);
 		for (uint32_t j = 0; j < in_meshes[i].attributes.count; j++) {
 			uint32_t set = a[j].set;
-			if (a[j].offset < set_offs[set])  {
+			if (a[j].offset < set_offs[set]) {
 				set_offs[set] = a[j].offset;
 			}
 			attribs[attr_ind + j] = a[j];

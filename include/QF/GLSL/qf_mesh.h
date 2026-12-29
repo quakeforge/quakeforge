@@ -37,6 +37,8 @@ typedef struct glsl_mesh_s {
 	int         skinheight;
 	GLuint      vertices;
 	GLuint      indices;
+	uint32_t    set_offsets;//per-mesh arrays of offsets for attribute sets
+							//always 8 offsets (qfm supports 8 sets) per mesh
 } glsl_mesh_t;
 
 typedef struct mesh_vrt_s {
