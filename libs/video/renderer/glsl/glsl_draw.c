@@ -73,8 +73,11 @@ typedef struct {
 } drawvert_t;
 
 typedef struct glslfont_s {
-	font_t     *font;
+	scrapbox_t *rects;
 	GLuint      texid;
+	QFFormat    format;
+	int         width;
+	int         height;
 } glslfont_t;
 
 typedef struct glfontset_s
@@ -101,6 +104,9 @@ typedef struct glsldrawclipset_t
     DARRAY_TYPE (glsldrawclip_t) glsldrawclipset_t;
 
 static glslfontset_t glsl_fonts = DARRAY_STATIC_INIT (16);
+static atlas_update_t glsl_atlas_update;
+static uint32_t glsl_atlas_update_count;
+static uint32_t glsl_atlas_update_id;
 
 static glsldrawclipset_t glsl_clip_range = DARRAY_STATIC_INIT (16);
 static glslbatchset_t glsl_batches = DARRAY_STATIC_INIT (16);
@@ -178,6 +184,7 @@ static cvar_t glsl_conback_texnum_cvar = {
 static qpic_t *
 make_glpic (const char *name, qpic_t *p)
 {
+	qfZoneScoped (true);
 	qpic_t     *pic = 0;
 
 	if (p) {
@@ -194,6 +201,7 @@ make_glpic (const char *name, qpic_t *p)
 static void
 pic_free (qpic_t *pic)
 {
+	qfZoneScoped (true);
 	if (!pic) {
 		return;
 	}
@@ -208,6 +216,7 @@ pic_free (qpic_t *pic)
 static cachepic_t *
 new_cachepic (const char *name, qpic_t *pic)
 {
+	qfZoneScoped (true);
 	cachepic_t *cp;
 
 	cp = malloc (sizeof (cachepic_t));
@@ -219,12 +228,14 @@ new_cachepic (const char *name, qpic_t *pic)
 static const char *
 cachepic_getkey (const void *_cp, void *unused)
 {
+	qfZoneScoped (true);
 	return ((cachepic_t *) _cp)->name;
 }
 
 static void
 cachepic_free (void *_cp, void *unused)
 {
+	qfZoneScoped (true);
 	cachepic_t *cp = (cachepic_t *) _cp;
 	pic_free (cp->pic);
 	free (cp->name);
@@ -234,6 +245,7 @@ cachepic_free (void *_cp, void *unused)
 static qpic_t *
 pic_data (const char *name, int w, int h, const byte *data)
 {
+	qfZoneScoped (true);
 	qpic_t     *pic;
 	qpic_t     *glpic;
 
@@ -249,6 +261,7 @@ pic_data (const char *name, int w, int h, const byte *data)
 static void
 queue_verts (int shader, GLenum mode, GLuint texid, uint32_t count)
 {
+	qfZoneScoped (true);
 	auto cr = &glsl_clip_range.a[glsl_clip_range.size - 1];
 	bool force = !cr->count;
 	cr->count = 1;
@@ -273,6 +286,7 @@ make_quad (qpic_t *pic, float x, float y, int w, int h,
 		   int srcx, int srcy, int srcw, int srch, drawvert_t verts[6],
 		   float *color)
 {
+	qfZoneScoped (true);
 	__auto_type pd = (picdata_t *) pic->data;
 	subpic_t   *sp = pd->subpic;
 	float       sl, sh, tl, th;
@@ -327,6 +341,7 @@ draw_pic (float x, float y, int w, int h, qpic_t *pic,
 		  int srcx, int srcy, int srcw, int srch,
 		  float *color)
 {
+	qfZoneScoped (true);
 	drawvert_t  verts[6];
 	void       *v;
 	int         size = sizeof (verts);
@@ -342,24 +357,28 @@ draw_pic (float x, float y, int w, int h, qpic_t *pic,
 qpic_t *
 glsl_Draw_MakePic (int width, int height, const byte *data)
 {
+	qfZoneScoped (true);
 	return pic_data (0, width, height, data);
 }
 
 void
 glsl_Draw_DestroyPic (qpic_t *pic)
 {
+	qfZoneScoped (true);
 	pic_free (pic);
 }
 
 qpic_t *
 glsl_Draw_PicFromWad (const char *name)
 {
+	qfZoneScoped (true);
 	return make_glpic (name, W_GetLumpName (name));
 }
 
 qpic_t *
 glsl_Draw_CachePic (const char *path, bool alpha)
 {
+	qfZoneScoped (true);
 	qpic_t     *p, *pic;
 	cachepic_t *cpic;
 
@@ -380,12 +399,14 @@ glsl_Draw_CachePic (const char *path, bool alpha)
 void
 glsl_Draw_UncachePic (const char *path)
 {
+	qfZoneScoped (true);
 	Hash_Free (pic_cache, Hash_Del (pic_cache, path));
 }
 
 void
 glsl_Draw_TextBox (int x, int y, int width, int lines, byte alpha)
 {
+	qfZoneScoped (true);
 	static quat_t color = { 1, 1, 1, 0 };
 	qpic_t     *p;
 	int         cx, cy, n;
@@ -443,6 +464,7 @@ glsl_Draw_TextBox (int x, int y, int width, int lines, byte alpha)
 static void
 Draw_ClearCache (int phase, void *data)
 {
+	qfZoneScoped (true);
 	if (phase)
 		return;
 	Hash_FlushTable (pic_cache);
@@ -451,6 +473,7 @@ Draw_ClearCache (int phase, void *data)
 void
 glsl_Draw_Init (void)
 {
+	qfZoneScoped (true);
 	shader_t   *vert_shader, *frag_shader;
 	int         i;
 	int         frag, vert;
@@ -538,6 +561,7 @@ glsl_Draw_Init (void)
 void
 glsl_Draw_Shutdown (void)
 {
+	qfZoneScoped (true);
 	pic_free (conchars);
 	pic_free (crosshair_pic);
 	if (backtile_pic != white_pic) {
@@ -558,6 +582,7 @@ glsl_Draw_Shutdown (void)
 static inline void
 queue_character (int x, int y, byte chr)
 {
+	qfZoneScoped (true);
 	quat_t      color = {1, 1, 1, 1};
 	int         cx, cy;
 
@@ -569,6 +594,7 @@ queue_character (int x, int y, byte chr)
 static void
 bind_quake_2d (GLuint texid)
 {
+	qfZoneScoped (true);
 	qfeglUseProgram (quake_2d.program);
 	qfeglEnableVertexAttribArray (quake_2d.vertex.location);
 	qfeglEnableVertexAttribArray (quake_2d.color.location);
@@ -591,6 +617,7 @@ bind_quake_2d (GLuint texid)
 static void
 bind_alpha_2d (GLuint texid)
 {
+	qfZoneScoped (true);
 	qfeglUseProgram (alpha_2d.program);
 	qfeglEnableVertexAttribArray (alpha_2d.vertex.location);
 	qfeglEnableVertexAttribArray (alpha_2d.color.location);
@@ -611,6 +638,7 @@ bind_alpha_2d (GLuint texid)
 static void
 flush_2d (void)
 {
+	qfZoneScoped (true);
 	GLSL_ScrapFlush (draw_scrap);
 
 	int shader = -1;
@@ -662,6 +690,7 @@ flush_2d (void)
 void
 glsl_Draw_CharBuffer (int x, int y, draw_charbuffer_t *buffer)
 {
+	qfZoneScoped (true);
 	const byte *line = (byte *) buffer->chars;
 	int         width = buffer->width;
 	int         height = buffer->height;
@@ -677,6 +706,7 @@ glsl_Draw_CharBuffer (int x, int y, draw_charbuffer_t *buffer)
 void
 glsl_Draw_Character (int x, int y, unsigned int chr)
 {
+	qfZoneScoped (true);
 	chr &= 255;
 
 	if (chr == 32)
@@ -690,6 +720,7 @@ glsl_Draw_Character (int x, int y, unsigned int chr)
 void
 glsl_Draw_String (int x, int y, const char *str)
 {
+	qfZoneScoped (true);
 	byte        chr;
 
 	if (!str || !str[0])
@@ -707,6 +738,7 @@ glsl_Draw_String (int x, int y, const char *str)
 void
 glsl_Draw_nString (int x, int y, const char *str, int count)
 {
+	qfZoneScoped (true);
 	byte        chr;
 
 	if (!str || !str[0])
@@ -724,6 +756,7 @@ glsl_Draw_nString (int x, int y, const char *str, int count)
 void
 glsl_Draw_AltString (int x, int y, const char *str)
 {
+	qfZoneScoped (true);
 	byte        chr;
 
 	if (!str || !str[0])
@@ -742,12 +775,14 @@ glsl_Draw_AltString (int x, int y, const char *str)
 static void
 draw_crosshair_plus (int ch, int x, int y)
 {
+	qfZoneScoped (true);
 	glsl_Draw_Character (x - 4, y - 4, '+');
 }
 
 static void
 draw_crosshair_pic (int ch, int x, int y)
 {
+	qfZoneScoped (true);
 	static const int pos[CROSSHAIR_COUNT][4] = {
 		{0,               0,                CROSSHAIR_WIDTH, CROSSHAIR_HEIGHT},
 		{CROSSHAIR_WIDTH, 0,                CROSSHAIR_WIDTH, CROSSHAIR_HEIGHT},
@@ -772,6 +807,7 @@ static void (*crosshair_func[]) (int ch, int x, int y) = {
 void
 glsl_Draw_CrosshairAt (int ch, int x, int y)
 {
+	qfZoneScoped (true);
 	unsigned    c = ch - 1;
 
 	if (c >= sizeof (crosshair_func) / sizeof (crosshair_func[0]))
@@ -783,6 +819,7 @@ glsl_Draw_CrosshairAt (int ch, int x, int y)
 void
 glsl_Draw_Crosshair (void)
 {
+	qfZoneScoped (true);
 	int         x, y;
 	int         s = 2 * glsl_2d_scale;
 
@@ -795,6 +832,7 @@ glsl_Draw_Crosshair (void)
 void
 glsl_Draw_Pic (int x, int y, qpic_t *pic)
 {
+	qfZoneScoped (true);
 	static quat_t color = { 1, 1, 1, 1};
 	draw_pic (x, y, pic->width, pic->height, pic,
 			  0, 0, pic->width, pic->height, color);
@@ -803,6 +841,7 @@ glsl_Draw_Pic (int x, int y, qpic_t *pic)
 void
 glsl_Draw_FitPic (int x, int y, int width, int height, qpic_t *pic)
 {
+	qfZoneScoped (true);
 	static quat_t color = { 1, 1, 1, 1};
 	draw_pic (x, y, width, height, pic, 0, 0, pic->width, pic->height, color);
 }
@@ -810,6 +849,7 @@ glsl_Draw_FitPic (int x, int y, int width, int height, qpic_t *pic)
 void
 glsl_Draw_Picf (float x, float y, qpic_t *pic)
 {
+	qfZoneScoped (true);
 	static quat_t color = { 1, 1, 1, 1};
 	draw_pic (x, y, pic->width, pic->height, pic,
 			  0, 0, pic->width, pic->height, color);
@@ -819,6 +859,7 @@ void
 glsl_Draw_SubPic (int x, int y, qpic_t *pic, int srcx, int srcy, int width,
 				  int height)
 {
+	qfZoneScoped (true);
 	static quat_t color = { 1, 1, 1, 1};
 	draw_pic (x, y, width, height, pic, srcx, srcy, width, height, color);
 }
@@ -826,6 +867,7 @@ glsl_Draw_SubPic (int x, int y, qpic_t *pic, int srcx, int srcy, int width,
 void
 glsl_Draw_ConsoleBackground (int lines, byte alpha)
 {
+	qfZoneScoped (true);
 	int         s = glsl_2d_scale;
 	float       ofs = (vid.height - s * lines) / (float) vid.height;
 	quat_t      color = {1, 1, 1, bound (0, alpha, 255) / 255.0};
@@ -863,6 +905,7 @@ glsl_Draw_ConsoleBackground (int lines, byte alpha)
 void
 glsl_Draw_TileClear (int x, int y, int w, int h)
 {
+	qfZoneScoped (true);
 	static quat_t color = { 1, 1, 1, 1 };
 	vrect_t    *tile_rect = VRect_New (x, y, w, h);
 	vrect_t    *sub = VRect_New (0, 0, 0, 0);	// filled in later;
@@ -898,6 +941,7 @@ glsl_Draw_TileClear (int x, int y, int w, int h)
 void
 glsl_Draw_Fill (int x, int y, int w, int h, int c)
 {
+	qfZoneScoped (true);
 	quat_t      color;
 
 	VectorScale (vid.palette + c * 3, 1.0f/255.0f, color);
@@ -908,6 +952,7 @@ glsl_Draw_Fill (int x, int y, int w, int h, int c)
 void
 glsl_Draw_Line (int x0, int y0, int x1, int y1, int c)
 {
+	qfZoneScoped (true);
 	__auto_type pd = (picdata_t *) white_pic->data;
 	subpic_t   *sp = pd->subpic;
 	float       sl = sp->rect->x * sp->size;
@@ -935,6 +980,7 @@ glsl_Draw_Line (int x0, int y0, int x1, int y1, int c)
 void
 glsl_LineGraph (int x, int y, int *h_vals, int count, int height)
 {
+	qfZoneScoped (true);
 	static int colors[] = { 0xd0, 0x4f, 0x6f };
 
 	while (count-- > 0) {
@@ -949,12 +995,14 @@ glsl_LineGraph (int x, int y, int *h_vals, int count, int height)
 static inline void
 draw_blendscreen (quat_t color)
 {
+	qfZoneScoped (true);
 	draw_pic (0, 0, vid.width, vid.height, white_pic, 0, 0, 8, 8, color);
 }
 
 void
 glsl_Draw_FadeScreen (void)
 {
+	qfZoneScoped (true);
 	static quat_t color = { 0, 0, 0, 0.7 };
 
 	GLSL_FlushText (); // Flush text that should be rendered before the menu
@@ -965,6 +1013,7 @@ static void
 ortho_mat (float *proj, float xmin, float xmax, float ymin, float ymax,
 		   float znear, float zfar)
 {
+	qfZoneScoped (true);
 	proj[0] = 2 / (xmax - xmin);
 	proj[4] = 0;
 	proj[8] = 0;
@@ -989,6 +1038,7 @@ ortho_mat (float *proj, float xmin, float xmax, float ymin, float ymax,
 static void
 set_2d (int width, int height)
 {
+	qfZoneScoped (true);
 	qfeglViewport (0, 0, vid.width, vid.height);
 
 	qfeglDisable (GL_DEPTH_TEST);
@@ -1001,6 +1051,7 @@ set_2d (int width, int height)
 void
 GLSL_Set2D (void)
 {
+	qfZoneScoped (true);
 	//FIXME this is brittle as it requires unscaled 2d to be set first
 	DARRAY_RESIZE (&glsl_clip_range, 0);
 	DARRAY_APPEND (&glsl_clip_range, ((glsldrawclip_t) {
@@ -1012,18 +1063,21 @@ GLSL_Set2D (void)
 void
 GLSL_Set2DScaled (void)
 {
+	qfZoneScoped (true);
 	set_2d (vid.width / glsl_2d_scale, vid.height / glsl_2d_scale);
 }
 
 void
 glsl_Draw_SetScale (int scale)
 {
+	qfZoneScoped (true);
 	glsl_2d_scale = scale;
 }
 
 void
 GLSL_End2D (void)
 {
+	qfZoneScoped (true);
 	qfeglDisable (GL_SCISSOR_TEST);
 	qfeglDisableVertexAttribArray (quake_2d.vertex.location);
 	qfeglDisableVertexAttribArray (quake_2d.color.location);
@@ -1032,6 +1086,7 @@ GLSL_End2D (void)
 void
 GLSL_DrawReset (void)
 {
+	qfZoneScoped (true);
 	glsl_queue->size = 0;
 	DARRAY_RESIZE (&glsl_batches, 0);
 }
@@ -1039,6 +1094,7 @@ GLSL_DrawReset (void)
 void
 GLSL_FlushText (void)
 {
+	qfZoneScoped (true);
 	if (glsl_batches.size)
 		flush_2d ();
 }
@@ -1046,20 +1102,77 @@ GLSL_FlushText (void)
 void
 glsl_Draw_BlendScreen (quat_t color)
 {
+	qfZoneScoped (true);
 	if (!color[3])
 		return;
 	draw_blendscreen (color);
 }
 
+uint32_t
+glsl_make_atlas (const char *name, const tex_t *tex, int num_rects,
+				 const scrapbox_t *rects)
+{
+	qfZoneScoped (true);
+	int         fontid = glsl_fonts.size;
+	DARRAY_OPEN_AT (&glsl_fonts, fontid, 1);
+	glslfont_t *font = &glsl_fonts.a[fontid];
+
+	*font = (glslfont_t) {
+		.rects = malloc (sizeof (scrapbox_t[num_rects])),
+		.texid = GLSL_LoadTex ("", 1, tex),
+		.format = tex->format,
+		.width = tex->width,
+		.height = tex->height,
+	};
+
+	return fontid;
+}
+
+atlas_update_t
+glsl_atlas_prepare_update (uint32_t atlasid, uint32_t num_rects,
+						   uint32_t tex_bytes)
+{
+	qfZoneScoped (true);
+	size_t size = sizeof (scrapbox_t[num_rects]) + tex_bytes;
+	auto hunk = r_refdef.hunk;
+	scrapbox_t *rects = Hunk_TempAlloc (hunk, size);
+	glsl_atlas_update_count = num_rects;
+	glsl_atlas_update_id = atlasid;
+	return glsl_atlas_update = (atlas_update_t) {
+		.rects = rects,
+		.texels = (byte *) &rects[num_rects],
+	};
+}
+
+void
+glsl_atlas_finish_update (void)
+{
+	qfZoneScoped (true);
+	auto atlas = &glsl_fonts.a[glsl_atlas_update_id];
+	auto texels = glsl_atlas_update.texels;
+	auto rect = glsl_atlas_update.rects;
+	int format = GLSL_TexFormat (atlas->format);
+	int bpp = GLSL_TexBPP (atlas->format);
+	qfeglBindTexture (GL_TEXTURE_2D, atlas->texid);
+	while (glsl_atlas_update_count-- > 0) {
+		qfeglTexSubImage2D (GL_TEXTURE_2D, 0, rect->x, rect->y,
+							rect->width, rect->height, format,
+							GL_UNSIGNED_BYTE, texels);
+		texels += rect->width * rect->height * bpp;
+		atlas->rects[rect->id] = *rect;
+		rect++;
+	}
+}
+
 void
 glsl_Draw_Glyph (int x, int y, int fontid, int glyphid, int c)
 {
+	qfZoneScoped (true);
 	if (fontid < 0 || (unsigned) fontid > glsl_fonts.size) {
 		return;
 	}
 	glslfont_t *font = &glsl_fonts.a[fontid];
-	font_t     *rfont = font->font;
-	scrapbox_t *rect = &rfont->glyph_rects[glyphid];
+	scrapbox_t *rect = &font->rects[glyphid];
 
 	queue_verts (alpha_2d.program, GL_TRIANGLES, font->texid, 6);
 
@@ -1073,8 +1186,8 @@ glsl_Draw_Glyph (int x, int y, int fontid, int glyphid, int c)
 	float       h = rect->height;
 	float       u = rect->x;
 	float       v = rect->y;
-	float       s = 1.0 / rfont->scrap.width;
-	float       t = 1.0 / rfont->scrap.height;
+	float       s = 1.0 / font->width;
+	float       t = 1.0 / font->height;
 
 	verts[0] = (drawvert_t) {
 		.xyst = { x, y, u * s, v * t },
@@ -1108,6 +1221,7 @@ glsl_Draw_Glyph (int x, int y, int fontid, int glyphid, int c)
 void
 glsl_Draw_SetClip (int x, int y, int w, int h)
 {
+	qfZoneScoped (true);
 	if (x < 0) {
 		w += x;
 		x = 0;
@@ -1135,4 +1249,5 @@ glsl_Draw_SetClip (int x, int y, int w, int h)
 void
 glsl_Draw_ResetClip (void)
 {
+	qfZoneScoped (true);
 }
