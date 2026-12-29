@@ -244,29 +244,43 @@ GLSL_LoadRGBATexture (const char *identifier, int width, int height,
 }
 
 int
-GLSL_LoadTex (const char *identifier, int linear, tex_t *tex)
+GLSL_TexFormat (QFFormat format)
+{
+	switch (format) {
+		case tex_l:
+		case tex_a:
+			return GL_LUMINANCE;
+		case tex_la:
+			return GL_LUMINANCE_ALPHA;
+		case tex_rgb:
+			return GL_RGB;
+		case tex_rgba:
+			return GL_RGBA;
+		default:
+			Sys_Error ("GLSL_TexFormat: Invalid texture format");
+	}
+}
+
+int
+GLSL_TexBPP (QFFormat format)
+{
+	int         bpp = format;
+	if (format == tex_l || format == tex_a) {
+		bpp = 1;
+	} else if (format == tex_frgba) {
+		bpp = 16;
+	}
+	return bpp;
+}
+
+int
+GLSL_LoadTex (const char *identifier, int linear, const tex_t *tex)
 {
 	GLuint      tnum;
 	qfeglGenTextures (1, &tnum);
 	int         format = GL_RGB;
 
-	switch (tex->format) {
-		case tex_l:
-		case tex_a:
-			format = GL_LUMINANCE;
-			break;
-		case tex_la:
-			format = GL_LUMINANCE_ALPHA;
-			break;
-		case tex_rgb:
-			format = GL_RGB;
-			break;
-		case tex_rgba:
-			format = GL_RGBA;
-			break;
-		default:
-			Sys_Error ("GL_CreateScrap: Invalid texture format");
-	}
+	format = GLSL_TexFormat (tex->format);
 
 	qfeglBindTexture (GL_TEXTURE_2D, tnum);
 	qfeglTexImage2D (GL_TEXTURE_2D, 0, format, tex->width, tex->height,

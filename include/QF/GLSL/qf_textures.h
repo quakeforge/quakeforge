@@ -28,6 +28,7 @@
 #ifndef __QF_GLSL_textures_h
 #define __QF_GLSL_textures_h
 
+#include "QF/image.h"
 #include "QF/qtypes.h"
 
 typedef struct scrap_s scrap_t;
@@ -43,9 +44,12 @@ int GLSL_LoadRGBTexture (const char *identifier, int width, int height,
 						 const byte *data);
 int GLSL_LoadRGBATexture (const char *identifier, int width, int height,
 						  const byte *data);
-int GLSL_LoadTex (const char *identifier, int mips, tex_t *tex);
+int GLSL_LoadTex (const char *identifier, int mips, const tex_t *tex);
 void GLSL_ReleaseTexture (int tex);
 void GLSL_TextureInit (void);
+
+int GLSL_TexFormat (QFFormat format) __attribute__((const));
+int GLSL_TexBPP (QFFormat format) __attribute__((const));
 
 scrap_t *GLSL_CreateScrap (int size, int format, int linear);
 void GLSL_DestroyScrap (scrap_t *scrap);
