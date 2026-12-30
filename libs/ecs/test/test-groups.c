@@ -216,6 +216,96 @@ check_group_ents (ecs_registry_t *reg, uint32_t gid, uint32_t num_ents)
 	return ok;
 }
 
+static ecs_compgrplist_t
+get_nonown_entlist (uint32_t gid, ecs_registry_t *reg)
+{
+	auto g = &reg->groups;
+	auto c = &ecs_group_nonown_entity;
+	auto nid = *(uint32_t *) ecs_get_component (gid, &g->nonown_ranges,
+												&ecs_group_nonown_range);
+	auto range = ecs_get_subpool_range (&g->nonown_groups, nid);
+	ecs_compgrplist_t ent_list = {
+		.grp = Component_Address (c, g->nonown_entities.data, range.start),
+		.count = range.end - range.start,
+	};
+	return ent_list;
+}
+
+static bool
+check_ent_groups (ecs_registry_t *reg, uint32_t ent)
+{
+	bool ok = true;
+	uint32_t num_groups = reg->groups.groups.num_ranges;
+
+	// groups the entity is in via checking for components
+	set_t ent_groups = SET_STATIC_INIT (num_groups, alloca);
+	set_empty (&ent_groups);
+
+	// groups the entity is in according to the component pool
+	set_t cmp_groups = SET_STATIC_INIT (num_groups, alloca);
+	set_empty (&cmp_groups);
+
+	set_t done_groups = SET_STATIC_INIT (num_groups, alloca);
+	set_empty (&done_groups);
+
+	auto g = &reg->groups;
+	for (auto ci = set_first (&g->grouped_components); ci; ci = set_next (ci)) {
+		uint32_t comp = ci->element;
+
+		if (!Ent_HasComponent (ent, comp, reg)) {
+			continue;
+		}
+		auto pool = &reg->comp_pools[comp];
+		auto subpool = &reg->subpools[comp];
+		uint32_t ind = pool->sparse[Ent_Index (ent)];
+
+		uint32_t rind = subpool->num_ranges - subpool->available;
+		uint32_t rangeind = rind;
+		if (rind && ind < subpool->ranges[rind - 1]) {
+			rind = ecs_get_subpool_rind (subpool, ind);
+		}
+		auto cg_list = ecs_get_compgrplist (comp, reg);
+		printf ("comp: %d rind: %d/%d\n", comp, rind, rangeind);
+		for (uint32_t i = rind; i < cg_list.count && i < rangeind; i++) {
+			set_add (&cmp_groups, cg_list.grp[i]);
+		}
+		for (uint32_t gid = 0; gid < num_groups; gid++) {
+			if (ecs_get_group_type (gid, reg) != ecs_nonown) {
+				continue;
+			}
+			auto ent_list = get_nonown_entlist (gid, reg);
+			for (uint32_t i = 0; i < ent_list.count; i++) {
+				if (ent_list.grp[i] == ent) {
+					set_add (&cmp_groups, gid);
+					break;
+				}
+			}
+		}
+		if (rind > rangeind) {
+			ok = false;
+		}
+
+		for (uint32_t i = 0; i < cg_list.count; i++) {
+			if (set_is_member (&done_groups, cg_list.grp[i])) {
+				continue;
+			}
+			set_add (&done_groups, cg_list.grp[i]);
+
+			if (ecs_ent_in_group (reg, cg_list.grp[i], ent)) {
+				set_add (&ent_groups, cg_list.grp[i]);
+			}
+		}
+	}
+	ok &= set_is_equivalent (&ent_groups, &cmp_groups);
+	printf ("\n");
+	printf ("ent:"ENTFMT": %s%s"DFL"\n", prent (ent), ok ? GRN : RED,
+			set_as_string (&ent_groups));
+	printf ("cmp:"ENTFMT": %s%s"DFL"\n", prent (ent), ok ? GRN : RED,
+			set_as_string (&cmp_groups));
+	printf ("\n");
+	return ok;
+}
+
 int
 main (int argc, char **argv)
 {
@@ -354,6 +444,16 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g4, 2);
 	ok &= check_group_ents (reg, g5, 3);
 
+	ok &= check_ent_groups (reg, ent1);
+	ok &= check_ent_groups (reg, ent2);
+	ok &= check_ent_groups (reg, ent3);
+	ok &= check_ent_groups (reg, ent4);
+	ok &= check_ent_groups (reg, ent5);
+	ok &= check_ent_groups (reg, ent6);
+	ok &= check_ent_groups (reg, ent7);
+	ok &= check_ent_groups (reg, ent8);
+	ok &= check_ent_groups (reg, ent9);
+
 	printf (ONG "all components on ent8"DFL" "ENTFMT"\n", prent (ent8));
 	Ent_SetComponent (ent8, base + test_c1, reg, nullptr);
 	Ent_SetComponent (ent8, base + test_b2, reg, nullptr);
@@ -367,6 +467,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g3, 6);//g5 includes g3!!
 	ok &= check_group_ents (reg, g4, 3);
 	ok &= check_group_ents (reg, g5, 4);
+	ok &= check_ent_groups (reg, ent8);
 
 	printf (ONG "some groups on ent9"DFL" "ENTFMT"\n", prent (ent9));
 	Ent_SetComponent (ent9, base + test_b2, reg, nullptr);
@@ -379,6 +480,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g3, 6);//g5 includes g3!!
 	ok &= check_group_ents (reg, g4, 4);
 	ok &= check_group_ents (reg, g5, 4);
+	ok &= check_ent_groups (reg, ent9);
 
 	printf (ONG "remove a1 from ent9"DFL" "ENTFMT"\n", prent (ent9));
 	Ent_RemoveComponent (ent9, base + test_a1, reg);
@@ -388,6 +490,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g3, 6);//g5 includes g3!!
 	ok &= check_group_ents (reg, g4, 4);
 	ok &= check_group_ents (reg, g5, 4);
+	ok &= check_ent_groups (reg, ent9);
 
 	printf (ONG "remove a3 from ent2"DFL" "ENTFMT"\n", prent (ent2));
 	Ent_RemoveComponent (ent2, base + test_a3, reg);
@@ -397,6 +500,49 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g3, 6);//g5 includes g3!!
 	ok &= check_group_ents (reg, g4, 4);
 	ok &= check_group_ents (reg, g5, 4);
+	ok &= check_ent_groups (reg, ent2);
+
+	printf (ONG "remove b1 from ent5"DFL" "ENTFMT"\n", prent (ent5));
+	Ent_RemoveComponent (ent5, base + test_b1, reg);
+
+	ok &= check_group_ents (reg, g1, 2);
+	ok &= check_group_ents (reg, g2, 2);
+	ok &= check_group_ents (reg, g3, 6);
+	ok &= check_group_ents (reg, g4, 4);
+	ok &= check_group_ents (reg, g5, 3);
+	ok &= check_ent_groups (reg, ent5);
+
+	printf (ONG "remove a1 from ent6"DFL" "ENTFMT"\n", prent (ent6));
+	Ent_RemoveComponent (ent6, base + test_a1, reg);
+
+	ok &= check_group_ents (reg, g1, 2);
+	ok &= check_group_ents (reg, g2, 2);
+	ok &= check_group_ents (reg, g3, 5);
+	ok &= check_group_ents (reg, g4, 4);
+	ok &= check_group_ents (reg, g5, 2);
+	ok &= check_ent_groups (reg, ent6);
+	//ECS_PrintEntity (reg, ent6);
+	//ECS_PrintRegistry (reg);
+
+	printf (ONG "remove c1 from ent4"DFL" "ENTFMT"\n", prent (ent4));
+	Ent_RemoveComponent (ent4, base + test_c1, reg);
+
+	ok &= check_group_ents (reg, g1, 2);
+	ok &= check_group_ents (reg, g2, 2);
+	ok &= check_group_ents (reg, g3, 4);
+	ok &= check_group_ents (reg, g4, 4);
+	ok &= check_group_ents (reg, g5, 2);
+	ok &= check_ent_groups (reg, ent4);
+
+	printf (ONG "remove b2 from ent7"DFL" "ENTFMT"\n", prent (ent7));
+	Ent_RemoveComponent (ent7, base + test_b2, reg);
+
+	ok &= check_group_ents (reg, g1, 2);
+	ok &= check_group_ents (reg, g2, 2);
+	ok &= check_group_ents (reg, g3, 4);
+	ok &= check_group_ents (reg, g4, 3);
+	ok &= check_group_ents (reg, g5, 2);
+	ok &= check_ent_groups (reg, ent7);
 
 	//ECS_PrintEntity (reg, ent1);
 	//ECS_PrintEntity (reg, ent2);

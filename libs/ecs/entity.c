@@ -150,8 +150,10 @@ ecs_move_component (ecs_pool_t *pool, ecs_subpool_t *subpool, uint32_t rangeid,
 		uint32_t    end = --subpool->ranges[rind];
 		rind++;
 		Component_MoveElements (c, pool->data, ind, end, 1);
-		swap_inds (&pool->sparse[Ent_Index (pool->dense[end])],
-				   &pool->sparse[Ent_Index (pool->dense[ind])]);
+		if (pool->sparse) {
+			swap_inds (&pool->sparse[Ent_Index (pool->dense[end])],
+					   &pool->sparse[Ent_Index (pool->dense[ind])]);
+		}
 		swap_inds (&pool->dense[ind], &pool->dense[end]);
 		ind = end;
 	}
@@ -169,8 +171,10 @@ ecs_move_component (ecs_pool_t *pool, ecs_subpool_t *subpool, uint32_t rangeid,
 		}
 		uint32_t    end = subpool->ranges[rind]++;
 		Component_MoveElements (c, pool->data, ind, end, 1);
-		swap_inds (&pool->sparse[Ent_Index (pool->dense[end])],
-				   &pool->sparse[Ent_Index (pool->dense[ind])]);
+		if (pool->sparse) {
+			swap_inds (&pool->sparse[Ent_Index (pool->dense[end])],
+					   &pool->sparse[Ent_Index (pool->dense[ind])]);
+		}
 		swap_inds (&pool->dense[ind], &pool->dense[end]);
 		ind = end;
 	}
@@ -279,7 +283,7 @@ Ent_AddComponent (uint32_t ent, uint32_t comp, ecs_registry_t *reg)
 static void
 ent_move_group (ecs_registry_t *reg, uint32_t tgt, uint32_t gid,
 				uint32_t ent, uint32_t ind, uint32_t comp,
-				set_t *done_components)
+				set_t *done_components, bool owned)
 {
 	uint32_t id = Ent_Index (ent);
 	// move other owned components out of group to destination (maybe no group)
@@ -325,12 +329,12 @@ ent_move_group (ecs_registry_t *reg, uint32_t tgt, uint32_t gid,
 			auto p = &reg->comp_pools[src.gc[i].component];
 			auto sp = &reg->subpools[src.gc[i].component];
 			auto c = &reg->components.a[src.gc[i].component];
-			if (ind != p->sparse[id]) {
-				Sys_Error ("misaligned components in owning group");
+			if (owned && ind != p->sparse[id]) {
+				Sys_Error ("misaligned components in owning group %d", gid);
 			}
 			// if j is past the end of the destination group components,
 			// dst.gc[j].rangeid will be nullent (see local_dst_gc above)
-			ecs_move_component (p, sp, dst.gc[j].rangeid, ind, c);
+			ecs_move_component (p, sp, dst.gc[j].rangeid, p->sparse[id], c);
 		}
 	}
 }
@@ -347,7 +351,9 @@ ent_remove_raw_component (uint32_t ind, const component_t *c,
 			uint32_t    end = --*range;
 			range++;
 			if (ind < end) {
-				pool->sparse[Ent_Index (pool->dense[end])] = ind;
+				if (pool->sparse) {
+					pool->sparse[Ent_Index (pool->dense[end])] = ind;
+				}
 				pool->dense[ind] = pool->dense[end];
 				Component_MoveElements (c, pool->data, ind, end, 1);
 				ind = end;
@@ -356,7 +362,9 @@ ent_remove_raw_component (uint32_t ind, const component_t *c,
 	}
 	uint32_t    last = pool->count - 1;
 	if (last > ind) {
-		pool->sparse[Ent_Index (pool->dense[last])] = ind;
+		if (pool->sparse) {
+			pool->sparse[Ent_Index (pool->dense[last])] = ind;
+		}
 		pool->dense[ind] = pool->dense[last];
 		Component_MoveElements (c, pool->data, ind, last, 1);
 	}
@@ -426,7 +434,8 @@ ent_remove_component (uint32_t ent, ecs_registry_t *reg, uint32_t comp)
 		// get the list of all groups using this component
 		auto cg_list = ecs_get_compgrplist (comp, reg);
 
-		if (ind < subpool->ranges[range_count - 1]) {
+		bool owned = ind < subpool->ranges[range_count - 1];
+		if (owned) {
 			// the component/entity is in an owning group
 			uint32_t rind = ecs_get_subpool_rind (subpool, ind);
 			// component groups are sorted such that fully owning groups
@@ -460,7 +469,7 @@ ent_remove_component (uint32_t ent, ecs_registry_t *reg, uint32_t comp)
 					}
 				}
 				ent_move_group (reg, tgt, gid, ent, ind, comp,
-								&done_components);
+								&done_components, owned);
 			}
 		}
 		if (cg_list.count < range_count) {
@@ -481,7 +490,7 @@ ent_remove_component (uint32_t ent, ecs_registry_t *reg, uint32_t comp)
 			} else {
 				uint32_t tgt = nullent;
 				ent_move_group (reg, tgt, gid, ent, ind, comp,
-								&done_components);
+								&done_components, owned);
 			}
 		}
 	}
