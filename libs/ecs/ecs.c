@@ -61,6 +61,23 @@ static const component_t ecs_components[ecs_comp_count] = {
 	},
 };
 
+static void
+ecs_free_pool (ecs_pool_t *pool)
+{
+	free (pool->sparse);
+	free (pool->dense);
+	free (pool->data);
+}
+
+static void
+ecs_free_subpool (ecs_subpool_t *subpool)
+{
+	free (subpool->sorted);
+	free (subpool->ranges);
+	free (subpool->rangeids);
+	free (subpool->dense);
+}
+
 VISIBLE ecs_registry_t *
 ECS_NewRegistry (const char *name)
 {
@@ -89,15 +106,19 @@ ECS_DelRegistry (ecs_registry_t *registry)
 	}
 	free (registry->entities.ids);
 	for (uint32_t i = 0; i < registry->components.size; i++) {
-		free (registry->comp_pools[i].sparse);
-		free (registry->comp_pools[i].dense);
-		free (registry->comp_pools[i].data);
-
-		free (registry->subpools[i].sorted);
-		free (registry->subpools[i].ranges);
-		free (registry->subpools[i].rangeids);
+		ecs_free_pool (&registry->comp_pools[i]);
+		ecs_free_subpool (&registry->subpools[i]);
 	}
 	DARRAY_CLEAR (&registry->components);
+	free (registry->groups.grouped_components.map);
+	ecs_free_subpool (&registry->groups.components);
+	ecs_free_subpool (&registry->groups.groups);
+	ecs_free_subpool (&registry->groups.nonown_groups);
+	ecs_free_pool (&registry->groups.group_type);
+	ecs_free_pool (&registry->groups.group_components);
+	ecs_free_pool (&registry->groups.component_groups);
+	ecs_free_pool (&registry->groups.nonown_ranges);
+	ecs_free_pool (&registry->groups.nonown_entities);
 	free (registry->subpools);
 	free (registry->comp_pools);
 	free (registry);
@@ -126,10 +147,6 @@ ECS_CreateComponentPools (ecs_registry_t *registry)
 		memset (registry->comp_pools[i].sparse, nullent, size);
 		registry->subpools[i].next = Ent_Index (nullent);
 	}
-	registry->groups.group_components.sparse
-		= &registry->component_groups_sparse_hack;
-	registry->groups.component_groups.sparse
-		= &registry->component_groups_sparse_hack;
 	// All components get a group subrange
 	for (uint32_t i = 0; i < count; i++) {
 		uint32_t id = ecs_new_subpool_range (&registry->groups.components);

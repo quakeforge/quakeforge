@@ -551,5 +551,6 @@ main (int argc, char **argv)
 
 	//ECS_PrintRegistry (reg);
 	ECS_DelRegistry (reg);
+	Sys_Shutdown ();
 	return !ok;
 }

@@ -144,7 +144,6 @@ typedef struct ecs_groups_s {
 typedef struct ecs_registry_s {
 	const char *name;
 	int         locked;
-	uint32_t    component_groups_sparse_hack;
 	ecs_idpool_t entities;
 	ecs_pool_t *comp_pools;
 	ecs_subpool_t *subpools;
