@@ -386,7 +386,7 @@ static bool
 grp_has_component (ecs_registry_t *reg, uint32_t gid, uint32_t comp)
 {
 	auto g = &reg->groups;
-	auto range = ecs_get_subpool_range (&g->groups, comp);
+	auto range = ecs_get_subpool_range (&g->groups, gid);
 	ecs_grpcomp_t *gc = Component_Address (&ecs_group_components,
 										   g->group_components.data,
 										   range.start);
@@ -448,8 +448,8 @@ ent_remove_component (uint32_t ent, ecs_registry_t *reg, uint32_t comp)
 
 				uint32_t tgt = nullent;
 				for (uint32_t i = rind + 1; i < list.count; i++) {
-					if (!grp_has_component (reg, cg_list.grp[i], comp)) {
-						tgt = cg_list.grp[i];
+					if (!grp_has_component (reg, list.grp[i], comp)) {
+						tgt = list.grp[i];
 						break;
 					}
 				}
