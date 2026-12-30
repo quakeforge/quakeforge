@@ -128,7 +128,7 @@ typedef struct ecs_groups_s {
 	ecs_pool_t  group_components;
 	// the type for each group
 	ecs_pool_t  group_type;
-	// group id pool, ranges are for each compont listing the group ids
+	// group id pool, ranges are for each component listing the group ids
 	// that reference the component
 	ecs_pool_t  component_groups;
 	// group id pool: owning group of the component (no ranges)
@@ -246,6 +246,10 @@ ECSINLINE void *Ent_SafeGetComponent (uint32_t ent, uint32_t comp,
 									  ecs_registry_t *reg);
 ECSINLINE void *Ent_SetComponent (uint32_t ent, uint32_t comp,
 								  ecs_registry_t *registry, const void *data);
+
+uint32_t ecs_get_subpool_rind (ecs_subpool_t *subpool, uint32_t ind);
+bool ecs_ent_in_group (ecs_registry_t *reg, uint32_t gid, uint32_t ent)
+	__attribute__((pure));
 
 ECSINLINE ecs_grpown_t ecs_get_group_type (uint32_t gid, ecs_registry_t *reg);
 ECSINLINE ecs_grpcomplist_t ecs_get_grpcomplist (uint32_t gid,

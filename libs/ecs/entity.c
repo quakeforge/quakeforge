@@ -104,6 +104,12 @@ find_range (ecs_subpool_t *subpool, uint32_t ind)
 					  sizeof (uint32_t), range_cmp, subpool);
 }
 
+uint32_t
+ecs_get_subpool_rind (ecs_subpool_t *subpool, uint32_t ind)
+{
+	return find_range (subpool, ind) - subpool->ranges;
+}
+
 static void swap_inds (uint32_t *a, uint32_t *b)
 {
 	uint32_t    t = *a;
@@ -126,7 +132,7 @@ ecs_move_component (ecs_pool_t *pool, ecs_subpool_t *subpool, uint32_t rangeid,
 	}
 
 	if (rind && ind < subpool->ranges[rind - 1]) {
-		rind = find_range (subpool, ind) - subpool->ranges;
+		rind = ecs_get_subpool_rind (subpool, ind);
 	}
 	while (rind < rangeind) {
 		if (subpool->ranges[rind] == ind + 1) {
@@ -174,8 +180,8 @@ ecs_move_component (ecs_pool_t *pool, ecs_subpool_t *subpool, uint32_t rangeid,
 	return ind;
 }
 
-static bool
-ent_test_group (ecs_registry_t *reg, uint32_t gid, uint32_t ent)
+bool
+ecs_ent_in_group (ecs_registry_t *reg, uint32_t gid, uint32_t ent)
 {
 	auto g = &reg->groups;
 	auto range = ecs_get_subpool_range (&g->groups, gid);
@@ -193,7 +199,7 @@ ent_test_group (ecs_registry_t *reg, uint32_t gid, uint32_t ent)
 static void
 ent_try_add_group (ecs_registry_t *reg, uint32_t gid, uint32_t ent)
 {
-	if (!ent_test_group (reg, gid, ent)) {
+	if (!ecs_ent_in_group (reg, gid, ent)) {
 		return;
 	}
 	auto g = &reg->groups;
@@ -360,7 +366,7 @@ ent_remove_raw_component (uint32_t ind, const component_t *c,
 static void
 ent_remove_nonown_group (ecs_registry_t *reg, uint32_t gid, uint32_t ent)
 {
-	if (!ent_test_group (reg, gid, ent)) {
+	if (!ecs_ent_in_group (reg, gid, ent)) {
 		return;
 	}
 	auto g = &reg->groups;
@@ -422,7 +428,7 @@ ent_remove_component (uint32_t ent, ecs_registry_t *reg, uint32_t comp)
 
 		if (ind < subpool->ranges[range_count - 1]) {
 			// the component/entity is in an owning group
-			uint32_t rind = find_range (subpool, ind) - subpool->ranges;
+			uint32_t rind = ecs_get_subpool_rind (subpool, ind);
 			// component groups are sorted such that fully owning groups
 			// come first and are sorted by size, same as the ranges in
 			// the pools, thus the range index also indexes the group
@@ -466,7 +472,7 @@ ent_remove_component (uint32_t ent, ecs_registry_t *reg, uint32_t comp)
 		// go through all partially and non-owning groups
 		for (; cg_list.count-- > 0; cg_list.grp++) {
 			uint32_t gid = *cg_list.grp;
-			if (!ent_test_group (reg, gid, ent)) {
+			if (!ecs_ent_in_group (reg, gid, ent)) {
 				continue;
 			}
 			auto type = ecs_get_group_type (gid, reg);
