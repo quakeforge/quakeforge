@@ -94,16 +94,17 @@ initialize_base_data (const exprval_t **params, exprval_t *result,
 	auto buffer = QFV_GetBuffer (ctx, info);
 
 	size_t packet_size = count * sizeof (uint32_t);
+	size_t sums_size = packet_size / 1024 + sizeof (uint32_t);
 	auto packet = QFV_PacketAcquire (ctx->staging, "prefixsum.init");
 	uint32_t *packet_start = QFV_PacketExtend (packet, packet_size);
 	prefixsum[0] = malloc (packet_size);
 	prefixsum[1] = malloc (packet_size);
 	expect_prefixsum[0] = malloc (packet_size);
 	expect_prefixsum[1] = malloc (packet_size);
-	sums[0] = malloc (packet_size / 1024);
-	sums[1] = malloc (packet_size / 1024);
-	expect_sums[0] = malloc (packet_size / 1024);
-	expect_sums[1] = malloc (packet_size / 1024);
+	sums[0] = malloc (sums_size);
+	sums[1] = malloc (sums_size);
+	expect_sums[0] = malloc (sums_size);
+	expect_sums[1] = malloc (sums_size);
 
 	for (uint32_t i = 0; i < count; i++) {
 		uint32_t val = i ^ (i >> 1);
@@ -128,6 +129,8 @@ initialize_base_data (const exprval_t **params, exprval_t *result,
 			expect_prefixsum[1][ind] = val + expect_sums[1][i];
 		}
 	}
+	expect_sums[0][1024] = 0;
+	expect_sums[1][1024] = sumsum;
 
 	auto srcBarrier = bufferBarriers[qfv_BB_Unknown_to_TransferWrite];
 	auto dstBarrier = bufferBarriers[qfv_BB_TransferWrite_to_ShaderRW];
@@ -233,6 +236,7 @@ readback_prefixsum (const exprval_t **params, exprval_t *result,
 	};
 
 	size_t packet_size = count * sizeof (uint32_t);
+	size_t sums_size = packet_size / 1024 + sizeof (uint32_t);
 	qfv_resobj_t buffer_obj = {
 		.name = "buffer",
 		.type = qfv_res_buffer,
@@ -254,7 +258,6 @@ readback_prefixsum (const exprval_t **params, exprval_t *result,
 	dfunc->vkMapMemory (device->dev, resource.memory, 0, resource.size, 0,
 						&readback);
 
-	size_t sums_size = packet_size / 1024 + sizeof (uint32_t);
 	for (int i = 0; i < 2; i++) {
 		copy_data (ctx, readback_buffer, prefix_buffers[i], packet_size);
 		memcpy (prefixsum[i], readback, packet_size);
@@ -405,7 +408,7 @@ main ()
 		}
 	}
 	for (int j = 0; j < 2; j++) {
-		for (uint32_t i = 0; i < 1024; i++) {
+		for (uint32_t i = 0; i < 1024 + 1; i++) {
 			if (expect_sums[j][i] != sums[j][i]) {
 				printf ("sums[%d] differs at %u: %u %u\n", j, i,
 						expect_sums[j][i], sums[j][i]);
