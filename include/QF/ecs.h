@@ -184,6 +184,7 @@ extern const component_t ecs_group_components;
 extern const component_t ecs_group_nonown_range;
 extern const component_t ecs_group_nonown_entity;
 extern const component_t ecs_component_groups;
+extern const char *ecs_group_type_names[];
 
 #define ECSINLINE GNU89INLINE inline
 

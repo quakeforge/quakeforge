@@ -210,6 +210,12 @@ const component_t ecs_component_groups = {
 	.name = "groups component is in",
 };
 
+const char *ecs_group_type_names[] = {
+	"fully-owning",
+	"partially-owning",
+	"non-owning",
+};
+
 static set_flags_t
 ecs_test_groups (uint32_t *components, uint32_t num_components,
 				 ecs_grpcomp_t *grpcomps, uint32_t num_grpcomps,

@@ -66,12 +66,6 @@ static const component_t test_components[] = {
 	},
 };
 
-static const char *type_names[] = {
-	"fully-owning",
-	"partially-owning",
-	"non-owning",
-};
-
 static bool
 check_group (ecs_registry_t *reg, uint32_t gid,
 			 ecs_grpcomp_t *grpcomp, uint32_t num_grpcomp, ecs_grpown_t type)
@@ -86,7 +80,7 @@ check_group (ecs_registry_t *reg, uint32_t gid,
 													  &ecs_group_type);
 	printf ("group %d: %s%d"DFL" %s%s"DFL"\n", gid,
 			count == num_grpcomp ? GRN : RED, count,
-			type == gtype ? GRN : RED, type_names[gtype]);
+			type == gtype ? GRN : RED, ecs_group_type_names[gtype]);
 	if (count != num_grpcomp) {
 		return false;
 	}

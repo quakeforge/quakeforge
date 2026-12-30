@@ -298,11 +298,13 @@ ECS_RemoveEntities (ecs_registry_t *registry, uint32_t component)
 	pool->count = 0;
 }
 
+#define prent(ent) Ent_Generation (ent) >> ENT_IDBITS, Ent_Index (ent)
+
 VISIBLE void
 ECS_PrintEntity (ecs_registry_t *registry, uint32_t ent)
 {
 	bool valid = ECS_EntValid (ent, registry);
-	printf ("%08x %s\n", ent,
+	printf ("%x.%05x %s\n", prent (ent),
 			valid ? "valid"
 			      : ent < registry->entities.num_ids ? "deleted"
 				  : ent == nullent ? "null"
@@ -318,8 +320,6 @@ ECS_PrintEntity (ecs_registry_t *registry, uint32_t ent)
 	}
 }
 
-#define prent(ent) Ent_Generation (ent) >> ENT_IDBITS, Ent_Index (ent)
-
 VISIBLE void
 ECS_PrintRegistry (ecs_registry_t *reg)
 {
@@ -328,14 +328,16 @@ ECS_PrintRegistry (ecs_registry_t *reg)
 		uint32_t gid = reg->groups.groups.rangeids[i];
 		auto range = ecs_get_subpool_range (&reg->groups.groups, gid);
 		auto group_components = &reg->groups.group_components;
-		printf ("Group %d:\n", gid);
+		printf ("Group %d: %s\n", gid,
+				ecs_group_type_names[ecs_get_group_type (gid, reg)]);
 		ecs_grpcomp_t *gc = Component_Address (&ecs_group_components,
 											   group_components->data,
 											   range.start);
 		uint32_t count = range.end - range.start;
 		for (uint32_t j = 0; j < count; j++, gc++) {
-			printf ("   %5d: %3d.%-3d %3d %s\n", j, gc->component, gc->rangeid,
-					gc->component, reg->components.a[gc->component].name);
+			printf ("   %5d: %3d(%s).%-3d\n", j,
+					gc->component, reg->components.a[gc->component].name,
+					gc->rangeid);
 		}
 	}
 	printf ("Components:\n");
