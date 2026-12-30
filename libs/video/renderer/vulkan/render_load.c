@@ -1818,34 +1818,39 @@ create_graph (vulkan_ctx_t *ctx, objcount_t *counts, objstate_t *s)
 
 	uint32_t     num_dslayouts = graphinfo->num_dslayouts
 							   + counts->num_subpass_inputs;
-	size_t      size = sizeof (qfv_graph_t);
-	size += sizeof (qfv_job_t        [counts->num_jobs]);
-	size += sizeof (qfv_step_t       [counts->num_steps]);
-	size += sizeof (qfv_render_t     [counts->num_render]);
-	size += sizeof (qfv_compute_t    [counts->num_compute]);
-	size += sizeof (qfv_process_t    [counts->num_process]);
-	size += sizeof (qfv_renderpass_t [counts->num_renderpasses]);
-	size += sizeof (qfv_subpass_t    [counts->num_subpasses]);
-	size += sizeof (qfv_pipeline_t   [counts->num_graph_pipelines]);
-	size += sizeof (qfv_pipeline_t   [counts->num_comp_pipelines]);
-	size += sizeof (qfv_subpassinput_t[frames * counts->num_subpass_inputs]);
-	size += sizeof (qfv_taskinfo_t   [counts->num_tasks]);
+	typedef struct graph_mem_s {
+#define C(c) max((uint32_t)(c), 1u)
+		qfv_graph_t        graph;
+		qfv_job_t          jobs[C(counts->num_jobs)];
+		qfv_step_t         steps[C(counts->num_steps)];
+		qfv_render_t       render[C(counts->num_render)];
+		qfv_compute_t      compute[C(counts->num_compute)];
+		qfv_process_t      process[C(counts->num_process)];
+		qfv_renderpass_t   renderpasses[C(counts->num_renderpasses)];
+		qfv_subpass_t      subpasses[C(counts->num_subpasses)];
+		qfv_pipeline_t     pipelines[C(counts->num_graph_pipelines
+									   +counts->num_comp_pipelines)];
+		qfv_subpassinput_t sp_inputs[C(frames * counts->num_subpass_inputs)];
+		qfv_taskinfo_t     taskinfo[C(counts->num_tasks)];
 
-	size += sizeof (qfv_resourcearray_t[counts->num_framebuffers]);
-	size += sizeof (qfv_framebuffer_t[counts->num_framebuffers]);
-	size += sizeof (qfv_time_t       [counts->num_times]);
-	size += sizeof (VkClearValue     [counts->num_attachments]);
-	size += sizeof (VkRenderPass     [counts->num_renderpasses]);
-	size += sizeof (VkPipeline       [counts->num_graph_pipelines]);
-	size += sizeof (VkPipeline       [counts->num_comp_pipelines]);
-	size += sizeof (VkPipelineLayout [counts->num_layouts]);
-	size += sizeof (VkImageView      [counts->num_attachments]);
-	size += sizeof (qfv_dsmanager_t *[num_dslayouts]);
-	size += sizeof (VkDescriptorSet  [frames * num_dslayouts]);
-	size += sizeof (uint32_t         [counts->num_input_indices]);
-	size += sizeof (uint32_t         [counts->num_ds_indices]);
+		qfv_resourcearray_t fb_resources[C(counts->num_framebuffers)];
+		qfv_framebuffer_t   framebuffers[C(counts->num_framebuffers)];
+		qfv_time_t          times[C(counts->num_times)];
+		VkClearValue        clearvalues[C(counts->num_attachments)];
+		VkRenderPass        h_renderpass[C(counts->num_renderpasses)];
+		VkPipeline          h_pipeline[C(counts->num_graph_pipelines
+										 +counts->num_comp_pipelines)];
+		VkPipelineLayout    pl_layouts[C(counts->num_layouts)];
+		VkImageView         attachments[C(counts->num_attachments)];
+		qfv_dsmanager_t    *ds_managers[C(num_dslayouts)];
+		VkDescriptorSet     descriptor_sets[C(frames * num_dslayouts)];
+		uint32_t            input_indices[C(counts->num_input_indices)];
+		uint32_t            ds_indices[C(counts->num_ds_indices)];
+#undef C
+	} graph_mem_t;
 
-	rctx->graph = malloc (size);
+	graph_mem_t *graph_mem = malloc (sizeof (graph_mem_t));
+	rctx->graph = &graph_mem->graph;
 	auto graph = rctx->graph;
 	*graph = (qfv_graph_t) {//16
 		.num_renderpasses = counts->num_renderpasses,
@@ -1859,36 +1864,15 @@ create_graph (vulkan_ctx_t *ctx, objcount_t *counts, objstate_t *s)
 		.shutdown_funcs = DARRAY_STATIC_INIT (16),
 		.clearstate_funcs = DARRAY_STATIC_INIT (16),
 	};
-	graph->jobs = (qfv_job_t *) &graph[1];//16
-	graph->steps = (qfv_step_t *) &graph->jobs[graph->num_jobs];//16
-	auto rn = (qfv_render_t *) &graph->steps[counts->num_steps];//16
-	auto cp = (qfv_compute_t *) &rn[counts->num_render];//16
-	auto pr = (qfv_process_t *) &cp[counts->num_compute];//16
-	auto rp = (qfv_renderpass_t *) &pr[counts->num_process];//16
-	auto sp = (qfv_subpass_t *) &rp[counts->num_renderpasses];//16
-	auto pl = (qfv_pipeline_t *) &sp[counts->num_subpasses];//16
-	auto si = (qfv_subpassinput_t *) &pl[graph->num_pipelines];//8(16)
-	auto ti = (qfv_taskinfo_t *) &si[frames * counts->num_subpass_inputs];//8(32)
+	graph->jobs = graph_mem->jobs;
+	graph->steps = graph_mem->steps;
 
-	auto fbr = (qfv_resourcearray_t *) &ti[counts->num_tasks];//8(16)
-	auto fb = (qfv_framebuffer_t *) &fbr[counts->num_framebuffers];//8(40)
-	auto tt = (qfv_time_t *) &fb[counts->num_framebuffers];//8(24)
-	auto cv = (VkClearValue *) &fb[counts->num_times];//8
-	auto vrp = (VkRenderPass *) &cv[counts->num_attachments];//8
-	auto vpl = (VkPipeline *) &vrp[graph->num_renderpasses];//8
-	auto vplo = (VkPipelineLayout *) &vpl[graph->num_pipelines];//8
-	auto av = (VkImageView *) &vplo[counts->num_layouts];//8
-	auto dsm = (qfv_dsmanager_t **) &av[counts->num_attachments];//8
-	auto ds = (VkDescriptorSet *) &dsm[graph->num_dsmanagers];//8
-	auto ii = (uint32_t *) &ds[frames * graph->num_dsmanagers];//4
-	auto dsi = (uint32_t *) &ii[counts->num_input_indices];//4
-
-	graph->renderpasses = vrp;
-	graph->pipelines = vpl;
-	graph->layouts = vplo;
-	graph->dsmanager = dsm;
-	graph->framebuffers = fb;
-	graph->framebuffer_resources = fbr;
+	graph->renderpasses = graph_mem->h_renderpass;
+	graph->pipelines = graph_mem->h_pipeline;
+	graph->layouts = graph_mem->pl_layouts;
+	graph->dsmanager = graph_mem->ds_managers;
+	graph->framebuffers = graph_mem->framebuffers;
+	graph->framebuffer_resources = graph_mem->fb_resources;
 
 	for (uint32_t i = 0; i < counts->num_framebuffers; i++) {
 		auto fb = &graph->framebuffers[i];
@@ -1898,7 +1882,7 @@ create_graph (vulkan_ctx_t *ctx, objcount_t *counts, objstate_t *s)
 			.name = fbi->name,
 			.layers = fbi->layers,
 			.num_attachments = fbi->num_attachments,
-			.views = &av[s->inds.num_attachments],
+			.views = &graph_mem->attachments[s->inds.num_attachments],
 			.update_frame = ~UINT64_C(0),
 		};
 		for (uint32_t j = 0; j < fbi->num_attachments; j++) {
@@ -1911,20 +1895,20 @@ create_graph (vulkan_ctx_t *ctx, objcount_t *counts, objstate_t *s)
 	return (graphptr_t) {
 		.jobs = graph->jobs,
 		.steps = graph->steps,
-		.renders = rn,
-		.computes = cp,
-		.processes = pr,
-		.renderpasses = rp,
-		.clearvalues = cv,
-		.subpasses = sp,
-		.pipelines = pl,
-		.tasks = ti,
-		.times = tt,
-		.ds_indices = dsi,
-		.descriptor_sets = ds,
-		.subpass_inputs = si,
-		.input_indices = ii,
-		.attachment_views = av,
+		.renders = graph_mem->render,
+		.computes = graph_mem->compute,
+		.processes = graph_mem->process,
+		.renderpasses = graph_mem->renderpasses,
+		.clearvalues = graph_mem->clearvalues,
+		.subpasses = graph_mem->subpasses,
+		.pipelines = graph_mem->pipelines,
+		.tasks = graph_mem->taskinfo,
+		.times = graph_mem->times,
+		.ds_indices = graph_mem->ds_indices,
+		.descriptor_sets = graph_mem->descriptor_sets,
+		.subpass_inputs = graph_mem->sp_inputs,
+		.input_indices = graph_mem->input_indices,
+		.attachment_views = graph_mem->attachments,
 	};
 }
 
