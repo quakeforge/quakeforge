@@ -2303,7 +2303,7 @@ create_objects (vulkan_ctx_t *ctx, objcount_t *counts, VkPipelineCache cache)
 		auto frame = &rctx->frames.a[i];
 		frame->descriptor_sets = gp.descriptor_sets + i * num_descriptor_sets;
 		for (uint32_t j = 0; j < num_descriptor_sets; j++) {
-			frame->descriptor_sets[0] = 0;
+			frame->descriptor_sets[j] = 0;
 		}
 	}
 	QFV_Render_Run_Init (ctx);
