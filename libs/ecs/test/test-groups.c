@@ -24,7 +24,18 @@ enum test_components {
 	test_num_components
 };
 
-#define prent(e) (Ent_Generation (e) >> ENT_IDBITS), (Ent_Index (e))
+#define make_ent(name) \
+	uint32_t name = ECS_NewEntity (reg); \
+	do { \
+		const char *_n = #name; \
+		Ent_SetComponent (name, ecs_name, reg, &_n); \
+	} while (0)
+#define entname(e) ({ \
+		const char **_nc = Ent_SafeGetComponent (e, ecs_name, reg); \
+		_nc ? *_nc : "nullent"; \
+	})
+#define prent(e) (Ent_Generation (e) >> ENT_IDBITS), (Ent_Index (e)), entname(e)
+#define ENTFMT "%x.%05x(%s)"
 
 static const component_t test_components[] = {
 	[test_a1] = {
@@ -164,11 +175,11 @@ check_group_ents (ecs_registry_t *reg, uint32_t gid, uint32_t num_ents)
 				uint32_t cmp = gc[i].component;
 				complete &= Ent_HasComponent (*ent, cmp, reg);
 			}
-			printf (" %3x.%05x: %s", prent (*ent), complete ? GRN : RED);
+			printf (" "ENTFMT": %s", prent (*ent), complete ? GRN : RED);
 			for (uint32_t i = 0; i < cmp_count; i++) {
 				uint32_t cmp = gc[i].component;
 				if (Ent_HasComponent (*ent, cmp, reg)) {
-					printf (" %d", cmp);
+					printf (" %d(%s)", cmp, reg->components.a[cmp].name);
 				}
 			}
 			printf (DFL"\n");
@@ -199,7 +210,7 @@ check_group_ents (ecs_registry_t *reg, uint32_t gid, uint32_t num_ents)
 				if (count) {
 					printf ("%s", same_ents ? GRN : RED);
 					for (; count-- > 0; dense++) {
-						printf (" %x.%05x", prent (*dense));
+						printf (" "ENTFMT, prent (*dense));
 					}
 				}
 				printf (DFL"\n");
@@ -302,15 +313,15 @@ main (int argc, char **argv)
 			set_as_string (&g->grouped_components));
 	ok &= eq;
 
-	uint32_t ent1 = ECS_NewEntity (reg);
-	uint32_t ent2 = ECS_NewEntity (reg);
-	uint32_t ent3 = ECS_NewEntity (reg);
-	uint32_t ent4 = ECS_NewEntity (reg);
-	uint32_t ent5 = ECS_NewEntity (reg);
-	uint32_t ent6 = ECS_NewEntity (reg);
-	uint32_t ent7 = ECS_NewEntity (reg);
-	uint32_t ent8 = ECS_NewEntity (reg);
-	uint32_t ent9 = ECS_NewEntity (reg);
+	make_ent(ent1);
+	make_ent(ent2);
+	make_ent(ent3);
+	make_ent(ent4);
+	make_ent(ent5);
+	make_ent(ent6);
+	make_ent(ent7);
+	make_ent(ent8);
+	make_ent(ent9);
 
 	Ent_AddGroup (ent1, g1, reg);
 	Ent_AddGroup (ent2, g2, reg);
@@ -335,7 +346,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g4, 1);
 	ok &= check_group_ents (reg, g5, 2);
 
-	printf (ONG "all components on ent7"DFL" %3x.%05x\n", prent (ent7));
+	printf (ONG "all components on ent7"DFL" "ENTFMT"\n", prent (ent7));
 	Ent_SetComponent (ent7, base + test_a1, reg, nullptr);
 	Ent_SetComponent (ent7, base + test_a2, reg, nullptr);
 	Ent_SetComponent (ent7, base + test_a3, reg, nullptr);
@@ -349,7 +360,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g4, 2);
 	ok &= check_group_ents (reg, g5, 3);
 
-	printf (ONG "all components on ent8"DFL" %3x.%05x\n", prent (ent8));
+	printf (ONG "all components on ent8"DFL" "ENTFMT"\n", prent (ent8));
 	Ent_SetComponent (ent8, base + test_c1, reg, nullptr);
 	Ent_SetComponent (ent8, base + test_b2, reg, nullptr);
 	Ent_SetComponent (ent8, base + test_b1, reg, nullptr);
@@ -363,7 +374,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g4, 3);
 	ok &= check_group_ents (reg, g5, 4);
 
-	printf (ONG "some groups on ent9"DFL" %3x.%05x\n", prent (ent9));
+	printf (ONG "some groups on ent9"DFL" "ENTFMT"\n", prent (ent9));
 	Ent_SetComponent (ent9, base + test_b2, reg, nullptr);
 	Ent_SetComponent (ent9, base + test_b1, reg, nullptr);
 	Ent_SetComponent (ent9, base + test_a2, reg, nullptr);
@@ -375,7 +386,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g4, 4);
 	ok &= check_group_ents (reg, g5, 4);
 
-	printf (ONG "remove a1 from ent9"DFL" %3x.%05x\n", prent (ent9));
+	printf (ONG "remove a1 from ent9"DFL" "ENTFMT"\n", prent (ent9));
 	Ent_RemoveComponent (ent9, base + test_a1, reg);
 
 	ok &= check_group_ents (reg, g1, 1);
@@ -384,7 +395,7 @@ main (int argc, char **argv)
 	ok &= check_group_ents (reg, g4, 4);
 	ok &= check_group_ents (reg, g5, 4);
 
-	printf (ONG "remove a3 from ent2"DFL" %3x.%05x\n", prent (ent2));
+	printf (ONG "remove a3 from ent2"DFL" "ENTFMT"\n", prent (ent2));
 	Ent_RemoveComponent (ent2, base + test_a3, reg);
 
 	ok &= check_group_ents (reg, g1, 2);//ent2 moved to g1
